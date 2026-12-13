@@ -1,72 +1,71 @@
-﻿\chapter{DevOps, Infraestructura, Ética en IA y Conclusiones}
+\chapter{DevOps, Infraestructura, Ética en IA y Conclusiones}
 \label{cap:devops_conclusiones}
 
 \section{Infraestructura como Código y Contenedorización con Docker}
-Para mitigar el clásico problema de dispersión de entornos (el antipatrón \textit{«en mi máquina funciona»}) y garantizar la reproducibilidad absoluta del sistema en cualquier estación de trabajo o servidor en la nube, el proyecto implementa Infraestructura como Código mediante \textbf{Docker} y \textbf{Docker Compose}.
-
-\subsection{Topología de Servicios Contenedorizados}
-El archivo \texttt{docker-compose.yml} orquesta los servicios centrales requeridos para el almacenamiento y la administración de datos:
+Para garantizar la reproducibilidad exacta de la base de datos en cualquier estación de trabajo sin credenciales hardcodeadas, el repositorio provee \texttt{docker-compose.yml} y la plantilla \texttt{.env.example}:
 \begin{enumerate}
-    \item \textbf{Servicio de Base de Datos (\texttt{db}):} Contenedor con motor \textbf{MySQL 8.0}, configurado con juego de caracteres \texttt{utf8mb4} y cotejamiento \texttt{utf8mb4\_unicode\_ci}. Los datos se persisten en un volumen nombrado de Docker (\texttt{db\_data}), garantizando que el ciclo de vida del contenedor no comprometa la integridad de los registros.
-    \item \textbf{Servicio de Gestión Visual (\texttt{phpmyadmin}):} Interfaz web para administración de bases de datos expuesta en el puerto \texttt{8080}, configurada con límites de carga de memoria para soporte de restauración de respaldos SQL pesados.
-    \item \textbf{Red Aislada de Aplicación (\texttt{tienda-network}):} Red tipo \textit{bridge} que encapsula la comunicación inter-servicios e impide la exposición indiscriminada de puertos internos al exterior.
+    \item \textbf{Servicio de Base de Datos (\texttt{mysql}):} Contenedor \texttt{sysell\_mysql} con motor \textbf{MySQL 8.0}, codificación \texttt{utf8mb4\_unicode\_ci}, volumen persistente \texttt{mysql\_data} e inicialización automática de \texttt{database/schema.sql} y \texttt{database/seeds.sql}. Las credenciales se inyectan mediante variables de entorno (\texttt{.env}).
+    \item \textbf{Servicio de Gestión Visual (\texttt{phpmyadmin}):} Contenedor \texttt{sysell\_phpmyadmin} expuesto en \texttt{\$\{PHPMYADMIN\_PORT:-8080\}}, enlazado al servicio \texttt{mysql}.
+    \item \textbf{Red Aislada (\texttt{sysell\_network}):} Red tipo \textit{bridge} dedicada que encapsula el tráfico entre ambos contenedores.
 \end{enumerate}
 
-\begin{lstlisting}[language=bash, caption={Arranque de la Infraestructura de Base de Datos}, label={lst:docker_run}]
-# Inicializacion de contenedores en segundo plano
-docker compose up -d
+\begin{lstlisting}[language=bash, caption={Inicialización Local Segura de la Base de Datos}, label={lst:docker_run}]
+# 1. Crear variables de entorno locales (no versionadas en Git)
+cp .env.example .env
 
-# Verificacion del estado de salud de los servicios
+# 2. Levantar servicios MySQL 8.0 y phpMyAdmin
+docker compose up -d
 docker compose ps
 \end{lstlisting}
 
-\section{Pipeline de Integración Continua (CI) en GitHub Actions}
-La arquitectura de aseguramiento de calidad del repositorio incluye un flujo automatizado de Integración Continua denominado \texttt{docs-validation.yml}, el cual se dispara ante cada evento de \texttt{push} o \texttt{pull\_request} hacia la rama principal \texttt{main}.
+\section{Pipeline Estricto de Integración Continua (CI) en GitHub Actions}
+El flujo automatizado \nolinkurl{.github/workflows/docs-validation.yml} (respaldado por \nolinkurl{puppeteer-config.json} para validación headless de Mermaid) se ejecuta ante cada \texttt{push} o \texttt{pull\_request} en \texttt{main} o \texttt{develop} sin banderas permisivas (\textit{sin} \texttt{continue-on-error} ni \texttt{|| true}), integrando 6 trabajos bloqueantes:
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-    scale=0.92, every node/.style={transform shape},
-    stepnode/.style={rectangle, draw=primaryblue!80!black, fill=primaryblue!10, rounded corners=4pt, line width=1pt, minimum width=7.0cm, minimum height=0.85cm, align=center, font=\small, inner sep=5pt},
-    arrow/.style={thick, -{Stealth[length=2.5mm]}, primaryblue}
+    node distance=1.15cm,
+    stepnode/.style={rectangle, draw=blue!70, fill=blue!10, rounded corners, minimum width=6.2cm, minimum height=0.65cm, align=center, font=\small},
+    arrow/.style={thick, -{Stealth}}
 ]
-\node[stepnode] (git) {\textbf{Trigger:} Push / Pull Request a rama \texttt{main}};
-\node[stepnode, below=0.45cm of git] (lint) {Linter de Documentación (\texttt{markdownlint-cli2})};
-\node[stepnode, below=0.45cm of lint] (puml) {Validación Sintáctica PlantUML (\texttt{-checkonly})};
-\node[stepnode, below=0.45cm of puml] (mmd) {Renderizado Headless de Diagramas Mermaid (\texttt{--no-sandbox})};
-\node[stepnode, below=0.45cm of mmd, fill=green!15, draw=green!70!black] (pass) {\textbf{Resultado:} Verificación Exitosa (Pipeline Green 100\%)};
+\node[stepnode] (git) {Push / Pull Request a \texttt{main} o \texttt{develop}};
+\node[stepnode, below of=git] (lint) {1. Markdown Lint + Anclas (\texttt{markdownlint-cli2}, \texttt{MD051})};
+\node[stepnode, below of=lint] (links) {2. Integridad de Enlaces Internos (\texttt{markdown-link-check})};
+\node[stepnode, below of=links] (puml) {3. Sintaxis PlantUML: Casos de Uso + Secuencia (\texttt{-checkonly})};
+\node[stepnode, below of=puml] (mmd) {4. Sintaxis Mermaid: ERD + DFDs Niveles 0--2 (\texttt{mmdc})};
+\node[stepnode, below of=mmd] (sql) {5. Ejecución Real en MySQL 8.0: \texttt{schema.sql} + \texttt{seeds.sql} (17 tablas)};
+\node[stepnode, below of=sql] (oas) {6. Contrato OpenAPI 3.1.0: \texttt{docs/api/openapi.yaml} (\texttt{YAML.load})};
+\node[stepnode, below of=oas, fill=green!20, draw=green!70!black] (pass) {Validación Estricta Aprobada (Pipeline Green)};
 
 \draw[arrow] (git) -- (lint);
-\draw[arrow] (lint) -- (puml);
+\draw[arrow] (lint) -- (links);
+\draw[arrow] (links) -- (puml);
 \draw[arrow] (puml) -- (mmd);
-\draw[arrow] (mmd) -- (pass);
+\draw[arrow] (mmd) -- (sql);
+\draw[arrow] (sql) -- (oas);
+\draw[arrow] (oas) -- (pass);
 \end{tikzpicture}
-\caption{Flujo de Verificación Automatizada en GitHub Actions}
+\caption{Pipeline Estricto de Validación Documental y DDL en GitHub Actions}
 \label{fig:pipeline_ci}
 \end{figure}
 
-Las etapas automatizadas garantizan que ningún cambio introduzca errores sintácticos o inconsistencias en los diagramas arquitectónicos:
-\begin{itemize}
-    \item \textbf{Linting Estático de Documentación:} Inspección con \texttt{markdownlint-cli2} aplicando reglas formales de encabezados jerárquicos y formato de tablas.
-    \item \textbf{Compilación Sintáctica de Diagramas de Secuencia:} Validación de los 5 archivos \texttt{.puml} mediante el motor oficial PlantUML en modo \texttt{-checkonly}, asegurando cumplimiento estricto de sintaxis \texttt{strictuml}.
-    \item \textbf{Renderizado Headless de Diagramas Mermaid:} Generación automatizada con Mermaid CLI (\texttt{mmdc}) empleando banderas \texttt{--no-sandbox} para compatibilidad en entornos virtualizados Linux.
-\end{itemize}
+\section{Declaración Ética y Transparencia en el Uso de Inteligencia Artificial}
+En observancia de los lineamientos de la UNJBG y la rúbrica de la ESIS, el equipo \textit{Pollitos Design} declara que se emplearon modelos de lenguaje (LLMs) como herramientas de apoyo en redacción, estructuración de diagramas y auditoría técnica.
 
+\subsection{Protocolo de Auditoría y Corrección Humana}
+Durante una auditoría QA crítica previa al cierre de la versión v2.2 se detectaron inconsistencias generadas en iteraciones anteriores (desfases de RNFs, nombres de columnas en diagramas de secuencia, divergencias en Story Points y referencias a otro stack), las cuales fueron \textbf{reconciliadas secuencialmente} contra una Única Fuente de Verdad (SSOT) verificada mediante scripts de validación automática de enlaces, anclas, conteos y estructura DDL.
 
 \section{Conclusiones Generales del Proyecto}
-Tras el ciclo completo de investigación, análisis, refactorización y formalización arquitectónica, se arriba a las siguientes conclusiones fundamentales:
 \begin{enumerate}
-    \item \textbf{Superación Cualitativa del Enfoque Legacy:} La transición desde el enfoque intuitivo y no formal del proyecto heredado (Análisis de Sistemas) hacia un marco formal de Ingeniería de Software permitió expandir la cobertura de requerimientos de 18 a \textbf{77 Requisitos Funcionales} y de 6 a \textbf{14 Requisitos No Funcionales}, resolviendo la totalidad de las brechas operativas de la tienda Machi's.
-    \item \textbf{Desacoplamiento y Mantenibilidad Arquitectónica:} La separación en cuatro capas concéntricas (Dominio, Aplicación, Infraestructura y Presentación) junto con la segregación CQRS garantiza que el sistema pueda evolucionar, cambiar su motor de persistencia o adoptar nuevos clientes visuales sin impacto destructivo sobre las reglas de negocio.
-    \item \textbf{Solidez en la Persistencia de Datos (3FN):} El rediseño integral de la base de datos a 17 tablas en Tercera Forma Normal eliminó anomalías de duplicación en inventario y garantizó trazabilidad total de caja, ventas y transferencias multi-sucursal bajo transacciones ACID.
-    \item \textbf{Verificabilidad Empírica de Calidad (IEEE 829):} La formulación de 77 casos de prueba detallados proporciona a la cátedra y al cliente la certeza matemática y operacional de que cada función implementada cuenta con criterios de aceptación auditables.
-    \item \textbf{Cumplimiento Integral de la Rúbrica ESIS:} El proyecto satisface con rigor los \textbf{27 criterios de evaluación} establecidos en la rúbrica institucional, abarcando proceso de desarrollo, métricas de mejora, validación e integración continua.
+    \item \textbf{Refundación Metodológica desde v1.0:} Se superó la especificación empírica heredada (72 requisitos informales sin catálogos cerrados ni trazabilidad) consolidando \textbf{77 Requisitos Funcionales oficiales} y \textbf{14 Requisitos No Funcionales ISO/IEC 25010} con trazabilidad bidireccional verificada.
+    \item \textbf{Arquitectura Desacoplada y Seguridad OWASP:} Clean Architecture (4 capas) + CQRS sobre PHP 8.2/Laravel y React 18/TypeScript, con Laravel Sanctum dual, prevención de Price Tampering (OWASP API3), bloqueo exacto al 3er fallo y aislamiento de costos en el catálogo público.
+    \item \textbf{Persistencia Relacional Sólida en 3FN y Contrato REST Unificado:} El esquema ejecutable de \textbf{17 tablas} en MySQL 8.0 (\texttt{schema.sql} y \texttt{seeds.sql} con \texttt{client\_uuid} para idempotencia offline, restricciones \texttt{CHECK} activas y hashes Bcrypt reales) junto con el contrato REST consolidado \nolinkurl{docs/api/openapi.yaml} cubren el registro interno de mercadería, movimientos de Kardex, ventas declarativas de mostrador (sin pasarela de pagos en línea) y catálogo público informativo.
+    \item \textbf{Verificabilidad QA y Planificación Realista:} Se formalizaron \textbf{91 Casos de Prueba IEEE 829} (77 funcionales + 14 no funcionales/OWASP) y un Product Backlog balanceado de \textbf{18 Historias de Usuario (94 SP exactos en Fibonacci, 65 tareas, 234 h)} distribuidos en 4 Sprints semanales precedidos por un \textbf{Sprint 0 de Entry Gate} listos para iniciar la fase de construcción de código.
 \end{enumerate}
 
-\section{Hoja de Ruta Futura (Roadmap)}
-Para fases subsiguientes de escalamiento comercial del sistema Tienda Machi's se proponen las siguientes iniciativas técnicas:
+\section{Hoja de Ruta Futura (Fase 2 --- Post-MVP v2.0)}
 \begin{itemize}
-    \item \textbf{Fase 3: Facturación Electrónica SUNAT:} Integración directa de un microservicio de firma digital y emisión de Comprobantes de Pago Electrónicos (Boletas y Facturas XML/UBL 2.1) conectado a los servicios web de la SUNAT.
-    \item \textbf{Fase 4: Aplicación Móvil de Inventario en Bodega:} Desarrollo de un cliente nativo ligero para dispositivos móviles Android con lectura de códigos de barras mediante cámara para auditorías físicas en tiempo real.
-    \item \textbf{Fase 5: Motor de Recomendación y Fidelización:} Análisis de series de tiempo para predicción de demanda estacional y módulo de acumulación de puntos para clientes recurrentes.
+    \item \textbf{Fase 2.1 --- Control de Turnos de Caja y Arqueo Ciego:} Incorporación de tablas \texttt{turnos\_caja} y \texttt{movimientos\_caja} para apertura/cierre diario y control de caja chica.
+    \item \textbf{Fase 2.2 --- Directorio CRM de Clientes, Proveedores y Órdenes de Compra:} Tablas \texttt{clientes}, \texttt{proveedores} y \texttt{ordenes\_compra} para fidelización y abastecimiento formal.
+    \item \textbf{Fase 2.3 --- Facturación Electrónica SUNAT y App Móvil de Bodega:} Integración UBL 2.1 con OSE/SUNAT y cliente móvil Android para inventarios físicos con cámara.
 \end{itemize}

@@ -23,12 +23,25 @@ Thumbs.db
 node_modules/
 vendor/
 
-# Logs y Temporales
+# Logs, Volcados y Temporales
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+core
+core.*
+
+# Artefactos temporales de compilación LaTeX
+informe/*.aux
+informe/*.log
+informe/*.toc
+informe/*.lof
+informe/*.lot
+informe/*.out
+informe/*.fls
+informe/*.fdb_latexmk
+informe/*.synctex.gz
 
 # Builds y Cobertura
 dist/

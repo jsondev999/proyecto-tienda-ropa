@@ -23,55 +23,63 @@ actor "Administrador" as Admin
 actor "Vendedor" as Vendedor
 actor "Cliente" as Cliente
 
-rectangle "Sistema de Gestión y Catálogo Digital" {
+rectangle "Sistema de Gestión y Catálogo Digital — SYSELL Web v2.0" {
     package "Módulo 1: Autenticación y Seguridad" {
-        usecase "Iniciar Sesión" as UC_Login
-        usecase "Gestionar Usuarios del Sistema" as UC_GestionUsuarios
+        usecase "CU-01: Iniciar Sesión y Validar Credenciales" as UC_Login
+        usecase "CU-02: Gestionar Usuarios del Sistema" as UC_GestionUsuarios
+        usecase "CU-03: Cerrar Sesión de Usuario" as UC_Logout
     }
-    
+
     package "Módulo 2: Gestión de Inventario" {
-        usecase "Consultar Inventario de Productos" as UC_ConsultarInv
-        usecase "Administrar Catálogo de Productos y Stock" as UC_AdmInventario
-        usecase "Gestionar Catálogos Maestros" as UC_CatalogosMaestros
+        usecase "CU-04: Consultar Inventario y Stock" as UC_ConsultarInv
+        usecase "CU-05: Administrar Prendas de Vestir" as UC_AdmInventario
+        usecase "CU-06: Ajustar Existencias y Umbrales" as UC_AjustarStock
+        usecase "CU-07: Gestionar Catálogos Maestros" as UC_CatalogosMaestros
     }
-    
+
     package "Módulo 3: Registro de Ventas" {
-        usecase "Registrar Transacción de Venta" as UC_RegistrarVenta
-        usecase "Consultar Historial de Ventas" as UC_HistorialVentas
+        usecase "CU-08: Registrar Venta en Mostrador (POS)" as UC_RegistrarVenta
+        usecase "CU-09: Emitir y Enviar Ticket Digital" as UC_EmitirTicket
+        usecase "CU-10: Operar Ventas Offline y Sincronizar" as UC_Offline
+        usecase "CU-11: Consultar Historial de Ventas" as UC_HistorialVentas
+        usecase "CU-12: Anular Venta Registrada" as UC_AnularVenta
     }
-    
+
     package "Módulo 4: Reportes y Análisis" {
-        usecase "Generar y Analizar Reportes de Ventas" as UC_ReportesVentas
-        usecase "Programar Envío Automático de Reportes" as UC_ProgramarReportes
+        usecase "CU-13: Generar y Filtrar Reportes de Ventas" as UC_ReportesVentas
+        usecase "CU-14: Consultar Ranking y Exportar Métricas" as UC_RankingExportar
     }
-    
-    package "Módulo 5: Catálogo Digital" {
-        usecase "Explorar Catálogo Público de Prendas" as UC_ExplorarCatalogo
-        usecase "Consultar Disponibilidad por Tienda Física" as UC_ConsultarStockTiendas
-        usecase "Consultar Ubicación de Tiendas Físicas" as UC_UbicacionTiendas
+
+    package "Módulo 5: Catálogo Digital Público" {
+        usecase "CU-15: Explorar Catálogo Web y Disponibilidad" as UC_ExplorarCatalogo
     }
 }
 
 ' Asociaciones Cliente
 Cliente --> UC_ExplorarCatalogo
-Cliente --> UC_ConsultarStockTiendas
-Cliente --> UC_UbicacionTiendas
 
 ' Asociaciones Vendedor
 Vendedor --> UC_Login
+Vendedor --> UC_Logout
 Vendedor --> UC_ConsultarInv
 Vendedor --> UC_RegistrarVenta
+Vendedor --> UC_EmitirTicket
+Vendedor --> UC_Offline
 Vendedor --> UC_HistorialVentas
 
 ' Asociaciones Administrador
 Admin --> UC_Login
+Admin --> UC_Logout
 Admin --> UC_GestionUsuarios
 Admin --> UC_ConsultarInv
 Admin --> UC_AdmInventario
+Admin --> UC_AjustarStock
 Admin --> UC_CatalogosMaestros
 Admin --> UC_RegistrarVenta
+Admin --> UC_EmitirTicket
 Admin --> UC_HistorialVentas
+Admin --> UC_AnularVenta
 Admin --> UC_ReportesVentas
-Admin --> UC_ProgramarReportes
+Admin --> UC_RankingExportar
 
 @enduml

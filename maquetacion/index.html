@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Control | SYSELL Web — Machi's</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-container" class="toast-stack" aria-hidden="true"></div>
+
+  <div id="app-root"></div>
+
+  <!-- Navegación móvil -->
+  <dialog id="mobile-nav-dialog" class="drawer-dialog" closedby="any" aria-labelledby="mobile-nav-title">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <span class="brand-mark">Machi's</span>
+          <h2 id="mobile-nav-title" class="drawer-subtitle">SYSELL Web</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" command="close" commandfor="mobile-nav-dialog" data-close-dialog="mobile-nav-dialog" aria-label="Cerrar menú">
+          ✕
+        </button>
+      </div>
+      <nav aria-label="Navegación móvil" id="mobile-nav-list" class="nav-list"></nav>
+    </div>
+  </dialog>
+
+  <!-- Modal: Nueva / Editar Prenda -->
+  <dialog id="product-dialog" class="modal-dialog modal-lg" closedby="any" aria-labelledby="product-dialog-title">
+    <div class="modal-header">
+      <h1 id="product-dialog-title">Registrar Prenda</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="product-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="product-form" class="modal-body" novalidate>
+      <input type="hidden" id="prod-edit-id">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="prod-codigo">Código de Modelo</label>
+          <input id="prod-codigo" name="codigo_modelo" type="text" required placeholder="Ej. OXF04" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="prod-nombre">Nombre de la Prenda</label>
+          <input id="prod-nombre" name="nombre" type="text" required placeholder="Ej. Camisa Oxford Slim Fit" maxlength="150">
+        </div>
+        <div class="field">
+          <label for="prod-categoria">Categoría (Catálogo Cerrado)</label>
+          <select id="prod-categoria" name="categoria_id" required></select>
+        </div>
+        <div class="field">
+          <label for="prod-marca">Marca (Catálogo Cerrado)</label>
+          <select id="prod-marca" name="marca_id" required></select>
+        </div>
+        <div class="field">
+          <label for="prod-compra">Precio de Compra Interno (S/)</label>
+          <input id="prod-compra" name="precio_compra" type="number" step="0.01" min="0.01" required placeholder="48.00">
+        </div>
+        <div class="field">
+          <label for="prod-venta">Precio de Venta Público (S/)</label>
+          <input id="prod-venta" name="precio_venta" type="number" step="0.01" min="0.02" required placeholder="95.00">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="prod-desc">Descripción comercial</label>
+        <textarea id="prod-desc" name="descripcion" rows="2" placeholder="Corte slim en algodón peinado, cuello botón y costuras reforzadas."></textarea>
+      </div>
+
+      <fieldset id="prod-variant-fieldset" class="fieldset-box">
+        <legend>Variante y Stock Inicial por Tienda</legend>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="prod-talla">Talla (Lista Cerrada)</label>
+            <select id="prod-talla" name="talla_id" required></select>
+          </div>
+          <div class="field">
+            <label for="prod-color">Color (Lista Cerrada)</label>
+            <select id="prod-color" name="color_id" required></select>
+          </div>
+          <div class="field">
+            <label for="prod-stock-l1">Stock Inicial Local 1 (San Martín)</label>
+            <input id="prod-stock-l1" name="stock_l1" type="number" min="0" value="6" required>
+          </div>
+          <div class="field">
+            <label for="prod-stock-l2">Stock Inicial Local 2 (Bolognesi)</label>
+            <input id="prod-stock-l2" name="stock_l2" type="number" min="0" value="6" required>
+          </div>
+        </div>
+        <p class="sku-preview">SKU generado automáticamente: <strong id="sku-preview-code" class="mono">—</strong></p>
+      </fieldset>
+
+      <p id="product-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="product-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="product-submit-btn">Guardar Prenda</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Registrar Movimiento de Kardex -->
+  <dialog id="kardex-dialog" class="modal-dialog" closedby="any" aria-labelledby="kardex-dialog-title">
+    <div class="modal-header">
+      <h1 id="kardex-dialog-title">Registrar Movimiento en Kardex</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="kardex-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="kardex-form" class="modal-body" novalidate>
+      <div class="field">
+        <label for="kdx-variante">Prenda y Variante (SKU)</label>
+        <select id="kdx-variante" name="variante_id" required></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="kdx-tipo">Tipo de Movimiento</label>
+          <select id="kdx-tipo" name="tipo_ajuste" required>
+            <option value="INGRESO">Ingreso de Mercadería (+)</option>
+            <option value="SALIDA_MERMA">Salida por Merma / Daño (-)</option>
+            <option value="CORRECCION">Corrección de Conteo Físico (+/-)</option>
+            <option value="TRANSFERENCIA">Traslado entre Tiendas (L1 ↔ L2)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kdx-cantidad">Cantidad (unidades)</label>
+          <input id="kdx-cantidad" name="cantidad" type="number" required min="1" value="5">
+        </div>
+        <div class="field">
+          <label for="kdx-local" id="kdx-local-label">Local</label>
+          <select id="kdx-local" name="local_id" required></select>
+        </div>
+        <div class="field" id="kdx-destino-wrap" hidden>
+          <label for="kdx-local-destino">Local Destino</label>
+          <select id="kdx-local-destino" name="local_destino_id"></select>
+        </div>
+      </div>
+      <p id="kdx-stock-hint" class="field-hint"></p>
+      <div class="field">
+        <label for="kdx-motivo">Motivo / Guía de Remisión (mínimo 10 caracteres)</label>
+        <input id="kdx-motivo" name="motivo" type="text" required minlength="10" placeholder="Ej. Ingreso de reposición semanal factura proveedor interno #042">
+      </div>
+      <p id="kardex-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="kardex-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Confirmar Movimiento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Cobro Declarativo POS (Sin Pasarela Bancaria Online) -->
+  <dialog id="checkout-dialog" class="modal-dialog" closedby="any" aria-labelledby="checkout-dialog-title">
+    <div class="modal-header">
+      <h1 id="checkout-dialog-title">Registrar Venta en Mostrador</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="checkout-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="checkout-form" class="modal-body" novalidate>
+      <div class="callout-info">
+        <strong>Registro declarativo interno:</strong> El sistema contabiliza los importes recibidos en tienda (Efectivo, Yape, Plin o POS físico externo). No opera con pasarelas de pago online.
+      </div>
+      <div class="checkout-summary-bar">
+        <span>Total de la venta (<span id="chk-local-name"></span>)</span>
+        <strong class="mono price-lg" id="chk-total-label">S/ 0.00</strong>
+      </div>
+
+      <div id="payment-rows-container" class="payment-rows"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="add-payment-row-btn">+ Agregar segundo medio de pago (Mixto)</button>
+
+      <div class="checkout-totals">
+        <div><span>Suma declarada:</span> <strong id="chk-sum-label" class="mono">S/ 0.00</strong></div>
+        <div><span>Vuelto en efectivo:</span> <strong id="chk-change-label" class="mono">S/ 0.00</strong></div>
+      </div>
+      <p id="checkout-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="checkout-dialog">Volver</button>
+        <button type="submit" class="btn btn-primary">Emitir Ticket Interno</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Ticket Digital Interno / Detalle de Venta -->
+  <dialog id="ticket-dialog" class="modal-dialog" closedby="any" aria-labelledby="ticket-dialog-title">
+    <div class="modal-header">
+      <h1 id="ticket-dialog-title">Ticket Digital de Control Interno</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="ticket-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="ticket-dialog-body"></div>
+    <div class="modal-footer" id="ticket-dialog-footer"></div>
+  </dialog>
+
+  <!-- Modal: Anulación Supervisada de Venta (Solo Administrador) -->
+  <dialog id="void-dialog" class="modal-dialog" closedby="closerequest" aria-labelledby="void-dialog-title">
+    <div class="modal-header">
+      <h1 id="void-dialog-title">Anular Venta Registrada</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="void-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="void-form" class="modal-body" novalidate>
+      <input type="hidden" id="void-sale-id">
+      <p id="void-sale-summary" class="text-muted"></p>
+      <div class="callout-warn">
+        Esta acción marcará el ticket como <strong>ANULADA</strong>, restituirá el inventario en tienda y asentará un registro inmutable en Kardex y Auditoría.
+      </div>
+      <div class="field">
+        <label for="void-motivo">Motivo obligatorio de anulación</label>
+        <input id="void-motivo" name="motivo" type="text" required minlength="5" placeholder="Ej. Devolución por cambio de talla en mostrador">
+      </div>
+      <div class="field">
+        <label for="void-password">Confirmar contraseña de Administrador</label>
+        <input id="void-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingresa tu clave actual">
+      </div>
+      <p id="void-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" autofocus data-close-dialog="void-dialog">Cancelar y Mantener</button>
+        <button type="submit" class="btn btn-danger">Confirmar Anulación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Catálogo Público — Detalle de Prenda -->
+  <dialog id="public-detail-dialog" class="modal-dialog modal-lg" closedby="any" aria-labelledby="public-detail-title">
+    <div class="modal-header">
+      <h1 id="public-detail-title">Detalle de Prenda</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="public-detail-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="public-detail-body"></div>
+  </dialog>
+
+  <!-- Modal: Nuevo Valor de Catálogo Maestro -->
+  <dialog id="catalog-dialog" class="modal-dialog" closedby="any" aria-labelledby="catalog-dialog-title">
+    <div class="modal-header">
+      <h1 id="catalog-dialog-title">Agregar Elemento de Catálogo</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="catalog-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="catalog-form" class="modal-body" novalidate>
+      <input type="hidden" id="cat-kind">
+      <div class="field">
+        <label for="cat-name">Nombre</label>
+        <input id="cat-name" name="nombre" type="text" required placeholder="Ej. Lino / Beige Arena">
+      </div>
+      <div class="field" id="cat-hex-wrap" hidden>
+        <label for="cat-hex">Código Hexadecimal (#RRGGBB)</label>
+        <input id="cat-hex" name="codigo_hex" type="color" value="#1E3A5F">
+      </div>
+      <p id="catalog-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="catalog-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar en Catálogo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Nuevo Usuario RBAC -->
+  <dialog id="user-dialog" class="modal-dialog" closedby="any" aria-labelledby="user-dialog-title">
+    <div class="modal-header">
+      <h1 id="user-dialog-title">Registrar Nuevo Usuario</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="user-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="user-form" class="modal-body" novalidate>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="usr-nombre">Nombre Completo</label>
+          <input id="usr-nombre" name="nombre_completo" type="text" required placeholder="Ej. Mateo Quispe">
+        </div>
+        <div class="field">
+          <label for="usr-dni">DNI / Documento de Identidad</label>
+          <input id="usr-dni" name="documento_identidad" type="text" required minlength="8" maxlength="20" placeholder="45128930">
+        </div>
+        <div class="field">
+          <label for="usr-username">Usuario de Acceso</label>
+          <input id="usr-username" name="username" type="text" required placeholder="vendedor3">
+        </div>
+        <div class="field">
+          <label for="usr-rol">Rol del Sistema</label>
+          <select id="usr-rol" name="rol" required>
+            <option value="VENDEDOR">VENDEDOR</option>
+            <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="usr-local">Local Asignado</label>
+          <select id="usr-local" name="local_id"></select>
+        </div>
+        <div class="field">
+          <label for="usr-pwd">Contraseña Inicial (mín. 8 caracteres)</label>
+          <input id="usr-pwd" name="password" type="password" required minlength="8" value="Vendedor1234!">
+        </div>
+      </div>
+      <p id="user-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="user-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Crear Cuenta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

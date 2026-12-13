@@ -1,8 +1,8 @@
 # Especificación de Casos de Uso
 
-**Proyecto:** Sistema de Gestión — Tienda de Ropa para Varón  
-**Versión:** 2.0  
-**Fecha:** 13/10/2026  
+**Proyecto:** Sistema de Gestión Comercial — Tienda de Ropa para Varón (*Machi's*, SYSELL Web v2.0)  
+**Versión:** 2.2 (Sincronizada con `schema.sql`, `RNF-01..14` y diagramas `.puml`)  
+**Fecha:** Octubre 2026  
 **Módulos cubiertos:** 5 Módulos del Sistema (CU-01 a CU-15)  
 
 ---
@@ -54,7 +54,7 @@
 5. El sistema consulta las credenciales en la base de datos comparando el hash de la contraseña (bcrypt).
 6. El sistema verifica que la cuenta esté activa y sin bloqueos por intentos fallidos.
 7. El sistema reinicia el contador de intentos fallidos a cero.
-8. El sistema genera el token de sesión segura (JWT) e identifica el rol asignado (Administrador o Vendedor).
+8. El sistema genera la sesión segura mediante **Laravel Sanctum** (Cookie SPA HttpOnly/CSRF o Bearer Personal Access Token para terminal POS) e identifica el rol asignado (`ADMINISTRADOR` o `VENDEDOR`).
 9. El sistema redirige al usuario al panel principal correspondiente a sus privilegios de rol.
 10. El sistema registra el acceso en la bitácora de auditoría (usuario, fecha, hora, dirección IP).
 
@@ -137,7 +137,7 @@
 1. El usuario hace clic en la opción "Cerrar Sesión" en la barra superior del sistema.
 2. El sistema solicita confirmación mediante un diálogo emergente: *"¿Está seguro de que desea cerrar la sesión actual?"*.
 3. El usuario confirma la acción.
-4. El sistema invalida el token JWT activo tanto en el cliente como en el servidor.
+4. El sistema revoca la sesión o Personal Access Token activo de Laravel Sanctum tanto en el cliente como en el servidor.
 5. El sistema purga la memoria de sesión del navegador (localStorage/sessionStorage).
 6. El sistema redirige automáticamente a la pantalla pública de inicio de sesión.
 7. El sistema registra el cierre de sesión en la bitácora de auditoría.
@@ -381,9 +381,9 @@
 
 #### Flujo Principal:
 1. El sistema genera automáticamente el ticket digital de venta estructurado con los siguientes datos:
-   * Razón comercial y nombre de la tienda ("Tienda de Ropa para Varón").
+   * Razón comercial y nombre de la tienda ("Machi's — Tienda de Ropa para Varón").
    * Identificación del local comercial y dirección física.
-   * Número correlativo único de ticket digital (ej. `TICK-L1-0004521`).
+   * Número correlativo único de ticket digital (ej. `TICK-L1-000145`).
    * Fecha y hora exacta de emisión.
    * Nombre del vendedor que atendió.
    * Detalle de prendas vendidas (descripción, talla, color, cantidad, precio unitario e importe).
@@ -432,7 +432,7 @@
 
 #### Flujos Alternativos:
 * **A1. Conflicto de stock al sincronizar en la nube:**
-  * 8.a. Si durante el periodo offline una prenda fue vendida simultáneamente por otro canal agotando el stock real, el servidor central registra la venta pero genera una alerta de discrepancia de inventario para resolución inmediata del Administrador.
+  * 8.a. Si durante el periodo offline una prenda fue vendida simultáneamente por otro canal agotando el stock real, el servidor central aplica *clamping* seguro (`stock_actual = GREATEST(0, stock_actual - cantidad)`, respetando `CHECK stock_actual >= 0`), registra la venta con su `client_uuid` idempotente y graba una alerta `OFFLINE_STOCK_CONFLICT` con el `deficit_unidades` en `auditoria` para regularización inmediata del Administrador.
 
 #### Postcondición:
 * Las transacciones efectuadas fuera de línea quedan formalmente incorporadas a la base de datos central sin pérdida de información de ventas.
@@ -453,7 +453,7 @@
 #### Flujo Principal:
 1. El usuario ingresa a "Historial de Ventas".
 2. El sistema despliega las ventas ordenadas cronológicamente de la más reciente a la más antigua, mostrando: N° Ticket, Fecha/Hora, Local, Vendedor, Medio de Pago, Monto Total y Estado (Completada, Anulada).
-   * *Si el usuario es Vendedor:* Solo visualiza las ventas efectuadas en su local asignado durante su turno.
+   * *Si el usuario es Vendedor:* Solo visualiza las ventas efectuadas en su local asignado durante su jornada operativa.
    * *Si el usuario es Administrador:* Visualiza las ventas globales de ambos locales comerciales.
 3. El usuario aplica filtros según sus necesidades:
    * Rango de fechas (desde / hasta).
@@ -493,10 +493,10 @@
 3. El sistema muestra un diálogo de confirmación requiriendo obligatoriamente el "Motivo de la anulación" (ej. devolución por talla incorrecta, error de digitación de medio de pago, reclamo del cliente).
 4. El Administrador redacta el motivo y confirma la operación introduciendo su contraseña de seguridad.
 5. El sistema valida la contraseña del Administrador.
-6. El sistema ejecuta la anulación:
-   * Cambia el estado de la venta a "Anulada".
-   * Reintegra automáticamente las cantidades de prendas al inventario del local donde se produjo la venta.
-   * Registra el usuario que autorizó, la fecha, hora y el motivo en el historial de anulaciones.
+6. El sistema ejecuta la anulación dentro de una transacción ACID con bloqueo pesimista (`SELECT ... FOR UPDATE`):
+   * Cambia el estado de la venta a `'ANULADA'`, registrando `motivo_anulacion`, `anulado_por` y `anulado_en`.
+   * Reintegra automáticamente las cantidades de prendas al inventario (`inventario.stock_actual`) del local donde se produjo la venta y asienta el movimiento `ANULACION_VENTA` en `ajustes_inventario`.
+   * Registra el usuario que autorizó, la fecha, hora, IP y snapshot JSON en la bitácora inmutable `auditoria`.
 7. El sistema emite el mensaje: *"Venta anulada con éxito. El inventario ha sido restablecido"*.
 8. La venta permanece visible en el historial con un distintivo rojo de "Anulada" para fines contables y de auditoría.
 
@@ -604,7 +604,7 @@
 1. El Cliente ingresa a la portada del catálogo digital de la tienda.
 2. El sistema carga la galería interactiva con las prendas activas, destacando novedades, colecciones de temporada y precios de venta en soles.
 3. El Cliente busca o filtra prendas mediante:
-   * Categorías de ropa masculina (camisas, polos, pantalones casuales, trajes, calzado).
+   * Categorías de ropa masculina (camisas, polos, pantalones, casacas y chompas, bermudas, ternos y sacos).
    * Tallas disponibles.
    * Colores disponibles.
    * Buscador de texto predictivo por nombre o estilo de prenda.

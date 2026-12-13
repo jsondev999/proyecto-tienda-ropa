@@ -19,89 +19,94 @@ skinparam sequence {
 
 actor "Vendedor" as Vendedor
 participant "Frontend (React)\nTerminalPosView" as UI
-participant "Middleware Auth\nBearer Token JWT" as Middleware
+participant "Middleware Auth\nSanctum + LocalGuard" as Middleware
 participant "Backend Controller\nVentaController" as Controller
 participant "Application Service\nRegistrarVentaHandler" as Service
 participant "Infra Service\nTicketGeneratorService" as TicketService
-database "Database (MySQL)\nInnoDB Engine" as DB
+database "Database (MySQL 8.0)\nInnoDB Engine" as DB
 
-Vendedor -> UI : Agrega prendas al carrito, selecciona medios de pago\n(ej. S/ 80 Efectivo + S/ 50 Yape) y presiona "Confirmar Venta"
+Vendedor -> UI : Escanea prendas, aplica descuento opcional y selecciona pagos\n(ej. S/ 80 Efectivo recibido S/ 100 + S/ 50 Yape)
 activate UI
 
-UI -> Middleware : POST /api/ventas\nHeaders: { Authorization: Bearer <token> }\nJSON: { local_id, items: [ { variante_id, cantidad, precio_unitario } ], pagos: [ ... ] }
+note over UI, Controller
+  Mitigación OWASP API3 (Price Tampering):
+  El cliente envía solo variante_id y cantidad;
+  los precios y costos se obtienen exclusivamente desde BD.
+end note
+
+UI -> Middleware : POST /api/v1/ventas\nJSON: { local_id, descuento, items: [{ variante_id, cantidad }],\npagos: [{ metodo_pago_id, monto, monto_recibido?, referencia? }] }
 activate Middleware
 
-Middleware -> Controller : Reenvía petición con usuario autenticado (usuario_id)
+Middleware -> Controller : Reenvía petición verificando usuario_id y local_id asignado
 deactivate Middleware
 activate Controller
 
 Controller -> Service : execute(RegistrarVentaCommand)
 activate Service
 
-group Transacción Transaccional ACID con Bloqueo de Stock [Concurrencia Segura]
+group Transacción Atómica ACID con Bloqueo Pesimista [Concurrencia Segura]
     Service -> DB : START TRANSACTION
     activate DB
 
-    note over Service, DB
-      Bloqueo pesimista de filas en tabla 'inventario'
-      para evitar ventas en negativo por concurrencia entre terminales
-    end note
-
     loop Por cada item en la venta
-        Service -> DB : SELECT stock_actual, stock_minimo FROM inventario\nWHERE local_id = ? AND variante_id = ? FOR UPDATE
-        DB --> Service : stock_actual
-        
+        Service -> DB : SELECT i.stock_actual, i.stock_minimo, p.precio_venta, p.precio_compra\nFROM inventario i\nINNER JOIN variantes_producto vp ON vp.id = i.variante_id\nINNER JOIN productos p ON p.id = vp.producto_id\nWHERE i.local_id = ? AND i.variante_id = ? AND p.activo = 1\nFOR UPDATE
+        DB --> Service : stock_actual, precio_venta, precio_compra
+
         alt stock_actual < cantidad_solicitada
             Service -> DB : ROLLBACK
             DB --> Service : Transacción abortada
-            Service --> Controller : throw StockInsuficienteException("Stock insuficiente para variante")
-            Controller --> UI : HTTP 400 Bad Request\nJSON: { error: "Stock insuficiente para el producto seleccionado" }
-            UI --> Vendedor : Alerta de stock insuficiente en tienda
+            Service --> Controller : throw StockInsuficienteException
+            Controller --> UI : HTTP 400 Bad Request\nJSON: { data: null, message: "Stock insuficiente en este local" }
+            UI --> Vendedor : Alerta de stock insuficiente
         end
     end
 
-    Service -> Service : Validar cuadre: suma(pagos.monto) == total_venta
+    Service -> Service : Calcular en servidor: subtotal, descuento, total = subtotal - descuento\ny validar suma(pagos.monto) == total y vuelto = max(0, monto_recibido - monto)
+
     alt Pago incompleto o descuadrado
         Service -> DB : ROLLBACK
-        Service --> Controller : throw PaymentMismatchException("Los pagos no cubren el total")
-        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { error: "El importe de pago no coincide con el total" }
-        UI --> Vendedor : Muestra error en pantalla de cobro
+        Service --> Controller : throw PaymentMismatchException
+        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { data: null, message: "Los pagos no cubren exactamente el total" }
+        UI --> Vendedor : Muestra diferencia pendiente
     else Stock confirmado y pagos validados
-        Service -> Service : Generar número de ticket correlativo (ej. TICK-L1-00001045)
+        Service -> Service : Generar numero_ticket correlativo seguro\n(ej. TICK-L1-000145 — Sin validez SUNAT, RF-76)
 
-        Service -> DB : INSERT INTO ventas\n(numero_ticket, local_id, usuario_id, subtotal, total, fecha_venta, sincronizado_nube, created_at)\nVALUES (?, ?, ?, ?, ?, NOW(), 1, NOW())
+        Service -> DB : INSERT INTO ventas\n(numero_ticket, local_id, usuario_id, subtotal, descuento, total,\nestado, fecha_venta, sincronizado_nube, created_at)\nVALUES (?, ?, ?, ?, ?, ?, 'COMPLETADA', NOW(), 1, NOW())
         DB --> Service : venta_id generado
 
         loop Por cada item vendido
             Service -> DB : INSERT INTO detalle_ventas\n(venta_id, variante_id, cantidad, precio_unitario, costo_unitario, subtotal)\nVALUES (?, ?, ?, ?, ?, ?)
             DB --> Service : OK
 
-            Service -> DB : UPDATE inventario\nSET stock_actual = stock_actual - ?\nWHERE local_id = ? AND variante_id = ?
+            Service -> DB : UPDATE inventario\nSET stock_actual = stock_actual - ?, updated_at = NOW()\nWHERE local_id = ? AND variante_id = ?
             DB --> Service : OK
         end
 
         loop Por cada medio de pago utilizado
-            Service -> DB : INSERT INTO pagos_venta\n(venta_id, metodo_pago_id, monto, referencia)\nVALUES (?, ?, ?, ?)
+            Service -> DB : INSERT INTO pagos_venta\n(venta_id, metodo_pago_id, monto, monto_recibido, vuelto, referencia)\nVALUES (?, ?, ?, ?, ?, ?)
             DB --> Service : OK
         end
+
+        Service -> DB : INSERT INTO auditoria\n(usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (?, 'CREATE_VENTA', 'ventas', venta_id, json_resumen, ?, NOW())
+        DB --> Service : OK
 
         Service -> DB : COMMIT
         DB --> Service : Transacción exitosa
         deactivate DB
 
-        Service -> TicketService : generarTicketDigital(venta_id)
+        Service -> TicketService : generarTicketInternoPdf(venta_id)
         activate TicketService
-        TicketService --> Service : ticketPdfData (base64 o url descargable)
+        TicketService --> Service : ticketPdfData (leyenda sin valor tributario)
         deactivate TicketService
 
-        Service --> Controller : VentaConfirmadaDto(venta_id, numero_ticket, total, ticketPdfData)
+        Service --> Controller : VentaConfirmadaDto(venta_id, numero_ticket, total, vuelto, ticketPdfData)
         deactivate Service
 
-        Controller --> UI : HTTP 201 Created\nJSON: { mensaje: "Venta registrada con éxito", ticket: { numero, total, url } }
+        Controller --> UI : HTTP 201 Created\nJSON: { data: { venta_id, numero_ticket, total, vuelto, ticket_url }, message: "Venta registrada" }
         deactivate Controller
 
-        UI -> UI : Limpiar carrito de compras en pantalla y memoria
-        UI --> Vendedor : Muestra modal con ticket digital listo para imprimir o enviar
+        UI -> UI : Limpiar carrito en memoria e IndexedDB
+        UI --> Vendedor : Muestra vuelto y modal de ticket (Imprimir 80mm / PDF / WhatsApp)
         deactivate UI
     end
 end

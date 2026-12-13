@@ -19,28 +19,26 @@ skinparam actor {
     FontColor #2B2D42
 }
 
-actor "Cliente" as Cliente
+actor "Cliente (Visitante Web)" as Cliente
 
-rectangle "Catálogo Digital Público" {
-    usecase "Visualizar Catálogo de Productos" as UC_VerCatalogo
-    usecase "Filtrar por Categoría de Prendas" as UC_FiltrarCat
-    usecase "Filtrar por Talla y Color" as UC_FiltrarTallaColor
-    usecase "Buscar Prendas por Texto Predictivo" as UC_BuscarTexto
-    usecase "Consultar Ficha Detallada del Producto" as UC_VerFicha
-    usecase "Consultar Disponibilidad de Stock por Tienda Física" as UC_VerStockTienda
-    usecase "Visualizar Ubicación de Tiendas Físicas en Mapa" as UC_VerUbicacionTiendas
+rectangle "Módulo 5 — Catálogo Digital Público (CU-15)" {
+    usecase "CU-15: Explorar Catálogo Web sin Login (RF-67, RF-72)" as UC_VerCatalogo
+    usecase "Filtrar por Categoría, Talla y Color (RF-68)" as UC_FiltrarWeb
+    usecase "Consultar Ficha con Fotos HD (RF-69)" as UC_VerFicha
+    usecase "Consultar Disponibilidad Física por Local (RF-70)" as UC_VerStockTienda
+    usecase "Compartir Ficha por WhatsApp / Enlace (RF-71)" as UC_CompartirFicha
+    usecase "Visualizar Ubicación de Tiendas en Mapa" as UC_VerUbicacionTiendas
 }
 
 Cliente --> UC_VerCatalogo
-Cliente --> UC_VerUbicacionTiendas
 
 ' Inclusiones
 UC_VerFicha ..> UC_VerStockTienda : <<include>>
 
 ' Extensiones
-UC_FiltrarCat ..> UC_VerCatalogo : <<extend>>
-UC_FiltrarTallaColor ..> UC_VerCatalogo : <<extend>>
-UC_BuscarTexto ..> UC_VerCatalogo : <<extend>>
+UC_FiltrarWeb ..> UC_VerCatalogo : <<extend>>
 UC_VerFicha ..> UC_VerCatalogo : <<extend>>
+UC_CompartirFicha ..> UC_VerFicha : <<extend>>
+UC_VerUbicacionTiendas ..> UC_VerCatalogo : <<extend>>
 
 @enduml

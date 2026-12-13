@@ -22,48 +22,48 @@ skinparam actor {
 actor "Administrador" as Admin
 actor "Vendedor" as Vendedor
 
-rectangle "Sistema de Gestión — Gestión de Inventario" {
-    usecase "Consultar Inventario de Productos" as UC_ConsultarInv
-    usecase "Buscar Productos en Tiempo Real" as UC_BuscarProd
-    usecase "Filtrar Productos por Criterios Múltiples" as UC_FiltrarProd
-    usecase "Consultar Stock por Local Físico" as UC_StockLocal
-    
-    usecase "Registrar Nuevo Producto" as UC_RegistrarProd
-    usecase "Modificar Datos de Producto" as UC_ModificarProd
-    usecase "Eliminar Producto del Inventario" as UC_EliminarProd
-    usecase "Ajustar Existencias de Stock" as UC_AjustarStock
-    usecase "Configurar Umbral de Stock Mínimo" as UC_UmbralStock
-    usecase "Notificar Alerta de Stock Bajo" as UC_AlertaStock
-    usecase "Exportar Inventario a Excel y PDF" as UC_ExportarInv
-    
-    usecase "Gestionar Catálogos Maestros" as UC_CatalogosMaestros
-    usecase "Administrar Categorías de Prendas" as UC_AdmCategorias
-    usecase "Administrar Tallas Disponibles" as UC_AdmTallas
-    usecase "Administrar Colores de Productos" as UC_AdmColores
-    usecase "Administrar Marcas Comerciales" as UC_AdmMarcas
+rectangle "Módulo 2 — Gestión de Inventario (CU-04 a CU-07)" {
+    usecase "CU-04: Consultar Inventario de Prendas" as UC_ConsultarInv
+    usecase "Buscar en Tiempo Real (RF-18, RF-35)" as UC_BuscarProd
+    usecase "Filtrar por Criterios Combinados (RF-36..39, RF-75)" as UC_FiltrarProd
+    usecase "Consultar Stock por Local (RF-22)" as UC_StockLocal
+
+    usecase "CU-05: Administrar Prendas de Vestir" as UC_AdmPrendas
+    usecase "Registrar Prenda y Stock Inicial (RF-15, RF-19)" as UC_RegistrarProd
+    usecase "Modificar Datos de Prenda (RF-16)" as UC_ModificarProd
+    usecase "Eliminar / Desactivar Prenda (RF-17)" as UC_EliminarProd
+
+    usecase "CU-06: Ajustar Existencias y Umbrales" as UC_AjustarStock
+    usecase "Configurar Umbral Mínimo (RF-24)" as UC_UmbralStock
+    usecase "Alertas de Stock Crítico y Reposición (RF-23, RF-25, RF-77)" as UC_AlertaStock
+
+    usecase "CU-07: Gestionar Catálogos Maestros (RF-74)" as UC_CatalogosMaestros
+    usecase "Administrar Categorías (RF-26..28)" as UC_AdmCategorias
+    usecase "Administrar Tallas (RF-29, RF-30)" as UC_AdmTallas
+    usecase "Administrar Colores HEX (RF-31, RF-32)" as UC_AdmColores
+    usecase "Administrar Marcas (RF-33, RF-34)" as UC_AdmMarcas
 }
 
-' Interacciones de Vendedor
 Vendedor --> UC_ConsultarInv
 
-' Interacciones de Administrador
 Admin --> UC_ConsultarInv
-Admin --> UC_RegistrarProd
-Admin --> UC_ModificarProd
-Admin --> UC_EliminarProd
+Admin --> UC_AdmPrendas
 Admin --> UC_AjustarStock
-Admin --> UC_UmbralStock
-Admin --> UC_ExportarInv
 Admin --> UC_CatalogosMaestros
 
 ' Inclusiones
 UC_ConsultarInv ..> UC_StockLocal : <<include>>
-UC_RegistrarProd ..> UC_StockLocal : <<include>>
+UC_AdmPrendas ..> UC_StockLocal : <<include>>
 
 ' Extensiones
 UC_BuscarProd ..> UC_ConsultarInv : <<extend>>
 UC_FiltrarProd ..> UC_ConsultarInv : <<extend>>
-UC_AlertaStock ..> UC_ConsultarInv : <<extend>>
+UC_AlertaStock ..> UC_AjustarStock : <<extend>>
+UC_UmbralStock ..> UC_AjustarStock : <<extend>>
+
+UC_RegistrarProd ..> UC_AdmPrendas : <<extend>>
+UC_ModificarProd ..> UC_AdmPrendas : <<extend>>
+UC_EliminarProd ..> UC_AdmPrendas : <<extend>>
 
 UC_AdmCategorias ..> UC_CatalogosMaestros : <<extend>>
 UC_AdmTallas ..> UC_CatalogosMaestros : <<extend>>

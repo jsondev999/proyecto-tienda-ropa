@@ -1,59 +1,53 @@
-﻿\chapter{Marco Metodológico, SWEBOK v4 y Gobierno del Equipo}
+\chapter{Marco Metodológico, SWEBOK v4 y Gobierno del Equipo}
 
 \section{Selección y Justificación del Ciclo de Vida: Enfoque Híbrido RUP + Scrum}
-Para el desarrollo de \textbf{SYSELL Web v2.0}, se adoptó una estrategia metodológica híbrida que combina la disciplina formal y arquitectónica del \textbf{Proceso Unificado Racional (RUP)} con la adaptabilidad, cadencia de entrega y enfoque centrado en valor de \textbf{Scrum}.
+Para el diseño y construcción planificada de \textbf{SYSELL Web v2.0} (revisión documental \textbf{v2.2}), se adoptó una estrategia metodológica híbrida que combina la disciplina formal y arquitectónica del \textbf{Proceso Unificado Racional (RUP)} con la cadencia iterativa de \textbf{Scrum} en un horizonte de \textbf{Sprint 0 (3 días de preparación) + 4 Sprints semanales de 7 días (28 días calendario de construcción)}.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-    scale=0.88, every node/.style={transform shape},
-    fase/.style={rectangle, draw=primaryblue!80!black, fill=primaryblue!10, rounded corners=4pt, line width=1pt, align=center, text width=2.2cm, minimum height=1.15cm, font=\small, inner sep=3pt},
-    sprint/.style={rectangle, draw=green!60!black, fill=green!10, rounded corners=4pt, line width=1pt, align=center, text width=2.2cm, minimum height=1.15cm, font=\small, inner sep=3pt},
-    arrowDown/.style={thick, -{Stealth[length=2.4mm]}, primaryblue, shorten >= 2pt, shorten <= 2pt},
-    arrowNext/.style={thick, -{Stealth[length=2.4mm]}, gray!70, shorten >= 3pt, shorten <= 3pt}
+    scale=0.92, every node/.style={transform shape},
+    fase/.style={rectangle, draw=primaryblue!80!black, fill=primaryblue!10, rounded corners=4pt, line width=0.9pt, align=center, text width=2.2cm, minimum height=1.05cm, font=\small, inner sep=2pt},
+    sprint/.style={rectangle, draw=green!60!black, fill=green!10, rounded corners=4pt, line width=0.9pt, align=center, text width=2.2cm, minimum height=1.05cm, font=\small, inner sep=2pt},
+    arrowDown/.style={thick, -{Stealth[length=2.2mm]}, primaryblue, shorten >= 2pt, shorten <= 2pt},
+    arrowNext/.style={thick, -{Stealth[length=2.2mm]}, gray!70, shorten >= 3pt, shorten <= 3pt}
 ]
 
-% Fila 1: Fases RUP (Centrado en x=0)
-\node[fase] (r0) at (-5.0, 2.4) {\textbf{Inicio}\\[2pt]\scriptsize Días 1--3};
-\node[fase] (r1) at (-2.5, 2.4) {\textbf{Elaboración}\\[2pt]\scriptsize Días 4--10};
-\node[fase] (r2) at ( 0.0, 2.4) {\textbf{Construcción I}\\[2pt]\scriptsize Días 11--17};
-\node[fase] (r3) at ( 2.5, 2.4) {\textbf{Construcción II}\\[2pt]\scriptsize Días 18--24};
-\node[fase] (r4) at ( 5.0, 2.4) {\textbf{Transición}\\[2pt]\scriptsize Días 25--28};
+\node[fase] (r0) at (0, 2.2) {\textbf{Inicio}\\[1pt]\scriptsize Pre-Sprint (3d)};
+\node[fase] (r1) at (2.9, 2.2) {\textbf{Elaboración}\\[1pt]\scriptsize Sem. 1 (Días 1--7)};
+\node[fase] (r2) at (5.8, 2.2) {\textbf{Construcción I}\\[1pt]\scriptsize Sem. 2 (Días 8--14)};
+\node[fase] (r3) at (8.7, 2.2) {\textbf{Construcción II}\\[1pt]\scriptsize Sem. 3 (Días 15--21)};
+\node[fase] (r4) at (11.6, 2.2) {\textbf{Transición}\\[1pt]\scriptsize Sem. 4 (Días 22--28)};
 
-% Flechas horizontales RUP
 \draw[arrowNext] (r0) -- (r1);
 \draw[arrowNext] (r1) -- (r2);
 \draw[arrowNext] (r2) -- (r3);
 \draw[arrowNext] (r3) -- (r4);
 
-% Fila 2: Sprints Scrum
-\node[sprint] (s0) at (-5.0, 0) {\textbf{Sprint 0}\\[2pt]\scriptsize Entorno \& Visión};
-\node[sprint] (s1) at (-2.5, 0) {\textbf{Sprint 1}\\[2pt]\scriptsize Auth \& Catálogo};
-\node[sprint] (s2) at ( 0.0, 0) {\textbf{Sprint 2}\\[2pt]\scriptsize Inventario \& Kardex};
-\node[sprint] (s3) at ( 2.5, 0) {\textbf{Sprint 3}\\[2pt]\scriptsize POS \& Facturación};
-\node[sprint] (s4) at ( 5.0, 0) {\textbf{Sprint 4}\\[2pt]\scriptsize Analítica \& Deploy};
+\node[sprint] (s0) at (0, 0) {\textbf{Sprint 0}\\[1pt]\scriptsize Visión \& BD};
+\node[sprint] (s1) at (2.9, 0) {\textbf{Sprint 1 (24 SP)}\\[1pt]\scriptsize Auth \& Catálogo};
+\node[sprint] (s2) at (5.8, 0) {\textbf{Sprint 2 (23 SP)}\\[1pt]\scriptsize Stock \& Auditoría};
+\node[sprint] (s3) at (8.7, 0) {\textbf{Sprint 3 (23 SP)}\\[1pt]\scriptsize POS \& Tickets};
+\node[sprint] (s4) at (11.6, 0) {\textbf{Sprint 4 (24 SP)}\\[1pt]\scriptsize Offline, Web \& BI};
 
-% Flechas verticales de sincronizacion
-\draw[arrowDown] (r0) -- node[midway, right=1pt, font=\tiny\bfseries, text=primaryblue] {Alinea} (s0);
-\draw[arrowDown] (r1) -- node[midway, right=1pt, font=\tiny\bfseries, text=primaryblue] {Alinea} (s1);
-\draw[arrowDown] (r2) -- node[midway, right=1pt, font=\tiny\bfseries, text=primaryblue] {Alinea} (s2);
-\draw[arrowDown] (r3) -- node[midway, right=1pt, font=\tiny\bfseries, text=primaryblue] {Alinea} (s3);
-\draw[arrowDown] (r4) -- node[midway, right=1pt, font=\tiny\bfseries, text=primaryblue] {Alinea} (s4);
+\draw[arrowDown] (r0) -- (s0);
+\draw[arrowDown] (r1) -- (s1);
+\draw[arrowDown] (r2) -- (s2);
+\draw[arrowDown] (r3) -- (s3);
+\draw[arrowDown] (r4) -- (s4);
 
 \end{tikzpicture}
-\caption{Sincronización de Fases RUP con la Cadencia Ágil de Sprints en SYSELL Web}
+\caption{Sincronización de Fases RUP con los 4 Sprints Semanales (94 SP) en SYSELL Web}
 \label{fig:rup_scrum_sync}
 \end{figure}
 
 \subsection{Justificación Técnica del Modelo Híbrido}
 \begin{itemize}
-    \item \textbf{Por qué RUP:} Un sistema transaccional de venta e inventario con múltiples puntos de venta físicos requiere un diseño arquitectónico robusto desde las etapas tempranas. RUP proporciona el marco riguroso para mitigar riesgos técnicos en la fase de Elaboración, definir el modelo de datos en 3FN y establecer la arquitectura base antes de la construcción masiva.
-    \item \textbf{Por qué Scrum:} Permite iterar en incrementos de software potencialmente desplegables cada quincena, validar los requerimientos de la tienda \textit{Machi's} mediante revisiones continuas con el Product Owner y adaptar las prioridades según el aprendizaje de cada ciclo.
+    \item \textbf{Por qué RUP:} Un sistema transaccional multilocal requiere mitigar riesgos arquitectónicos desde etapas tempranas, formalizando el modelo de datos en 3FN (17 tablas), contratos \texttt{/api/v1/} y seguridad OWASP antes de la construcción intensiva.
+    \item \textbf{Por qué Scrum:} Permite iterar en incrementos semanales verificables cada 7 días, validar los avances con el Product Owner y ajustar prioridades sin comprometer los filtros DoR y DoD.
 \end{itemize}
 
 \section{Mapeo Formal a las Áreas de Conocimiento de SWEBOK v4}
-La ejecución del proyecto se alinea de forma explícita con el cuerpo de conocimiento estándar de la ingeniería de software (\textit{Guide to the Software Engineering Body of Knowledge}, SWEBOK v4.0):
-
 \begin{table}[H]
 \centering
 \small
@@ -61,17 +55,17 @@ La ejecución del proyecto se alinea de forma explícita con el cuerpo de conoci
 \toprule
 \textbf{Área de SWEBOK v4} & \textbf{Actividad / Práctica Implementada en SYSELL} & \textbf{Artefacto de Evidencia} \\
 \midrule
-1. Software Requirements & Elicitación formal de 10 necesidades del negocio, descomposición en 77 RFs estructurados y 14 RNFs ISO 25010 con matriz de trazabilidad integral. & \nolinkurl{docs/requisitos_funcionales.md}, \nolinkurl{docs/matriz_de_trazabilidad.md} \\
+1. Software Requirements & Elicitación de 10 necesidades del negocio, 77 RFs estructurados y 14 RNFs ISO/IEC 25010 con matriz de trazabilidad integral. & \nolinkurl{docs/requisitos_funcionales.md}, \nolinkurl{docs/matriz_de_trazabilidad.md} \\
 \addlinespace
-2. Software Design & Modelado en 4 capas concéntricas (Clean Architecture), separación Command/Query (CQRS), 15 casos de uso UML, DFDs niveles 0--2 y 5 diagramas de secuencia. & \nolinkurl{docs/estandares_arquitectura/}, \nolinkurl{docs/diagramas_secuencia/} \\
+2. Software Design & Clean Architecture (4 capas), CQRS, 15 casos de uso UML, DFDs balanceados niveles 0--2 y 8 diagramas de secuencia. & \nolinkurl{docs/estandares_arquitectura/}, \nolinkurl{docs/diagramas_secuencia/} \\
 \addlinespace
-3. Software Construction & Desarrollo desacoplado en PHP 8.2 (Laravel) y React 18 (TypeScript), tipado estricto, persistencia relacional MySQL 8.0 y scripts SQL reproducibles. & \nolinkurl{database/schema.sql}, \nolinkurl{database/seeds.sql} \\
+3. Software Construction & Estándar PHP 8.2 (Laravel) + React 18 (TypeScript), DDL MySQL 8.0 en 3FN y semillas reproducibles con hashes Bcrypt reales. & \nolinkurl{database/schema.sql}, \nolinkurl{database/seeds.sql} \\
 \addlinespace
-4. Software Testing & Diseño y ejecución de 77 casos de prueba formales bajo estándar IEEE 829 / ISTQB, cubriendo escenarios positivos, negativos y de límites. & \nolinkurl{docs/casos_de_prueba.md} \\
+4. Software Testing & Diseño de 91 casos de prueba formales bajo IEEE 829 / ISTQB (77 funcionales y 14 no funcionales/OWASP). & \nolinkurl{docs/casos_de_prueba.md} \\
 \addlinespace
-5. Software Eng. Management & Estimación en Story Points con Planning Poker (escala Fibonacci), Product Backlog de 94 SP y gestión de capacidad en 4 Sprints quincenales. & \nolinkurl{docs/product_backlog/}, \nolinkurl{docs/sprints/} \\
+5. Software Eng. Management & Planning Poker (escala Fibonacci estricta), Product Backlog de 18 HUs (94 SP) y 65 tareas en 4 Sprints semanales. & \nolinkurl{docs/product_backlog/}, \nolinkurl{docs/sprints/} \\
 \addlinespace
-6. Software Eng. Process & Institucionalización del Working Agreement, gobernanza de equipo, aplicación rigurosa de DoR/DoD y automatización continua en CI/CD. & \nolinkurl{docs/acuerdos/}, \nolinkurl{.github/workflows/} \\
+6. Software Eng. Process & Working Agreement firmado, Matriz RACI, filtros DoR/DoD y CI estricto en GitHub Actions. & \nolinkurl{docs/acuerdos/}, \nolinkurl{.github/workflows/} \\
 \bottomrule
 \end{tabularx}
 \caption{Mapeo de actividades del proyecto a las áreas de conocimiento de SWEBOK v4}
@@ -79,8 +73,6 @@ La ejecución del proyecto se alinea de forma explícita con el cuerpo de conoci
 \end{table}
 
 \section{Acuerdos de Trabajo del Equipo (Working Agreement) y Roles}
-El equipo de desarrollo formalizó su gobernanza mediante un acuerdo de trabajo formal que define las responsabilidades operacionales de cada integrante:
-
 \begin{table}[H]
 \centering
 \small
@@ -88,21 +80,21 @@ El equipo de desarrollo formalizó su gobernanza mediante un acuerdo de trabajo 
 \toprule
 \textbf{Integrante} & \textbf{Rol Principal} & \textbf{Responsabilidades Clave} \\
 \midrule
-Johan Mamani & Product Owner / PM & Gestión y priorización del Product Backlog, validación de criterios de aceptación con el cliente comercial, facilitación de ceremonias. \\
+Johan Mamani & Product Owner / PM & Gestión y priorización del Product Backlog, control de alcance, interlocución con \textit{Machi's} y aprobación de entregables. \\
 \addlinespace
-Aron Cachicatari & Tech Lead / Arquitecto & Diseño de Clean Architecture y CQRS, gobernanza del modelo de base de datos MySQL, revisión de Pull Requests y diseño de diagramas técnicos. \\
+Aron Cachicatari & Tech Lead / Dev Full-Stack & Clean Architecture + CQRS, API Laravel, React/TS, modelo MySQL 8.0, Code Review y DevOps Docker. \\
 \addlinespace
-Luis Condori & UI/UX / Analista & Diseño de interfaces reactivas responsivas (Mobile-first), prototipado, especificación formal de casos de uso y balanceo de diagramas DFD. \\
+Luis Condori & UI/UX / Analista Funcional & Prototipado responsive Mobile-first, modelado de casos de uso, balanceo de DFDs y experiencia POS. \\
 \addlinespace
-Giorgini Disalvatore & QA Lead / Scrum Master & Diseño de los 77 casos de prueba IEEE 829, verificación del cumplimiento de DoR y DoD, aseguramiento de la trazabilidad y métricas de calidad. \\
+Giorgini Disalvatore & QA Lead / Scrum Master & Facilitación de ceremonias Scrum (Daily, Review, Retro), remoción de impedimentos, suite IEEE 829 (91 CPs) y verificación de DoR/DoD. \\
 \bottomrule
 \end{tabularx}
-\caption{Roles y responsabilidades del equipo de desarrollo}
+\caption{Roles y responsabilidades oficiales del equipo Pollitos Design}
 \label{tab:roles_equipo}
 \end{table}
 
 \subsection{Criterios de Calidad: Definition of Ready (DoR) y Definition of Done (DoD)}
 \begin{itemize}
-    \item \textbf{Definition of Ready (DoR):} Ninguna Historia de Usuario ingresa al Sprint Planning si no cuenta con: (1) Formato estándar \textit{Como/Quiero/Para}; (2) Criterios de aceptación en sintaxis Gherkin (\textit{Dado/Cuando/Entonces}); (3) Estimación consensuada en Planning Poker; (4) Mockup de interfaz validado; (5) Trazabilidad explícita a un requisito funcional formal (\texttt{RF-XX}).
-    \item \textbf{Definition of Done (DoD):} Ninguna historia se considera terminada si no satisface: (1) Código integrado en la rama principal sin advertencias críticas; (2) Cumplimiento de las 4 capas de Clean Architecture; (3) Pruebas unitarias con cobertura mínima del 80\%; (4) Aprobación de Pull Request por el Tech Lead; (5) Despliegue verificado en contenedor Docker.
+    \item \textbf{Definition of Ready (DoR):} Toda HU debe contar con formato \textit{Como/Quiero/Para}, criterios Gherkin (\textit{Dado/Cuando/Entonces}), estimación Fibonacci consensuada, dependencias resueltas, contrato \texttt{/api/v1/} y trazabilidad explícita a \texttt{RF-01..RF-77}.
+    \item \textbf{Definition of Done (DoD):} Cumplimiento de las 4 capas de Clean Architecture, pruebas unitarias ($\ge 80\%$ backend, $\ge 70\%$ frontend) e integración en verde, validación QA de criterios Gherkin y \texttt{CP-XX}, aprobación de Pull Request con CI en verde, verificación en Docker/staging y aceptación del PO.
 \end{itemize}

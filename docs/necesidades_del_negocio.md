@@ -1,8 +1,8 @@
 # Especificación de Necesidades del Negocio y de Usuario
 
-**Proyecto:** Sistema de Gestión — Tienda de Ropa para Varón  
-**Versión:** 2.0  
-**Fecha:** 13/10/2026  
+**Proyecto:** Sistema de Gestión Comercial — Tienda de Ropa para Varón (*Machi's*, SYSELL Web v2.0)  
+**Versión:** 2.2 (Sincronizada con RNF-01..RNF-14 ISO/IEC 25010 y 77 RFs Oficiales)  
+**Fecha:** Octubre 2026  
 
 ---
 
@@ -47,15 +47,16 @@ N-01
 ├── RF-02 Solicitar contraseña
 ├── RF-03 Autenticar usuario
 ├── RF-04 Validar credenciales
-├── RF-05 Denegar acceso con credenciales incorrectas
-├── RF-06 Bloquear cuenta por intentos fallidos
+├── RF-05 Denegar acceso erróneo
+├── RF-06 Bloquear cuenta por intentos
 ├── RF-07 Asignar roles (Administrador y Vendedor)
 ├── RF-08 Restringir funciones según rol
 ├── RF-09 Cerrar sesión de usuario
 │
-├── RNF-02 Control de acceso basado en roles
-├── RNF-03 Encriptación de contraseñas
-└── RNF-04 Auditoría y trazabilidad de operaciones
+├── RNF-02 Control de acceso basado en roles (RBAC)
+├── RNF-03 Encriptación de contraseñas y transporte seguro
+├── RNF-04 Auditoría y trazabilidad de operaciones
+└── RNF-07 Mensajes de retroalimentación claros y seguros
 ```
 
 ---
@@ -68,7 +69,7 @@ N-01
 | Elemento | Contenido |
 |---|---|
 | **Actor/Interesado** | Administrador |
-| **Necesidad** | Crear, listar, suspender y restablecer credenciales de usuarios |
+| **Necesidad** | Crear, listar, modificar, suspender, desbloquear y restablecer credenciales de usuarios |
 | **Objeto** | Cuentas de acceso de los colaboradores |
 | **Propósito** | Mantener el control administrativo del personal con acceso al sistema |
 
@@ -81,10 +82,11 @@ N-02
 ├── RF-12 Modificar datos de usuario
 ├── RF-13 Desactivar cuenta de usuario
 ├── RF-14 Desbloquear cuenta de usuario
-├── RF-73 Gestión y restablecimiento de contraseñas por Administrador
+├── RF-73 Resetear contraseña por Administrador
 │
-├── RNF-02 Control de acceso basado en roles
-└── RNF-04 Registro de auditoría
+├── RNF-02 Control de acceso basado en roles (RBAC)
+├── RNF-03 Encriptación de contraseñas y transporte seguro
+└── RNF-04 Auditoría y trazabilidad de operaciones
 ```
 
 ---
@@ -114,10 +116,10 @@ N-03
 ├── RF-32 Modificar color
 ├── RF-33 Registrar marca
 ├── RF-34 Modificar marca
-├── RF-74 Catálogos maestros de prendas gestionados por Administrador
+├── RF-74 Catálogos maestros cerrados gestionados por Administrador
 │
-├── RNF-04 Integridad de datos y trazabilidad
-└── RNF-14 Modularidad del sistema
+├── RNF-04 Auditoría y trazabilidad de operaciones
+└── RNF-14 Modularidad y extensibilidad de integraciones
 ```
 
 ---
@@ -141,31 +143,31 @@ N-04
 ├── RF-15 Registrar prenda
 ├── RF-16 Modificar prenda
 ├── RF-17 Eliminar prenda
-├── RF-18 Consultar prenda por código o nombre
+├── RF-18 Consultar prenda por SKU o nombre
 ├── RF-19 Registrar stock inicial por local
-├── RF-20 Actualizar stock por ingreso o ajuste
-├── RF-21 Descontar stock automáticamente tras venta
+├── RF-20 Actualizar stock por ingreso, ajuste o transferencia
+├── RF-21 Descontar stock tras venta
 ├── RF-22 Consultar stock disponible por local
-├── RF-23 Emitir alertas visuales de bajo stock
-├── RF-24 Configurar umbral de stock mínimo por prenda
-├── RF-25 Notificar al administrador cuando el stock sea crítico
-├── RF-77 Alertas automáticas de reposición por local
+├── RF-23 Emitir alertas de bajo stock
+├── RF-24 Configurar umbral de stock mínimo
+├── RF-25 Notificar stock crítico al Administrador
+├── RF-77 Alertas de reposición entre locales
 │
-├── RNF-08 Tiempo de respuesta óptimo (< 2 segundos)
-├── RNF-09 Disponibilidad de inventario (99.5%)
-└── RNF-11 Soporte nativo para múltiples sucursales
+├── RNF-08 Estabilidad y disponibilidad operativa (ACID)
+├── RNF-11 Tiempo de respuesta óptimo (< 2 segundos)
+└── RNF-12 Soporte nativo para múltiples sucursales
 ```
 
 ---
 
 ### N-05 — Búsqueda ágil de prendas en mostrador
 
-* **Declaración:** El Vendedor necesita buscar y filtrar prendas rápidamente por múltiples criterios simultáneos (talla, color, marca, local) para atender a los clientes con rapidez en el punto de atención.
+* **Declaración:** El Vendedor necesita buscar y filtrar prendas rápidamente por múltiples criterios simultáneos (talla, color, marca, categoría, rango de precio y local) para atender a los clientes con rapidez en el punto de atención.
 
 #### Desglose de Elementos:
 | Elemento | Contenido |
 |---|---|
-| **Actor/Interesado** | Vendedor |
+| **Actor/Interesado** | Administrador y Vendedor |
 | **Necesidad** | Localizar prendas y consultar disponibilidad mediante filtros combinables |
 | **Objeto** | Catálogo interno de prendas e inventario disponible |
 | **Propósito** | Reducir el tiempo de espera del cliente en el local comercial |
@@ -174,28 +176,29 @@ N-04
 ```text
 N-05
 │
-├── RF-35 Búsqueda de prendas en tiempo real
-├── RF-36 Filtrar prendas por categoría
-├── RF-37 Filtrar prendas por talla
-├── RF-38 Filtrar prendas por marca
-├── RF-39 Filtrar prendas por rango de precio
-├── RF-75 Filtros dinámicos y combinables en inventario
+├── RF-35 Búsqueda en tiempo real
+├── RF-36 Filtrar por categoría
+├── RF-37 Filtrar por talla
+├── RF-38 Filtrar por marca
+├── RF-39 Filtrar por rango de precio
+├── RF-75 Filtros dinámicos combinables
 │
-├── RNF-05 Interfaz intuitiva y accesible
-└── RNF-08 Tiempo de respuesta en búsquedas (< 2 segundos)
+├── RNF-05 Interfaz intuitiva y usabilidad operativa
+├── RNF-11 Tiempo de respuesta óptimo (< 2 segundos)
+└── RNF-13 Escalabilidad del catálogo y compatibilidad web
 ```
 
 ---
 
 ### N-06 — Procesamiento rápido de transacciones comerciales en caja
 
-* **Declaración:** El Vendedor necesita registrar las ventas del mostrador admitiendo diversos medios de pago (efectivo, tarjetas, billeteras digitales) para agilizar el cobro y mantener el cuadre de caja preciso.
+* **Declaración:** El Vendedor necesita registrar las ventas del mostrador admitiendo diversos medios de pago (efectivo, tarjetas, billeteras digitales) para agilizar el cobro y mantener el control preciso de las transacciones.
 
 #### Desglose de Elementos:
 | Elemento | Contenido |
 |---|---|
-| **Actor/Interesado** | Vendedor |
-| **Necesidad** | Registrar cobros y asociar medios de pago |
+| **Actor/Interesado** | Vendedor y Administrador |
+| **Necesidad** | Registrar cobros y asociar medios de pago simples o mixtos |
 | **Objeto** | Carrito de venta, precios, descuentos y medios de pago |
 | **Propósito** | Maximizar la velocidad de cobro y asegurar la exactitud de los ingresos |
 
@@ -205,15 +208,16 @@ N-06
 │
 ├── RF-40 Iniciar nueva venta
 ├── RF-41 Agregar prendas a la venta
-├── RF-42 Modificar cantidad de prendas en venta
-├── RF-43 Eliminar prenda de la venta en curso
-├── RF-44 Calcular subtotal, descuento e importe total
+├── RF-42 Modificar cantidad de prendas
+├── RF-43 Eliminar prenda de la venta
+├── RF-44 Calcular total y descuentos
 ├── RF-45 Seleccionar medio de pago (efectivo, tarjeta, billetera digital)
-├── RF-46 Registrar cobro con importe recibido y cambio
-├── RF-47 Confirmar y registrar la venta en el sistema
+├── RF-46 Registrar cobro y cambio
+├── RF-47 Confirmar y registrar venta
 │
-├── RNF-05 Usabilidad y facilidad de operación
-└── RNF-08 Procesamiento de transacción en menos de 2 segundos
+├── RNF-05 Interfaz intuitiva y usabilidad operativa
+├── RNF-08 Estabilidad y disponibilidad operativa (ACID)
+└── RNF-11 Tiempo de respuesta óptimo (< 2 segundos)
 ```
 
 ---
@@ -225,8 +229,8 @@ N-06
 #### Desglose de Elementos:
 | Elemento | Contenido |
 |---|---|
-| **Actor/Interesado** | Vendedor y Cliente |
-| **Necesidad** | Generar, emitir y consultar comprobantes internos de venta |
+| **Actor/Interesado** | Vendedor, Administrador y Cliente |
+| **Necesidad** | Generar, emitir, consultar y controlar comprobantes internos de venta |
 | **Objeto** | Ticket digital interno de venta con detalle de prendas y local |
 | **Propósito** | Brindar transparencia al comprador y conservar el respaldo auditable de la venta |
 
@@ -234,17 +238,17 @@ N-06
 ```text
 N-07
 │
-├── RF-48 Generar ticket digital de venta automáticamente
-├── RF-49 Imprimir ticket digital en impresora térmica o PDF
-├── RF-50 Enviar ticket digital por correo electrónico o WhatsApp
-├── RF-51 Consultar historial de ventas registradas
-├── RF-52 Consultar detalle de una venta específica
-├── RF-53 Anular venta por motivo justificado (exclusivo Administrador)
-├── RF-76 Historial completo y auditable de tickets digitales
+├── RF-48 Generar ticket digital
+├── RF-49 Imprimir ticket térmico o PDF
+├── RF-50 Enviar ticket por WhatsApp o correo
+├── RF-51 Consultar historial de ventas
+├── RF-52 Consultar detalle de venta
+├── RF-53 Anular venta (exclusivo Administrador)
+├── RF-76 Tickets internos sin SUNAT
 │
-├── RNF-01 Copias de seguridad automáticas
-├── RNF-04 Registro de auditoría y trazabilidad
-└── RNF-10 Integridad y almacenamiento de transacciones
+├── RNF-01 Copias de seguridad automáticas (diarias)
+├── RNF-04 Auditoría y trazabilidad de operaciones
+└── RNF-14 Modularidad y extensibilidad de integraciones
 ```
 
 ---
@@ -257,99 +261,99 @@ N-07
 | Elemento | Contenido |
 |---|---|
 | **Actor/Interesado** | Vendedor |
-| **Necesidad** | Operar la venta en modo local/desconectado temporal |
-| **Objeto** | Datos de la venta en curso y cola de sincronización |
+| **Necesidad** | Operar la venta en modo local/desconectado temporal y sincronizar automáticamente |
+| **Objeto** | Datos de la venta en curso y cola local de sincronización (IndexedDB) |
 | **Propósito** | Garantizar la continuidad del negocio ante contingencias de conectividad |
 
 #### Árbol de Derivación:
 ```text
 N-08
 │
-├── RF-54 Operar en modo offline temporal para ventas
-├── RF-55 Sincronizar automáticamente ventas offline al restablecer conexión
+├── RF-54 Operar en modo offline
+├── RF-55 Sincronizar ventas offline
 │
-├── RNF-08 Tiempo de respuesta local
-├── RNF-09 Disponibilidad y tolerancia a fallos
-└── RNF-14 Arquitectura modular y desacoplada
+├── RNF-09 Funcionamiento sin conexión a internet (Modo Offline)
+├── RNF-10 Sincronización automática con la nube
+└── RNF-14 Modularidad y extensibilidad de integraciones
 ```
 
 ---
 
 ### N-09 — Análisis gerencial del rendimiento comercial
 
-* **Declaración:** El Administrador (dueño de la tienda) necesita generar reportes analíticos de ventas por período, prenda, colaborador y local para tomar decisiones de compra de mercadería y estrategias de precios.
+* **Declaración:** El Administrador (propietario de la tienda) necesita generar reportes analíticos de ventas por período, prenda, vendedor y local para tomar decisiones de compra de mercadería y estrategias de precios.
 
 #### Desglose de Elementos:
 | Elemento | Contenido |
 |---|---|
 | **Actor/Interesado** | Administrador |
-| **Necesidad** | Consolidar datos de ventas e inventario en indicadores gerenciales |
-| **Objeto** | Reportes consolidados, gráficos y exportables (PDF / Excel) |
+| **Necesidad** | Consolidar datos de ventas e inventario en indicadores gerenciales exportables |
+| **Objeto** | Reportes consolidados, gráficos y archivos exportables (PDF / Excel) |
 | **Propósito** | Fundamentar la toma de decisiones empresariales con base en datos históricos |
 
 #### Árbol de Derivación:
 ```text
 N-09
 │
-├── RF-56 Generar reporte de ventas por rango de fechas
-├── RF-57 Generar reporte de ventas por local comercial
-├── RF-58 Generar reporte de ventas por empleado / vendedor
+├── RF-56 Reporte de ventas por fechas
+├── RF-57 Reporte de ventas por local
+├── RF-58 Reporte de ventas por vendedor
 ├── RF-59 Identificar prendas más vendidas (ranking top)
-├── RF-60 Identificar prendas con menor rotación
-├── RF-61 Generar reporte de ingresos totales por período
+├── RF-60 Identificar prendas de baja rotación
+├── RF-61 Reporte de ingresos totales
 ├── RF-62 Filtrar reportes por categoría y marca
-├── RF-63 Exportar reportes en formato PDF
-├── RF-64 Exportar reportes en formato Excel (.xlsx)
-├── RF-65 Visualizar métricas en panel gráfico de control
-├── RF-66 Consultar comparativo de ventas entre locales
+├── RF-63 Exportar reportes a PDF
+├── RF-64 Exportar reportes a Excel (.xlsx)
+├── RF-65 Panel gráfico de control
+├── RF-66 Comparativo entre locales
 │
-├── RNF-08 Generación de reportes en tiempo óptimo (< 5 segundos)
-├── RNF-10 Capacidad analítica de datos
-└── RNF-12 Mantenibilidad y extensibilidad
+├── RNF-11 Tiempo de respuesta óptimo (reportes < 5 segundos)
+├── RNF-12 Soporte nativo para múltiples sucursales
+└── RNF-14 Modularidad y extensibilidad de integraciones
 ```
 
 ---
 
 ### N-10 — Exposición pública y digital de productos
 
-* **Declaración:** Los Clientes finales necesitan explorar las prendas disponibles, sus fotos, tallas, colores y precios desde un navegador web sin necesidad de registrarse para decidir su compra previa a la visita del local.
+* **Declaración:** Los Clientes finales necesitan explorar las prendas disponibles, sus fotos en alta definición, tallas, colores, precios y disponibilidad física por local desde un navegador web sin necesidad de registrarse.
 
 #### Desglose de Elementos:
 | Elemento | Contenido |
 |---|---|
-| **Actor/Interesado** | Cliente (Público General) |
+| **Actor/Interesado** | Cliente (Visitante Web) |
 | **Necesidad** | Navegar por el catálogo digital público de prendas masculinas |
-| **Objeto** | Galería web de productos, fotos, descripción, tallas y locales |
+| **Objeto** | Galería web de productos, fotos HD, descripción, tallas, colores y stock por local |
 | **Propósito** | Incrementar la visibilidad del negocio y atraer clientes a los locales físicos |
 
 #### Árbol de Derivación:
 ```text
 N-10
 │
-├── RF-67 Visualizar catálogo público sin necesidad de autenticación
-├── RF-68 Filtrar catálogo público por categoría, talla y color
-├── RF-69 Consultar detalle de prenda con imágenes de alta resolución
-├── RF-70 Consultar disponibilidad referencial por local físico
-├── RF-71 Compartir ficha de prenda mediante enlace o redes
-├── RF-72 Aplicación web responsiva multiplataforma (móvil, tablet, PC)
+├── RF-67 Catálogo público sin login
+├── RF-68 Filtrar por categoría, talla y color
+├── RF-69 Ficha de prenda con fotos HD
+├── RF-70 Disponibilidad física por tienda
+├── RF-71 Compartir ficha de prenda
+├── RF-72 Aplicación web responsiva
 │
-├── RNF-05 Usabilidad y diseño intuitivo para el consumidor
-├── RNF-06 Diseño 100% responsivo para dispositivos móviles
-├── RNF-08 Carga rápida de imágenes y catálogo (< 3 segundos)
-└── RNF-13 Compatibilidad total con navegadores modernos
+├── RNF-05 Interfaz intuitiva y usabilidad operativa
+├── RNF-06 Diseño responsivo Mobile-first
+├── RNF-11 Tiempo de respuesta óptimo (LCP < 2.5 segundos)
+└── RNF-13 Escalabilidad del catálogo y compatibilidad web
 ```
 
 ---
 
 ## 📊 3. Matriz de Cobertura de Necesidades vs. Módulos
 
-Esta matriz verifica que el 100% del alcance funcional del sistema responda directamente a una necesidad legítima del negocio:
+Esta matriz verifica que el **100% de los 77 Requisitos Funcionales** responde directamente a una necesidad legítima del negocio:
 
-| Módulo del Sistema | Necesidades que lo justifican | Total RF Derivados |
-|---|---|:---:|
-| **M1: Autenticación y Seguridad** | N-01, N-02 | 15 RFs (RF-01 a RF-14, RF-73) |
-| **M2: Gestión de Inventario** | N-03, N-04, N-05 | 27 RFs (RF-15 a RF-39, RF-74, RF-75, RF-77) |
-| **M3: Registro de Ventas** | N-06, N-07, N-08 | 17 RFs (RF-40 a RF-55, RF-76) |
-| **M4: Reportes y Análisis** | N-09 | 11 RFs (RF-56 a RF-66) |
-| **M5: Catálogo Digital Web** | N-10 | 6 RFs (RF-67 a RF-72) |
-| **Total Global** | **10 Necesidades** | **77 Requisitos Funcionales** |
+| Módulo del Sistema | Necesidades que lo justifican | Rango de Requisitos | Total RF Derivados |
+|---|---|:---:|:---:|
+| **M1: Autenticación y Seguridad** | N-01, N-02 | `RF-01` a `RF-14`, `RF-73` | **15 RFs** |
+| **M2: Gestión de Inventario** | N-03, N-04, N-05 | `RF-15` a `RF-39`, `RF-74`, `RF-75`, `RF-77` | **28 RFs** |
+| **M3: Registro de Ventas** | N-06, N-07, N-08 | `RF-40` a `RF-55`, `RF-76` | **17 RFs** |
+| **M4: Reportes y Análisis** | N-09 | `RF-56` a `RF-66` | **11 RFs** |
+| **M5: Catálogo Digital Web** | N-10 | `RF-67` a `RF-72` | **6 RFs** |
+| **Total Global** | **10 Necesidades (`N-01` a `N-10`)** | **`RF-01` a `RF-77`** | **77 Requisitos Funcionales** |

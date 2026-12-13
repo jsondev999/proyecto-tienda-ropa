@@ -1,257 +1,145 @@
-# Propuesta de EDT Optimizada y Diccionario de Trabajo (V2.0)
+# Propuesta de EDT Optimizada y Diccionario de Trabajo (V2.2)
 ## Fase de Construcción y Programación del Sistema (Cuenta de Control 1.3.3)
 
-> **Proyecto:** SYSELL — Sistema Web de Gestión de Inventario y Ventas  
-> **Metodología:** Híbrida RUP + Scrum  
-> **Arquitectura:** Clean Architecture + CQRS  
-> **Equipo:** Pollitos Design  
+> **Proyecto:** SYSELL Web — Sistema de Gestión Comercial para Tienda de Ropa para Varón (*Machi's*)  
+> **Metodología:** Híbrida RUP + Scrum (4 Sprints semanales = 28 días de construcción)  
+> **Arquitectura:** Clean Architecture + CQRS (PHP 8.2/Laravel + React 18/TS + MySQL 8.0)  
+> **Equipo:** Pollitos Design — ESIS, UNJBG  
 > **Fecha:** Octubre 2026  
 
 ---
 
 ## 1. Estructura Jerárquica de la EDT Optimizada (WBS 1.3.3)
 
-Para subsanar las omisiones de la versión legacy y alinear el trabajo a los 18 Requisitos Funcionales (`RF-01` al `RF-18`), se reestructura la cuenta de control **`1.3.3 Programar el sistema`** en **8 paquetes de trabajo especializados**:
+Para subsanar las omisiones de la versión legacy y garantizar trazabilidad 100% hacia los **77 Requisitos Funcionales (`RF-01` a `RF-77`)** y **14 Requisitos No Funcionales (`RNF-01` a `RNF-14`)**, la cuenta de control **`1.3.3 Programar el sistema`** se estructura en **8 paquetes de trabajo**:
 
 ```mermaid
 graph TD
-    A["1.3.3 Programar el Sistema (SYSELL)"] --> B1["1.3.3.1 Módulo Autenticación, Usuarios y Control de Acceso (RBAC)"]
-    A --> B2["1.3.3.2 Módulo Catálogo Maestro y Variantes de Ropa (Talla/Color/SKU)"]
-    A --> B3["1.3.3.3 Módulo Inventario, Control de Stock, Kardex y Compras"]
-    A --> B4["1.3.3.4 Módulo Punto de Venta (POS), Transacciones y Medios de Pago"]
-    A --> B5["1.3.3.5 Módulo Gestión de Turnos de Caja y Arqueos"]
-    A --> B6["1.3.3.6 Módulo Directorio Comercial (Clientes y Proveedores)"]
-    A --> B7["1.3.3.7 Módulo Reportería Estratégica, Analítica y Auditoría"]
-    A --> B8["1.3.3.8 Pruebas Integrales, Aseguramiento de Calidad y Despliegue"]
+    A["1.3.3 Programar el Sistema (SYSELL Web v2.0)"] --> B1["1.3.3.1 Seguridad, Auth Sanctum, Usuarios y RBAC"]
+    A --> B2["1.3.3.2 Catálogos Maestros Cerrados, Prendas y Variantes SKU"]
+    A --> B3["1.3.3.3 Inventario Multilocal, Kardex y Alertas de Reposición"]
+    A --> B4["1.3.3.4 Terminal POS, Pagos Mixtos, Tickets Internos y Anulación"]
+    A --> B5["1.3.3.5 Resiliencia Offline POS (IndexedDB) y Sincronización"]
+    A --> B6["1.3.3.6 Catálogo Digital Web Público y Disponibilidad por Tienda"]
+    A --> B7["1.3.3.7 Analítica Gerencial, Reportes PDF/Excel y Auditoría"]
+    A --> B8["1.3.3.8 Aseguramiento QA (IEEE 829), Docker y CI/CD"]
 ```
 
 ---
 
-## 2. Diccionario de la EDT (WBS Dictionary) — Especificación Detallada
+## 2. Diccionario de la EDT (WBS Dictionary)
 
-A continuación se detalla cada paquete de trabajo, definiendo objetivos, descripción técnica bajo Clean Architecture + CQRS, actividades concretas, responsables según el Working Agreement, entregables y criterios de aceptación medibles.
+### Paquete de Trabajo: `1.3.3.1`
+**Nombre:** Seguridad, Autenticación Sanctum, Gestión de Usuarios y RBAC  
+**Requisitos Trazables:** `RF-01` a `RF-14`, `RF-73` | `RNF-02`, `RNF-03`, `RNF-04`, `RNF-07`  
+**Épica / HUs:** `EP-01` (`HU-01`, `HU-02` — 10 SP, Sprint 1) | **Casos de Uso:** `CU-01`, `CU-02`, `CU-03`
 
----
-
-### Paquete de Trabajo: 1.3.3.1
-**Nombre:** Módulo de Autenticación, Usuarios y Control de Acceso (RBAC)  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-01`, `RF-02`, `RNF-01`, `RNF-02`  
-**Épica Relacionada:** `EP-01 Seguridad y Control de Acceso`  
-
-* **Objetivo:** Implementar la infraestructura de seguridad, autenticación basada en tokens JWT y autorización granular por roles (Administrador y Vendedor) con políticas estrictas de sesión.
-* **Descripción Técnica:**
-  - *Dominio:* Entidades `Usuario`, `Rol`, `Permiso` y Value Objects (`Email`, `PasswordHash`).
-  - *Aplicación:* `LoginCommand`, `LogoutCommand`, `RefreshTokenCommand`, `GetUsuarioProfileQuery`.
-  - *Infraestructura:* Hasheo con algoritmos seguros (Argon2 / BCrypt), emisión y validación de JWT, middleware de autenticación HTTP.
-  - *Presentación:* Pantalla de Login responsiva, interceptores de sesión en frontend y protección de rutas.
-* **Actividades Clave:**
-  1. Diseñar entidades de dominio y contratos de repositorio de usuarios y roles.
-  2. Implementar servicio de generación/validación de tokens JWT con claims de rol.
-  3. Desarrollar vistas web para formulario de login con validación de credenciales en tiempo real.
-  4. Implementar políticas de cierre de sesión por inactividad y renovación segura de token.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari (Desarrollador Full-Stack)
-  - *Aprueba (A):* Johan Mamani (Jefe de Proyecto / Líder Técnico)
-  - *Apoya / Revisa (C/I):* Giorgini Disalvatore (QA & Scrum Master)
-* **Criterios de Aceptación (DoD):**
-  - Autenticación exitosa genera token JWT con tiempo de expiración configurado.
-  - El sistema bloquea el acceso a rutas protegidas cuando el usuario no cuenta con el rol requerido (HTTP 401 / 403).
-  - Passwords almacenadas con cifrado irreversible y salt individual.
-  - Cobertura de pruebas unitarias en Dominio y Aplicación ≥ 80%.
+* **Objetivo:** Implementar autenticación dual con Laravel Sanctum (cookie SPA + Personal Access Token para POS), bloqueo preventivo al 3er fallo consecutivo, RBAC (`ADMINISTRADOR`/`VENDEDOR`) y administración centralizada de cuentas y contraseñas.
+* **Capas Clean Architecture + CQRS:**
+  - *Dominio:* Entidad `Usuario`, Value Objects `Username`, `PasswordHash`, interfaz `UsuarioRepositoryInterface`.
+  - *Aplicación:* `LoginCommand`, `LogoutCommand`, `CrearUsuarioCommand`, `ActualizarUsuarioCommand`, `DesactivarUsuarioCommand`, `DesbloquearUsuarioCommand`, `ResetPasswordCommand`, `ListarUsuariosQuery`.
+  - *Infraestructura:* Hashing `Bcrypt` (coste 12), Laravel Sanctum, persistencia en `usuarios` y `locales`.
+  - *Presentación:* Endpoints `/api/v1/auth/*`, `/api/v1/usuarios/*`, middleware `CheckRole`, vistas React Login y Gestión de Usuarios.
+* **Roles RACI:** Responsable (R): Aron Cachicatari (Tech Lead / Dev) | UI/UX (C): Luis Condori | QA (C): Giorgini Disalvatore | Aprueba (A): Johan Mamani (PO / Jefe de Proyecto).
+* **Criterios de Aceptación (DoD):** Bloqueo exacto al 3er intento fallido (`CP-06`); `HTTP 403` ante bypass RBAC (`CP-08`); cobertura unitaria ≥ 80% en Dominio y Aplicación.
 
 ---
 
-### Paquete de Trabajo: 1.3.3.2
-**Nombre:** Módulo de Catálogo Maestro y Variantes de Ropa (Talla/Color/SKU)  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-03`, `RF-04`, `RF-05`  
-**Épica Relacionada:** `EP-02 Catálogo y Productos`  
+### Paquete de Trabajo: `1.3.3.2`
+**Nombre:** Catálogos Maestros Cerrados, Prendas Base, Fotos HD y Variantes SKU  
+**Requisitos Trazables:** `RF-15` a `RF-17`, `RF-19`, `RF-26` a `RF-34`, `RF-39`, `RF-74` | `RNF-04`, `RNF-12`, `RNF-14`  
+**Épica / HUs:** `EP-02` (`HU-03`, `HU-04`, `HU-05` — 14 SP, Sprint 1) | **Casos de Uso:** `CU-05`, `CU-07`
 
-* **Objetivo:** Desarrollar el subsistema de gestión de prendas con categorización jerárquica, marcas comerciales, variantes multi-dimensión (Talla, Color, Código SKU único y Código de Barras) y políticas de precios.
-* **Descripción Técnica:**
-  - *Dominio:* Agregado `Producto`, entidad `VarianteProducto`, `Categoria`, `Marca`, `PrecioVenta`.
-  - *Aplicación:* Commands: `CrearProductoCommand`, `ActualizarProductoCommand`, `CambiarPrecioCommand`. Queries: `GetCatalogoQuery`, `GetProductoByIdQuery`, `BuscarProductosFiltroQuery`.
-  - *Infraestructura:* Repositorios mapeados contra tablas `productos`, `variantes_producto`, `categorias`, `marcas`.
-  - *Presentación:* Catálogo web con galería, modal de gestión de variantes y buscador predictivo.
-* **Actividades Clave:**
-  1. Definir modelo de agregados de dominio para productos y variantes físicas.
-  2. Crear CRUD de categorías y marcas maestras con validación de nombres únicos.
-  3. Implementar lógica de generación/validación de SKU y código de barras único por variante.
-  4. Desarrollar interfaz visual para registro de productos con formulario dinámico de tallas y colores.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari (Developer)
-  - *Diseño UI / UX (C):* Luis Condori (Diseñador / Analista Funcional)
-  - *Aprueba / Revisa (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - Permite crear un producto base y generar múltiples variantes por combinación de talla y color.
-  - No permite SKUs duplicados a nivel de base de datos ni a nivel de dominio.
-  - Filtro por categoría, marca y término de búsqueda responde en menos de 1 segundo.
+* **Objetivo:** Administrar catálogos cerrados (`categorias`, `marcas`, `tallas`, `colores`), registrar prendas base con galería HD (`imagenes_producto`), generar variantes únicas por SKU (`[CAT]-[MOD]-[COL]-[TAL]`) y asignar stock inicial independiente por local.
+* **Capas Clean Architecture + CQRS:**
+  - *Dominio:* Agregado `Producto`, entidad `VarianteProducto`, `Categoria`, `Marca`, `Talla`, `Color`, Value Object `Sku`, `ProductoRepositoryInterface`.
+  - *Aplicación:* `RegistrarProductoConVariantesCommand`, `ActualizarProductoCommand`, `EliminarProductoCommand`, `GestionarCatalogoMaestroCommand`.
+  - *Infraestructura:* Repositorios Eloquent/MySQL con `UNIQUE(producto_id, talla_id, color_id)`, `FULLTEXT(nombre, descripcion)` y almacenamiento de imágenes HD.
+  - *Presentación:* Endpoints `/api/v1/catalogos/*`, `/api/v1/productos/*` y matriz interactiva de tallas/colores en React.
+* **Roles RACI:** (R) Aron Cachicatari | (C) Luis Condori | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Cero campos de texto libre (`CP-74`); bloqueo de eliminación de categorías/prendas con historial (`CP-17`, `CP-28`); creación atómica de variantes y stock inicial (`CP-15`, `CP-19`).
 
 ---
 
-### Paquete de Trabajo: 1.3.3.3
-**Nombre:** Módulo de Inventario, Control de Stock, Kardex y Compras  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-06`, `RF-07`, `RF-08`, `RNF-04`  
-**Épica Relacionada:** `EP-03 Inventario y Kardex`  
+### Paquete de Trabajo: `1.3.3.3`
+**Nombre:** Inventario Multilocal, Búsqueda Combinada, Kardex y Alertas de Reposición  
+**Requisitos Trazables:** `RF-18`, `RF-20`, `RF-22` a `RF-25`, `RF-35` a `RF-38`, `RF-75`, `RF-77` | `RNF-04`, `RNF-08`, `RNF-11`, `RNF-12`, `RNF-13`  
+**Épica / HUs:** `EP-03` (`HU-06`, `HU-07`, `HU-08` — 18 SP, Sprint 2) | **Casos de Uso:** `CU-04`, `CU-06`
 
-* **Objetivo:** Construir la lógica de control cuantitativo de stock por almacén/tienda, registro inmutable de movimientos en Kardex (entradas, salidas, mermas, traslados) y órdenes de abastecimiento con proveedores.
-* **Descripción Técnica:**
-  - *Dominio:* Agregado `Inventario`, `MovimientoKardex`, `OrdenCompra`, `DetalleOrdenCompra`.
-  - *Aplicación:* `RegistrarEntradaStockCommand`, `RegistrarAjusteInventarioCommand`, `CrearOrdenCompraCommand`, `GetStockPorVarianteQuery`, `GetKardexHistoricoQuery`.
-  - *Infraestructura:* Control de transacciones atómicas (ACID) y bloqueos pesimistas/optimistas para prevenir condiciones de carrera en stock.
-  - *Presentación:* Tablero de inventario con semáforos de stock bajo, módulo de ajuste y visor de Kardex.
-* **Actividades Clave:**
-  1. Implementar servicio de dominio para cálculo de saldos en Kardex por método promedio ponderado / FIFO.
-  2. Desarrollar transacción atómica de actualización de stock ante compras y ajustes manuales auditados.
-  3. Crear interfaz para emisión y recepción de órdenes de compra a proveedores.
-  4. Configurar alertas visuales automáticas cuando el stock sea menor o igual al stock mínimo configurado.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari (Developer)
-  - *QA & Testing (R):* Giorgini Disalvatore (Analista QA & Scrum Master)
-  - *Aprueba (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - Cada modificación de stock genera una fila inmutable en la tabla de Kardex con tipo, motivo, usuario y fecha.
-  - El sistema impide registrar stock negativo bajo cualquier circunstancia.
-  - Alerta visible en tiempo real para productos en quiebre de stock.
+* **Objetivo:** Proveer consulta de existencias discriminada entre Local 1 y Local 2, búsqueda predictiva `< 1 s`, filtros combinados `AND`, asientos inmutables de Kardex (`ajustes_inventario` con ingresos, mermas, correcciones y transferencias) y alertas automáticas de reposición.
+* **Capas Clean Architecture + CQRS:**
+  - *Dominio:* Entidad `Inventario` (`stock_actual >= 0`), `AjusteInventario`, `InventarioRepositoryInterface`.
+  - *Aplicación:* `RegistrarAjusteStockCommand`, `TransferirStockEntreLocalesCommand`, `BuscarInventarioQuery`, `ObtenerAlertasReposicionQuery`.
+  - *Infraestructura:* Transacciones InnoDB con `SELECT ... FOR UPDATE`, registro de `stock_anterior` y `stock_resultante`.
+  - *Presentación:* Endpoints `/api/v1/inventario`, `/api/v1/inventario/ajustes` y vista tabular con semáforo visual.
+* **Roles RACI:** (R) Aron Cachicatari | (R-QA) Giorgini Disalvatore | (C) Luis Condori | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Cero stock negativo bajo concurrencia; búsqueda predictiva `< 1 s` (`CP-35`); alertas y sugerencias de traslado entre locales operativas (`CP-23`, `CP-25`, `CP-77`).
 
 ---
 
-### Paquete de Trabajo: 1.3.3.4
-**Nombre:** Módulo Punto de Venta (POS), Transacciones y Medios de Pago  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-09`, `RF-10`, `RF-11`, `RF-12`, `RNF-03`  
-**Épica Relacionada:** `EP-04 Punto de Venta (POS)`  
+### Paquete de Trabajo: `1.3.3.4`
+**Nombre:** Terminal POS, Pagos Mixtos, Tickets Digitales Internos y Anulación Supervisada  
+**Requisitos Trazables:** `RF-21`, `RF-40` a `RF-53`, `RF-76` | `RNF-04`, `RNF-05`, `RNF-08`, `RNF-11`, `RNF-14`  
+**Épica / HUs:** `EP-04` (`HU-09`, `HU-10`, `HU-11`, `HU-12` — 23 SP, Sprint 3) | **Casos de Uso:** `CU-08`, `CU-09`, `CU-11`, `CU-12`
 
-* **Objetivo:** Desarrollar la interfaz rápida de venta en caja (POS) con soporte para lectura de códigos de barras, selección de prendas, liquidación multitendencia (Efectivo, Yape, Plin, Tarjeta), emisión de comprobante y anulación controlada.
-* **Descripción Técnica:**
-  - *Dominio:* Agregado `Venta`, entidad `DetalleVenta`, entidad `PagoVenta`, Value Object `MontoDinero`.
-  - *Aplicación:* `RegistrarVentaCommand`, `AnularVentaCommand`, `GetVentaByIdQuery`, `ListarVentasDiaQuery`.
-  - *Infraestructura:* Transacción integral que: (1) registra cabecera y detalle de venta, (2) descuenta stock de variantes, (3) inserta salida en Kardex, (4) registra desglose de medios de pago, (5) valida contra turno de caja activo.
-  - *Presentación:* Pantalla POS de alta velocidad, modal de cobro mixto, cálculo automático de vuelto y generador de ticket imprimible (PDF / térmica).
-* **Actividades Clave:**
-  1. Diseñar el flujo de venta de un solo clic con atajos de teclado y búsqueda instantánea.
-  2. Implementar validación estricta de pagos mixtos (la suma de pagos debe coincidir exactamente con el total de venta).
-  3. Desarrollar la anulación de ventas con restitución automática e inmediata de stock en Kardex.
-  4. Generar plantilla imprimible de boleta/ticket con desglose de impuestos (IGV) y datos de la tienda.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari (Developer)
-  - *Diseño UI / UX (C):* Luis Condori
-  - *QA & Validación (R):* Giorgini Disalvatore
-  - *Aprueba (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - Registro de venta completa (hasta emisión de ticket) completado en menos de 5 segundos.
-  - Descuento de stock instantáneo y reflejado en el inventario general.
-  - Soporte comprobado para transacciones combinadas (ej: 50% Efectivo, 50% Yape).
-  - La anulación devuelve el stock íntegramente al inventario registrando motivo y usuario que autorizó.
+* **Objetivo:** Construir el punto de venta rápido con escaneo de código de barras/SKU, descuentos, liquidación mixta (Efectivo con vuelto, Yape, Plin, Tarjetas), emisión de tickets digitales internos sin SUNAT (térmico 80mm/PDF/WhatsApp) y anulación exclusiva del Administrador con reautenticación y restitución atómica de stock.
+* **Capas Clean Architecture + CQRS:**
+  - *Dominio:* Agregado `Venta`, `DetalleVenta`, `PagoVenta`, Value Object `Dinero`, `VentaRepositoryInterface`.
+  - *Aplicación:* `RegistrarVentaCommand`, `AnularVentaCommand`, `ListarHistorialVentasQuery`, `GenerarTicketPdfQuery`.
+  - *Infraestructura:* Transacción ACID en `ventas`, `detalle_ventas`, `pagos_venta`, `inventario`, `ajustes_inventario` y `auditoria`; cálculo de precios siempre desde BD (mitigación OWASP API3).
+  - *Presentación:* Endpoints `/api/v1/ventas`, `/api/v1/ventas/{id}/anular`, interfaz POS táctil y plantilla térmica/PDF.
+* **Roles RACI:** (R) Aron Cachicatari | (C) Luis Condori | (R-QA) Giorgini Disalvatore | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Venta completada `< 2 s` (`RNF-11`); leyenda obligatoria sin valor tributario (`CP-76`); anulación con clave Admin y restitución exacta (`CP-53`).
 
 ---
 
-### Paquete de Trabajo: 1.3.3.5
-**Nombre:** Módulo de Gestión de Turnos de Caja y Arqueos  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-13`, `RF-14`  
-**Épica Relacionada:** `EP-05 Caja y Arqueo`  
+### Paquete de Trabajo: `1.3.3.5`
+**Nombre:** Resiliencia Offline POS (IndexedDB / PWA) y Sincronización por Lotes  
+**Requisitos Trazables:** `RF-54`, `RF-55` | `RNF-09`, `RNF-10`, `RNF-14`  
+**Épica / HUs:** `EP-05` (`HU-13`, `HU-14` — 8 SP, Sprint 4) | **Casos de Uso:** `CU-10`
 
-* **Objetivo:** Construir el control de flujo de caja física: apertura con monto inicial, registro de ingresos/egresos menores auditados, cierre de turno y cuadre de caja (arqueo ciego) calculando sobrantes o faltantes.
-* **Descripción Técnica:**
-  - *Dominio:* Entidad `CajaTurno`, `MovimientoCaja`.
-  - *Aplicación:* `AbrirCajaCommand`, `CerrarCajaCommand`, `RegistrarMovimientoCajaCommand`, `GetEstadoCajaActualQuery`.
-  - *Infraestructura:* Reglas de negocio que impiden vender si no existe una caja abierta para el usuario/sucursal en curso.
-  - *Presentación:* Modal de apertura matutina, panel de movimientos del turno y pantalla de arqueo final con resumen comparativo.
-* **Actividades Clave:**
-  1. Implementar bloqueo del módulo POS si el usuario logueado no posee un turno de caja activo.
-  2. Desarrollar registro de entradas y salidas de efectivo extraordinarias (ej. pago de delivery, retiro de sencillo).
-  3. Crear pantalla de cierre de caja con cálculo de efectivo esperado vs. efectivo real contado por el cajero.
-  4. Generar reporte consolidado de cierre de turno en formato imprimible.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari
-  - *QA (R):* Giorgini Disalvatore
-  - *Aprueba (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - No es posible realizar ninguna venta en el sistema si la caja está cerrada.
-  - El sistema calcula con precisión de dos decimales la diferencia (sobrante o faltante) al cierre del turno.
-  - Todo movimiento de egreso exige descripción obligatoria y comprobante de respaldo.
+* **Objetivo:** Garantizar continuidad de ventas en mostrador ante cortes de Internet mediante almacenamiento local en IndexedDB, tickets provisionales y sincronización idempotente automática al recuperar conexión.
+* **Capas Clean Architecture + CQRS:**
+  - *Aplicación / Infraestructura:* Service Worker PWA, cola local IndexedDB, `SincronizarVentasOfflineCommand`, endpoint `POST /api/v1/ventas/sincronizar-lote` con detección de discrepancias de stock.
+  - *Presentación:* Insignia de estado de red (En línea / Offline / Sincronizando) y bandeja de alertas para Administrador.
+* **Roles RACI:** (R) Aron Cachicatari | (R-QA) Giorgini Disalvatore | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Registro de ventas sin red (`CP-54`); sincronización automática sin duplicados al reconectar (`CP-55`).
 
 ---
 
-### Paquete de Trabajo: 1.3.3.6
-**Nombre:** Módulo de Directorio Comercial (Clientes y Proveedores)  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-15`, `RF-16`  
-**Épica Relacionada:** `EP-06 Directorio Comercial`  
+### Paquete de Trabajo: `1.3.3.6`
+**Nombre:** Catálogo Digital Web Público y Disponibilidad Física por Tienda  
+**Requisitos Trazables:** `RF-67` a `RF-72` | `RNF-05`, `RNF-06`, `RNF-11`, `RNF-12`, `RNF-13`, `RNF-14`  
+**Épica / HUs:** `EP-06` (`HU-15`, `HU-16` — 8 SP, Sprint 4) | **Casos de Uso:** `CU-15`
 
-* **Objetivo:** Desarrollar los catálogos de terceros comerciales (clientes habituales para fidelización y proveedores para órdenes de compra), validando identificación tributaria (DNI / RUC).
-* **Descripción Técnica:**
-  - *Dominio:* Entidades `Cliente` y `Proveedor` con Value Objects de validación de documento (DNI de 8 dígitos, RUC de 11 dígitos).
-  - *Aplicación:* Commands: `CrearClienteCommand`, `CrearProveedorCommand`, `ActualizarClienteCommand`. Queries: `BuscarClientePorDocQuery`, `ListarProveedoresQuery`.
-  - *Infraestructura:* Búsqueda indexada y validación de unicidad de documento de identidad.
-  - *Presentación:* Vistas de gestión comercial y búsqueda rápida integrada directamente en el modal del POS.
-* **Actividades Clave:**
-  1. Desarrollar entidades y reglas de negocio para DNI, RUC y teléfono.
-  2. Implementar búsqueda rápida de clientes en pantalla de venta sin interrumpir el flujo del cajero.
-  3. Crear mantenimiento de proveedores con historial de órdenes de compra vinculadas.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari
-  - *Analista Funcional (C):* Luis Condori
-  - *Aprueba (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - Validación de formato DNI (8 dígitos numéricos) y RUC (11 dígitos).
-  - Creación rápida de cliente desde el POS en menos de 3 clics.
-  - Historial de compras consultable por cliente.
+* **Objetivo:** Publicar la vitrina digital responsiva de *Machi's* sin autenticación, con filtros por categoría/talla/color, galería HD (`imagenes_producto`), stock físico por Local 1 / Local 2, mapa de ubicación y botón para compartir por WhatsApp/OpenGraph.
+* **Capas Clean Architecture + CQRS:**
+  - *Aplicación:* `ListarCatalogoPublicoQuery`, `ObtenerFichaPrendaPublicaQuery`, `BuscarCatalogoPredictivoQuery` (proyecciones seguras que excluyen `precio_compra`).
+  - *Presentación:* Endpoints públicos `/api/v1/catalogo/*` y vitrina Mobile-first (`360 px+`).
+* **Roles RACI:** (R) Aron Cachicatari & Luis Condori | (R-QA) Giorgini Disalvatore | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Acceso público sin login ni fuga de costos (`CP-67`); LCP `< 2.5 s`; filtros y stock por local exactos (`CP-68` a `CP-72`).
 
 ---
 
-### Paquete de Trabajo: 1.3.3.7
-**Nombre:** Módulo de Reportería Estratégica, Analítica y Auditoría  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RF-17`, `RF-18`, `RNF-05`  
-**Épica Relacionada:** `EP-07 Analítica y Auditoría`  
+### Paquete de Trabajo: `1.3.3.7`
+**Nombre:** Analítica Gerencial, Exportación PDF/Excel y Bitácora Inmutable de Auditoría  
+**Requisitos Trazables:** `RF-56` a `RF-66` | `RNF-04`, `RNF-11`, `RNF-12`, `RNF-14`  
+**Épica / HUs:** `EP-07` (`HU-17`, `HU-18` — 13 SP; `HU-18` en Sprint 2 y `HU-17` en Sprint 4) | **Casos de Uso:** `CU-13`, `CU-14`
 
-* **Objetivo:** Proveer a la gerencia dashboards analíticos interactivos (ventas por periodo, prendas más vendidas por talla/color, rentabilidad bruta, rotación de inventario) y un registro inmutable de auditoría para operaciones críticas.
-* **Descripción Técnica:**
-  - *Dominio:* Especificación de métricas analíticas y entidad `LogAuditoria`.
-  - *Aplicación:* Queries CQRS de lectura altamente optimizadas (`GetReporteVentasPorFechaQuery`, `GetTopPrendasVendidasQuery`, `GetAuditoriaOperacionesQuery`).
-  - *Infraestructura:* Consultas SQL agregadas con índices estratégicos en fechas y claves foráneas; exportadores de datos (Excel / CSV / PDF).
-  - *Presentación:* Dashboard gráfico interactivo (gráficos de barras y líneas) y filtros de fecha dinámicos.
-* **Actividades Clave:**
-  1. Diseñar queries especializadas de solo lectura evitando bloqueos en la base de datos transaccional.
-  2. Implementar gráficos de tendencias de venta diaria, semanal y mensual.
-  3. Desarrollar middleware de auditoría que capture automáticamente: IP, fecha, usuario, acción y estado previo/nuevo en operaciones críticas.
-  4. Habilitar exportación de reportes a formatos estándar de oficina.
-* **Asignación de Roles:**
-  - *Responsable (R):* Aron Cachicatari
-  - *Diseño Dashboard (C):* Luis Condori
-  - *Aprueba (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - Generación de reportes de hasta 10,000 transacciones en menos de 2 segundos.
-  - Registro automático en bitácora de auditoría ante: anulaciones de venta, ajustes de stock y cambios de precio.
-  - Descarga correcta de archivos Excel/PDF con datos formateados.
+* **Objetivo:** Proveer al Administrador tableros gráficos comparativos (Local 1 vs. Local 2), rankings de alta y baja rotación, exclusión estricta de ventas anuladas, exportación PDF/Excel y visor de auditoría forense (`auditoria` `INSERT ONLY`).
+* **Capas Clean Architecture + CQRS:**
+  - *Aplicación:* `ConsultarReporteVentasQuery`, `ObtenerRankingPrendasQuery`, `CompararLocalesQuery`, `ConsultarAuditoriaQuery`, `ExportarReporteCommand`.
+  - *Infraestructura:* Consultas SQL agregadas filtrando `ventas.estado = 'COMPLETADA'`, DomPDF, PhpSpreadsheet y suscriptor de eventos de auditoría.
+* **Roles RACI:** (R) Aron Cachicatari | (C) Luis Condori | (R-QA) Giorgini Disalvatore | (A) Johan Mamani.
+* **Criterios de Aceptación (DoD):** Reportes generados en `< 5 s` (`RNF-11`); sumatorias exactas excluyendo anuladas (`CP-56` a `CP-66`); bitácora inmutable `INSERT ONLY`.
 
 ---
 
-### Paquete de Trabajo: 1.3.3.8
-**Nombre:** Pruebas Integrales, Aseguramiento de Calidad y Despliegue  
-**Cuenta de Control Padre:** 1.3.3 Programar el sistema  
-**Requisitos Trazables:** `RNF-01` al `RNF-06`, Criterios DoD  
-**Épica Relacionada:** `Transversal / Hardening & DevOps`  
+### Paquete de Trabajo: `1.3.3.8`
+**Nombre:** Aseguramiento de Calidad (IEEE 829), Contenedorización Docker y CI/CD  
+**Requisitos Trazables:** `RNF-01` a `RNF-14`, `CP-01` a `CP-77`, `CP-NF-01` a `CP-NF-14`  
+**Épica / Sprint:** Transversal (Sprints 1–4, cierre en Sprint 4)
 
-* **Objetivo:** Ejecutar la suite integral de pruebas unitarias, de integración y end-to-end (E2E), verificar el cumplimiento de los estándares de Clean Architecture y ejecutar el empaquetado y despliegue continuo en el entorno VPS institucional.
-* **Descripción Técnica:**
-  - *QA & Testing:* Pruebas automatizadas de APIs, pruebas de UI sobre navegadores modernos (Chrome, Firefox, Edge, Safari), pruebas de concurrencia y carga básica.
-  - *DevOps:* Configuración de contenedorización / scripts de despliegue, configuración de variables de entorno seguras y optimización de assets frontend.
-* **Actividades Clave:**
-  1. Ejecutar batería de pruebas de regresión en cada incremento funcional.
-  2. Auditar cumplimiento de Clean Architecture (verificar que Dominio no tenga dependencias externas).
-  3. Realizar pruebas de aceptación con usuarios reales (UAT) siguiendo escenarios de uso cotidianos.
-  4. Configurar servidor de producción, base de datos MySQL de producción y certificado SSL.
-* **Asignación de Roles:**
-  - *Responsable QA (R):* Giorgini Disalvatore
-  - *Responsable Despliegue (R):* Aron Cachicatari
-  - *Coordinación UAT (F):* Giorgini Disalvatore
-  - *Aprobación Final (A):* Johan Mamani
-* **Criterios de Aceptación (DoD):**
-  - 100% de casos de prueba críticos ejecutados con resultado exitoso.
-  - 0 bugs de severidad Crítica o Alta abiertos.
-  - Despliegue funcional en VPS institucional accesible mediante HTTPS con rendimiento óptimo.
+* **Objetivo:** Ejecutar las pruebas unitarias, de integración, seguridad OWASP y aceptación (UAT), validar scripts DDL/seeds en Docker Compose y operar el pipeline CI de GitHub Actions con calidad estricta.
+* **Roles RACI:** QA & UAT (R): Giorgini Disalvatore | DevOps & Docker (R): Aron Cachicatari | Aprobación Final (A): Johan Mamani.
+* **Criterios de Aceptación (DoD):** 100% de pruebas críticas en verde; 0 defectos Bloqueantes/Altos abiertos; `schema.sql` y `seeds.sql` ejecutables sin errores en MySQL 8.0; pipeline CI en verde sin `continue-on-error` ni `|| true`.

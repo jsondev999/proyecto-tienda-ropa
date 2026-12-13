@@ -1,11 +1,10 @@
-# Sistema de Gestión — Tienda de Ropa para Varón (SYSELL Web v2.0)
+# Sistema de Gestión — Tienda de Ropa para Varón (SYSELL Web v2.0 — Doc. v2.2)
 
 > **Denominación Formal:** **SYSELL Web**  
-> **Denominación Comercial:** **Sistema de Gestión para Tienda de Ropa para Varón (v2.0)** para la tienda comercial de indumentaria masculina *Machi's*.  
+> **Cliente Comercial:** Tienda de indumentaria masculina *Machi's* (Tacna, Perú — 2 locales físicos).  
 > **Equipo de Ingeniería:** Pollitos Design — Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS), UNJBG  
-> **Metodología:** Enfoque Híbrido RUP + Scrum (Clean Architecture + CQRS)
-
-Sistema integral de gestión de ventas, control de inventario y catálogo digital diseñado para una tienda de ropa masculina con dos locales físicos.
+> **Metodología:** Enfoque Híbrido RUP + Scrum (Clean Architecture + CQRS)  
+> **Estado del Repositorio:** **Especificación Técnica, Diseño Arquitectónico, DDL MySQL 8.0, Plan QA y Documentación v2.2 Certificados** *(Fase de construcción de código `backend/` y `web/` planificada en Sprints 1–4)*.
 
 ## 👥 Equipo de Desarrollo — Pollitos Design
 
@@ -18,170 +17,73 @@ Sistema integral de gestión de ventas, control de inventario y catálogo digita
 
 ---
 
-## 📌 Contexto del Proyecto y Transición a la Versión 2.0
+## 📌 Contexto del Proyecto y Evolución (v1.0 ➔ v2.2)
 
-Este repositorio representa la **Versión 2.0** del proyecto. La versión anterior (**v1.0**) sirvió como un antecedente preliminar, pero presentaba debilidades críticas en su estructuración:
-- Requisitos ambiguos e incompletos que dejaban dudas al programar.
-- Falta de catálogos maestros obligatorios (riesgo de texto libre en colores, tallas y marcas).
-- Confusión entre aplicaciones móviles nativas y sistemas web centralizados.
-- Ausencia de diagramas y modelado formal de casos de uso.
+Este repositorio representa la especificación formal **v2.2** del sistema. La versión preliminar heredada (**v1.0**) presentaba requisitos empíricos ambiguos, ausencia de catálogos maestros cerrados, confusión tributaria con SUNAT y carencia de modelado UML y pruebas formales.
 
-Por ello, se tomó la decisión de **refundar el proyecto desde sus cimientos**, formalizando 77 requerimientos funcionales técnicos, 14 no funcionales y modelando toda la interacción en diagramas PlantUML.
-
-> 📁 Para consultar la documentación previa y ver el análisis comparativo detallado, revisa la carpeta: [`docs/legacy_v1.0/`](docs/legacy_v1.0/).
-
----
-
-## ⚖️ Resumen Comparativo: v1.0 vs. v2.0
-
-| Dimensión | Versión 1.0 (Legado) | Versión 2.0 (Actual) |
+| Dimensión | Versión 1.0 (Legado) | Versión 2.2 (Actual Reconciliada) |
 |---|---|---|
-| **Madurez de Requisitos** | 72 requisitos empíricos y breves. | **77 requisitos** exhaustivos con criterios técnicos de aceptación. |
-| **Modelado UML** | Inexistente. | **Diagramas de Casos de Uso completos** (fuentes `.puml` e imágenes `.png`). |
-| **Integridad de Datos** | Atributos abiertos (texto libre). | **Catálogos maestros** gestionados por el Administrador (RF-74). |
-| **Emisión en Ventas** | Confusión con comprobantes tributarios. | **Tickets digitales internos** desligados de SUNAT (RF-76). |
-| **Enfoque Tecnológico** | No delimitado. | **Arquitectura cliente-servidor API-first** (Clean Architecture + CQRS) con Docker Compose (RF-72). |
+| **Requisitos Funcionales** | 72 requisitos empíricos y breves. | **77 RFs oficiales (`RF-01..77`)** en 5 módulos con criterios verificables. |
+| **Requisitos No Funcionales** | Genéricos sin métricas. | **14 RNFs (`RNF-01..14`)** estandarizados bajo ISO/IEC 25010. |
+| **Integridad de Datos** | Atributos en texto libre. | **Catálogos maestros cerrados (`RF-74`)** y **17 tablas en 3FN** (`database/schema.sql`). |
+| **Comprobantes de Venta** | Confusión con boletas/facturas SUNAT. | **Tickets digitales internos sin valor tributario (`RF-76`)**. |
+| **Modelado UML y DFD** | Inexistente / desbalanceado. | **15 Casos de Uso**, **DFD Niveles 0–2 balanceados** y **8 Diagramas de Secuencia (`DS-01..08`)**. |
+| **Calidad y Gestión Ágil** | Sin pruebas ni Scrum formal. | **91 Casos de Prueba IEEE 829** (`77` funcionales + `14` no funcionales) y **18 HUs (94 SP en 4 Sprints semanales)**. |
+
+> 📁 Antecedentes históricos: [`docs/legacy_v1.0/`](docs/legacy_v1.0/).
 
 ---
 
-## 🚀 Módulos del Sistema (v2.0)
+## 🚀 Módulos Oficiales del Sistema (v2.2)
 
-El sistema se estructura en **5 módulos principales**:
-
-1. **🔐 Autenticación y Seguridad:**
-   - Control de acceso basado en roles (**Administrador** y **Vendedor**).
-   - Gestión y reseteo de contraseñas exclusivo del Administrador (RF-73).
-   - Auditoría de inicios de sesión y bloqueo por intentos fallidos.
-
-2. **📦 Gestión de Inventario:**
-   - Registro y modificación de prendas con imágenes, tallas, colores, categorías y marcas.
-   - Administración de **catálogos maestros** controlados por el Administrador (RF-74).
-   - Control de stock independiente por local y alertas automáticas de reposición.
-   - Búsqueda en tiempo real y filtros dinámicos combinables (RF-75).
-
-3. **💳 Registro y Gestión de Ventas:**
-   - Punto de venta rápido compatible con múltiples medios de pago (efectivo, tarjetas, billeteras digitales).
-   - Generación y almacenamiento automático de **ticket digital** de venta.
-   - Historial completo y auditable de transacciones comerciales (RF-76).
-   - Soporte para operación offline temporal y sincronización automática.
-
-4. **📊 Reportes y Análisis:**
-   - Reportes de ventas por período, producto, empleado y sucursal.
-   - Identificación de productos más y menos vendidos.
-   - Exportación de métricas en formatos PDF y Excel.
-
-5. **🌐 Catálogo Digital (Web Pública):**
-   - Portal web responsivo para clientes finales sin requerir registro.
-   - Visualización de prendas en existencia con fotos y ficha técnica.
-   - Filtros avanzados por categoría, talla y color (RF-77).
-   - Consulta de disponibilidad en tiempo real por cada local físico y geolocalización de tiendas.
+1. **🔐 M1 — Autenticación y Seguridad (`RF-01..14`, `RF-73`):** Roles `ADMINISTRADOR` y `VENDEDOR`, autenticación dual Laravel Sanctum, bloqueo exacto al 3.er fallo consecutivo (`RF-06`) y reseteo de claves por Administrador (`RF-73`).
+2. **📦 M2 — Gestión de Inventario (`RF-15..39`, `RF-74`, `RF-75`, `RF-77`):** Prendas con galería HD (`imagenes_producto`), variantes SKU `[CAT]-[MOD]-[COL]-[TAL]`, catálogos maestros cerrados (`RF-74`), stock multilocal, Kardex con ajustes/transferencias (`RF-20`), filtros combinables (`RF-75`) y alertas de reposición entre locales (`RF-77`).
+3. **💳 M3 — Registro y Gestión de Ventas POS (`RF-40..55`, `RF-76`):** Terminal POS con descuentos, pagos mixtos y vuelto, tickets digitales internos sin SUNAT (`RF-76`), anulación supervisada por Admin (`RF-53`) y operación offline en IndexedDB con sincronización por lotes (`RF-54`, `RF-55`).
+4. **📊 M4 — Reportes y Análisis Estratégico (`RF-56..66`):** Reportes netos (excluyendo anuladas) por fecha, local, vendedor, categoría y marca, ranking Top 10 / baja rotación, comparativo multilocal y exportación PDF/Excel.
+5. **🌐 M5 — Catálogo Digital Web Público (`RF-67..72`):** Vitrina responsiva Mobile-first (`RF-72`) sin registro (`RF-67`), filtros por categoría/talla/color (`RF-68`), fotos HD (`RF-69`), stock físico por tienda (`RF-70`) y difusión por WhatsApp/OpenGraph (`RF-71`).
 
 ---
 
-## 📋 Documentación del Proyecto
+## 📋 Índice de Documentación Oficial
 
-- 📊 [**Informe de Análisis y Mejoras (`INFORME_ANALISIS_Y_MEJORAS.md`)**](INFORME_ANALISIS_Y_MEJORAS.md) — Auditoría integral de coherencia, diagnóstico de trazabilidad y hoja de ruta de mejoras.
-- 📘 [**Bases y Formato del Informe Final — Rúbrica ESIS (`docs/guia_informe_final_rubrica_esis.md`)**](docs/guia_informe_final_rubrica_esis.md) — Estructura capitular de 10 capítulos, mapeo de los 27 criterios de la rúbrica oficial, SWEBOK v4 y roadmap para sustentación.
-- 📄 [Necesidades del Negocio (`docs/necesidades_del_negocio.md`)](docs/necesidades_del_negocio.md) — 10 necesidades de negocio/usuario y árboles de derivación hacia RFs y RNFs (Fase 1).
-- 📄 [Estándares de Arquitectura (`docs/estandares_arquitectura/`)](docs/estandares_arquitectura/estandares_arquitectura_desarrollo.md) — Lineamientos oficiales de Clean Architecture, CQRS, codificación y CI/CD.
-- 📄 [Requisitos Funcionales (`docs/requisitos_funcionales.md`)](docs/requisitos_funcionales.md) — 77 requisitos detallados (Versión 2.0).
-- 📄 [Requisitos No Funcionales (`docs/requisitos_no_funcionales.md`)](docs/requisitos_no_funcionales.md) — 14 requisitos de calidad y rendimiento (Versión 2.0).
-- 📄 [Documentación Técnica de Base de Datos (`docs/documentacion_tecnica_bd.md`)](docs/documentacion_tecnica_bd.md) — Diccionario de datos y modelo transaccional MySQL.
-- 📊 [Diagrama Entidad-Relación (`docs/diagrama_entidad_relacion.mmd`)](docs/diagrama_entidad_relacion.mmd) — Modelo ER en Mermaid con 15 entidades y relaciones.
-- 🖼️ [Diagramas de Casos de Uso (`docs/diagramas_casos_de_uso/`)](docs/diagramas_casos_de_uso/) — Fuentes PlantUML y diagramas PNG organizados por módulo.
-- 📝 [Especificaciones de Casos de Uso (`docs/diagramas_casos_de_uso/especificaciones_casos_de_uso.md`)](docs/diagramas_casos_de_uso/especificaciones_casos_de_uso.md) — 15 fichas de casos de uso con flujos, precondiciones, postcondiciones y trazabilidad (CU-01 a CU-15).
-- 🔄 [Diagramas de Flujo de Datos DFD (`docs/diagramas_dfd/documentacion_dfd.md`)](docs/diagramas_dfd/documentacion_dfd.md) — DFD Nivel 0 (Contexto), Nivel 1 (Procesos) y Nivel 2 (Ventas) con código Mermaid y almacenes D1 a D5.
-- ⚡ [Diagramas de Secuencia (`docs/diagramas_secuencia/`)](docs/diagramas_secuencia/) — 5 flujos transaccionales clave en PlantUML y PNG (Autenticación, Producto/Variantes, POS, Kardex y Reportes).
-- 🧪 [Especificación de Casos de Prueba (`docs/casos_de_prueba.md`)](docs/casos_de_prueba.md) — 77 casos de prueba (CP-01 a CP-77) bajo estándar IEEE 829 para verificación funcional de criterios de aceptación.
-- 🎯 [Matriz de Trazabilidad Integral (`docs/matriz_de_trazabilidad.md`)](docs/matriz_de_trazabilidad.md) — Matriz oficial de 7 columnas relacionando Necesidad, RF, RNF, Caso de Uso, DFD, Diseño y Prueba para el 100% de requisitos.
-- 📖 [Historias de Usuario y Matriz de Tasks (`docs/historias_de_usuario/`)](docs/historias_de_usuario/) — 18 HUs en 7 Épicas (EP-01 a EP-07) con criterios Gherkin y 94 tareas técnicas desglosadas.
-- 📋 [Product Backlog Priorizado (`docs/product_backlog/product_backlog.md`)](docs/product_backlog/product_backlog.md) — Backlog priorizado por valor y dependencias, filtros DoR y DoD.
-- ⏱️ [Planificación Maestra de Sprints (`docs/sprints/planificacion_sprints.md`)](docs/sprints/planificacion_sprints.md) — Planificación de 4 Sprints (94 SP, horizonte de 28 días).
-- 🏗️ [Análisis y Propuesta de EDT / WBS (`docs/analisis_edt/`)](docs/analisis_edt/) — Diagnóstico crítico de la EDT legacy y propuesta optimizada para la cuenta de control 1.3.3.
-- 🤝 [Acuerdo de Trabajo del Equipo (`docs/acuerdos/acuerdo_trabajo_equipo.md`)](docs/acuerdos/acuerdo_trabajo_equipo.md) — Working Agreement oficial bajo RUP + Scrum y Matriz RACI.
-- 📦 [Documentación Legada (`docs/legacy_v1.0/`)](docs/legacy_v1.0/) — Archivos y especificación histórica preliminar.
+- 📊 [Informe de Auditoría y Coherencia (`INFORME_ANALISIS_Y_MEJORAS.md`)](INFORME_ANALISIS_Y_MEJORAS.md) — Auditoría QA, correcciones v2.2 y brechas residuales.
+- 📘 [Guía del Informe Final — Rúbrica ESIS (`docs/guia_informe_final_rubrica_esis.md`)](docs/guia_informe_final_rubrica_esis.md) — Mapeo de 27 criterios y estructura de 10 capítulos.
+- 📄 [Necesidades del Negocio (`docs/necesidades_del_negocio.md`)](docs/necesidades_del_negocio.md) — 10 necesidades (`N-01` a `N-10`) y cobertura de 77 RFs.
+- 📄 [Requisitos Funcionales (`docs/requisitos_funcionales.md`)](docs/requisitos_funcionales.md) — 77 RFs oficiales v2.2.
+- 📄 [Requisitos No Funcionales (`docs/requisitos_no_funcionales.md`)](docs/requisitos_no_funcionales.md) — 14 RNFs ISO/IEC 25010 v2.2.
+- 📄 [Estándares de Arquitectura (`docs/estandares_arquitectura/estandares_arquitectura_desarrollo.md`)](docs/estandares_arquitectura/estandares_arquitectura_desarrollo.md) — Clean Architecture, CQRS, API `/api/v1/`, MySQL 3FN y OWASP.
+- 📄 [Documentación Técnica de BD (`docs/documentacion_tecnica_bd.md`)](docs/documentacion_tecnica_bd.md) y [ERD Mermaid (`docs/diagrama_entidad_relacion.mmd`)](docs/diagrama_entidad_relacion.mmd) — 17 tablas normalizadas en 3FN.
+- 🖼️ [Casos de Uso (`docs/diagramas_casos_de_uso/especificaciones_casos_de_uso.md`)](docs/diagramas_casos_de_uso/especificaciones_casos_de_uso.md) — 15 fichas (`CU-01` a `CU-15`) y fuentes PlantUML.
+- 🔄 [Diagramas DFD (`docs/diagramas_dfd/documentacion_dfd.md`)](docs/diagramas_dfd/documentacion_dfd.md) — Niveles 0, 1 y 2 balanceados con almacenes `D1`–`D5` (17 tablas).
+- ⚡ [Diagramas de Secuencia (`docs/diagramas_secuencia/README.md`)](docs/diagramas_secuencia/README.md) — 8 flujos técnicos (`DS-01` a `DS-08`) en PlantUML.
+- 🧪 [Casos de Prueba (`docs/casos_de_prueba.md`)](docs/casos_de_prueba.md) — 91 casos IEEE 829 (`CP-01..77` + `CP-NF-01..14`).
+- 🎯 [Matriz de Trazabilidad (`docs/matriz_de_trazabilidad.md`)](docs/matriz_de_trazabilidad.md) — Trazabilidad integral `N ➔ RF ➔ RNF ➔ CU ➔ DFD ➔ DS/BD ➔ HU/CP`.
+- 📖 [Historias de Usuario (`docs/historias_de_usuario/README.md`)](docs/historias_de_usuario/README.md) — 18 HUs en 7 Épicas (`EP-01` a `EP-07`) y 65 tareas técnicas (234 h).
+- 📋 [Product Backlog (`docs/product_backlog/product_backlog.md`)](docs/product_backlog/product_backlog.md), [Planificación de Sprints (`docs/sprints/planificacion_sprints.md`)](docs/sprints/planificacion_sprints.md) y [Ruta Crítica CPM (`docs/sprints/ruta_critica_y_dependencias.md`)](docs/sprints/ruta_critica_y_dependencias.md) — 94 SP en 4 Sprints semanales (`24 + 23 + 23 + 24`), ruta crítica `60 SP / 94 h` y grafo estricto de dependencias.
+- 🎨 [Guía UI/UX y Wireframes (`docs/ui_ux/guia_diseno_y_wireframes.md`)](docs/ui_ux/guia_diseno_y_wireframes.md) y [Maquetación Interactiva Fiel (`maquetacion/index.html`)](maquetacion/index.html) — Design System WCAG 2.1 AA, flujos reales sin simulación y vitrina pública.
+- 🏗️ [Análisis y Propuesta EDT/WBS (`docs/analisis_edt/propuesta_edt_optimizada.md`)](docs/analisis_edt/propuesta_edt_optimizada.md) — Cuenta de control `1.3.3` en 8 paquetes.
+- 🤝 [Acuerdo de Trabajo (`docs/acuerdos/acuerdo_trabajo_equipo.md`)](docs/acuerdos/acuerdo_trabajo_equipo.md) — Gobernanza RUP + Scrum y Matriz RACI.
 
 ---
 
-## 👥 Roles y Permisos
+## 🛠️ Stack Tecnológico Oficial
 
-| Rol | Alcance y Responsabilidades |
-|---|---|
-| **Administrador** | Acceso total al sistema, configuración de catálogos maestros, gestión de usuarios, reseteo de credenciales, reportes gerenciales e inventario global. |
-| **Vendedor** | Registro de ventas en caja, consulta de stock por tienda, emisión de tickets digitales y búsqueda de productos. |
-| **Cliente** | Acceso de solo lectura al catálogo digital público para consultar prendas y disponibilidad por tienda. |
-
----
-
-## 🛠️ Arquitectura y Tecnologías Oficiales
-
-- **Patrón Arquitectónico:** Arquitectura cliente-servidor API-first con **Clean Architecture** (Dominio → Aplicación → Infraestructura → Presentación) y patrón **CQRS** (separación de Commands y Queries).
-- **Frontend (Cliente Web):** React + TypeScript + Vite (interfaz responsive con soporte PWA).
-- **Backend (API REST):** PHP 8.2+ con Laravel (endpoints RESTful independientes de la interfaz).
-- **Base de Datos:** MySQL 8.0 (persistencia relacional centralizada con transacciones ACID).
-- **Contenedores y Despliegue:** Docker y Docker Compose para desarrollo local y despliegue continuo en servidor.
+- **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS (PWA con IndexedDB para modo offline).
+- **Backend:** PHP 8.2+ con Laravel + Laravel Sanctum (API REST `/api/v1/` documentada en [`docs/api/openapi.yaml`](docs/api/openapi.yaml), Clean Architecture + CQRS).
+- **Base de Datos:** MySQL 8.0 (InnoDB, `utf8mb4_unicode_ci`, 17 tablas de dominio en 3FN; en runtime Laravel gestiona `personal_access_tokens` y migraciones).
+- **Alcance Operativo (Sin Pasarela de Pagos):** Sistema interno para el dueño enfocado en el control de mercadería, existencias por local, movimientos de entrada/salida (Kardex) y registro de ventas en mostrador con desglose declarativo de medios de pago (**no procesa pasarelas bancarias ni checkout e-commerce**).
+- **Infraestructura / CI:** Docker Compose y GitHub Actions ([`.github/workflows/docs-validation.yml`](.github/workflows/docs-validation.yml)).
 
 ---
 
-## 📂 Estructura del Repositorio
- 
-```text
-tienda-ropa/
-├── .github/
-│   └── workflows/
-│       └── docs-validation.yml          # Flujo CI: Validación de markdown, links rotos y diagramas
-├── database/
-│   ├── schema.sql                       # Script DDL oficial para MySQL 8.0 (17 tablas normalizadas en 3FN)
-│   └── seeds.sql                        # Datos semilla de catálogos cerrados, locales y usuarios
-├── docs/
-│   ├── acuerdos/                        # Working Agreement y gobernanza del equipo (Scrum + RUP)
-│   ├── analisis_edt/                    # Diagnóstico crítico y propuesta optimizada de la WBS
-│   ├── diagramas_casos_de_uso/
-│   │   ├── codigo_puml/                 # Fuentes PlantUML (.puml)
-│   │   ├── imagenes_png/                # Diagramas renderizados (.png)
-│   │   └── especificaciones_casos_de_uso.md # Fichas textuales de CU (CU-01 a CU-15)
-│   ├── diagramas_dfd/
-│   │   ├── dfd_nivel_0_contexto.mmd     # DFD Nivel 0 (Contexto en Mermaid)
-│   │   ├── dfd_nivel_1_general.mmd      # DFD Nivel 1 (Procesos principales 1.0 a 5.0)
-│   │   ├── dfd_nivel_2_proceso_ventas.mmd # DFD Nivel 2 (Subprocesos 3.1 a 3.5)
-│   │   └── documentacion_dfd.md         # Guía completa con diagramas y diccionario D1-D5
-│   ├── diagramas_secuencia/
-│   │   ├── codigo_puml/                 # Fuentes PlantUML (DS-01 a DS-08)
-│   │   ├── imagenes_png/                # Diagramas renderizados (.png)
-│   │   └── README.md                    # Catálogo técnico de los 8 diagramas de secuencia
-│   ├── estandares_arquitectura/         # Guía técnica Clean Architecture + CQRS + OWASP
-│   ├── historias_de_usuario/            # 18 HUs en 7 Épicas (EP-01 a EP-07) y matriz de tasks
-│   ├── legacy_v1.0/                     # Archivo histórico y antecedentes del proyecto
-│   ├── product_backlog/                 # Product Backlog priorizado (DoR y DoD)
-│   ├── sprints/                         # Planificación de 4 Sprints (28 días calendario)
-│   ├── casos_de_prueba.md               # 77 Casos de Prueba (CP-01 a CP-77) IEEE 829
-│   ├── diagrama_entidad_relacion.mmd    # Modelo ER Mermaid (17 tablas: incluye auditoría e imágenes)
-│   ├── documentacion_tecnica_bd.md      # Diccionario técnico MySQL 8.0 (17 tablas)
-│   ├── guia_informe_final_rubrica_esis.md # Guía y bases para el Informe Final según Rúbrica ESIS
-│   ├── matriz_de_trazabilidad.md        # Matriz integral de 7 columnas (N ➔ RF ➔ RNF ➔ CU ➔ DFD ➔ DS ➔ CP)
-│   ├── necesidades_del_negocio.md       # Especificación formal de necesidades (N-01 a N-10)
-│   ├── requisitos_funcionales.md        # 77 Requisitos Funcionales Oficiales v2.1
-│   └── requisitos_no_funcionales.md     # 14 Criterios de calidad RNF-01 a RNF-14 v2.1
-├── .gitignore                           # Exclusión de temporales y archivos del SO
-├── .markdownlint-cli2.jsonc             # Reglas afinadas del linter de documentación
-├── .markdownlint.json                   # Compatibilidad con extensiones de editor
-├── .mlc-config.json                     # Reglas de validación para chequeo de links
-├── docker-compose.yml                   # Orquestación de MySQL 8.0 y phpMyAdmin
-├── INFORME_ANALISIS_Y_MEJORAS.md        # Auditoría de coherencia y plan de acción
-└── README.md                            # Guía general del proyecto (v2.0)
-```
-
----
-
-## 🐳 Inicialización Rápida del Entorno (Base de Datos Local)
-
-Para inicializar la base de datos MySQL 8.0 con su esquema completo de 17 tablas y datos semilla de catálogos maestros:
+## 🐳 Inicialización Local de Base de Datos (Docker Compose)
 
 ```bash
-# Levantar contenedores en segundo plano:
+# 1. Crear archivo de variables de entorno local (no versionado en Git):
+cp .env.example .env
+
+# 2. Levantar MySQL 8.0 (aplica schema.sql y seeds.sql automáticamente) y phpMyAdmin:
 docker compose up -d
 
-# Acceder al administrador visual phpMyAdmin:
-# URL: http://localhost:8080
-# Servidor: mysql | Usuario: root | Clave: root_password_secure_2026
+# 3. Abrir phpMyAdmin en http://localhost:8080 usando las credenciales definidas en .env
 ```

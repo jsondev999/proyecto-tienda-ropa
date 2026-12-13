@@ -19,120 +19,149 @@ skinparam sequence {
 
 actor "Administrador" as Admin
 participant "Frontend (React)\nGestionUsuariosView" as UI
-participant "Backend Controller\nUserController" as Controller
-participant "Application Service\nUserCommandHandler" as Service
-participant "Domain Entity\nUsuario" as Domain
-database "Database (MySQL)\nTabla: usuarios" as DB
+participant "Middleware Auth\nSanctum + CheckRole" as Middleware
+participant "Backend Controller\nUsuarioController" as Controller
+participant "Application Service\nUsuarioCommandHandler" as Service
+participant "Domain / Security\nPasswordHasher (Bcrypt)" as Hasher
+database "Database (MySQL 8.0)\nusuarios / auditoria" as DB
 
-' ─── Flujo principal: Crear nuevo usuario ───
+' ─── Listar usuarios (RF-11) ───
 Admin -> UI : Navega a Gestión de Usuarios
 activate UI
-UI -> Controller : GET /api/admin/users\n(Listar usuarios con paginación)
+UI -> Middleware : GET /api/v1/usuarios?local_id=&rol=
+activate Middleware
+Middleware -> Controller : Verifica Rol == ADMINISTRADOR (HTTP 403 si VENDEDOR)
+deactivate Middleware
 activate Controller
-Controller -> Service : execute(ListUsersQuery)
+Controller -> Service : execute(ListarUsuariosQuery)
 activate Service
-Service -> DB : SELECT id, nombre, username, rol, local_id, activo, bloqueado, created_at\nFROM usuarios ORDER BY created_at DESC
+Service -> DB : SELECT id, nombre_completo, documento_identidad, username, rol,\n       local_id, activo, bloqueado, ultimo_acceso, created_at\nFROM usuarios ORDER BY created_at DESC
 activate DB
-DB --> Service : Lista de usuarios
+DB --> Service : Lista paginada de usuarios
 deactivate DB
-Service --> Controller : UsersListDto
+Service --> Controller : UsuariosListDto
 deactivate Service
-Controller --> UI : HTTP 200 OK\nJSON: { data: [...usuarios], meta: {total, page} }
+Controller --> UI : HTTP 200 OK\nJSON: { data: [...usuarios], message: "OK" }
 deactivate Controller
-UI --> Admin : Tabla paginada de usuarios
+UI --> Admin : Tabla paginada con filtros por local y rol
 
+' ─── Crear nuevo usuario (RF-10) ───
 group Crear Nuevo Usuario (RF-10)
-    Admin -> UI : Completa formulario: nombre, username, contraseña,\nrol (ADMINISTRADOR/VENDEDOR), local_id
-    UI -> Controller : POST /api/admin/users\nJSON: { nombre, username, password, rol, local_id }
+    Admin -> UI : Completa nombre_completo, documento_identidad, username, password, rol, local_id
+    UI -> Controller : POST /api/v1/usuarios\nJSON: { nombre_completo, documento_identidad, username, password, rol, local_id }
     activate Controller
-    Controller -> Service : execute(CreateUserCommand)
+    Controller -> Service : execute(CrearUsuarioCommand)
     activate Service
-    Service -> DB : SELECT COUNT(*) FROM usuarios WHERE username = ?
+    Service -> DB : SELECT COUNT(*) FROM usuarios WHERE username = ? OR documento_identidad = ?
     activate DB
-    DB --> Service : 0 (no existe)
+    DB --> Service : 0 (único)
     deactivate DB
-    Service -> Domain : new Usuario(nombre, username, hash(password), rol, local_id)
-    activate Domain
-    Domain --> Service : Usuario válido
-    deactivate Domain
-    Service -> DB : INSERT INTO usuarios\n(nombre, username, password_hash, rol, local_id, activo, bloqueado)\nVALUES (?, ?, bcrypt(?), ?, ?, 1, 0)
+    Service -> Hasher : hash(password, BCRYPT_COST_12)
+    activate Hasher
+    Hasher --> Service : passwordHash
+    deactivate Hasher
+    Service -> DB : INSERT INTO usuarios\n(local_id, nombre_completo, documento_identidad, username, password_hash, rol, activo, bloqueado)\nVALUES (?, ?, ?, ?, ?, ?, 1, 0)
     activate DB
-    DB --> Service : id del nuevo usuario
+    DB --> Service : nuevo_usuario_id
     deactivate DB
-    Service --> Controller : UserCreatedDto
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'CREATE_USER', 'usuarios', nuevo_usuario_id, json_detalle, ?, NOW())
+    activate DB
+    DB --> Service : OK
+    deactivate DB
+    Service --> Controller : UsuarioCreadoDto
     deactivate Service
-    Controller --> UI : HTTP 201 Created\nJSON: { id, username, rol, local_id, activo }
+    Controller --> UI : HTTP 201 Created
     deactivate Controller
-    UI --> Admin : Notificación de éxito — usuario creado
+    UI --> Admin : Usuario creado con éxito
 end
 
+' ─── Modificar usuario (RF-12) ───
 group Modificar Usuario (RF-12)
-    Admin -> UI : Selecciona usuario y edita: nombre, rol o local
-    UI -> Controller : PUT /api/admin/users/{id}\nJSON: { nombre?, rol?, local_id? }
+    Admin -> UI : Edita nombre_completo, rol o local_id
+    UI -> Controller : PUT /api/v1/usuarios/{id}\nJSON: { nombre_completo?, rol?, local_id? }
     activate Controller
-    Controller -> Service : execute(UpdateUserCommand)
+    Controller -> Service : execute(ActualizarUsuarioCommand)
     activate Service
-    Service -> DB : UPDATE usuarios SET nombre = ?, rol = ?, local_id = ?,\nupdated_at = NOW() WHERE id = ?
+    Service -> DB : UPDATE usuarios SET nombre_completo = ?, rol = ?, local_id = ?, updated_at = NOW()\nWHERE id = ?
     activate DB
     DB --> Service : OK
     deactivate DB
-    Service -> DB : INSERT INTO auditoria (usuario_id, accion, detalle, created_at)\nVALUES (adminId, 'UPDATE_USER', json_detalle, NOW())
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'UPDATE_USER', 'usuarios', ?, json_diff, ?, NOW())
     activate DB
     DB --> Service : OK
     deactivate DB
-    Service --> Controller : UserUpdatedDto
+    Service --> Controller : UsuarioActualizadoDto
     deactivate Service
-    Controller --> UI : HTTP 200 OK\nJSON: { id, nombre, rol, local_id }
+    Controller --> UI : HTTP 200 OK
     deactivate Controller
-    UI --> Admin : Confirmación de cambios guardados
+    UI --> Admin : Cambios guardados
 end
 
+' ─── Desactivar cuenta (RF-13) ───
 group Desactivar Usuario (RF-13)
-    Admin -> UI : Selecciona usuario y confirma desactivación
-    UI -> Controller : PATCH /api/admin/users/{id}/deactivate
+    Admin -> UI : Confirma desactivación lógica
+    UI -> Controller : PATCH /api/v1/usuarios/{id}/desactivar
     activate Controller
-    Controller -> Service : execute(DeactivateUserCommand)
+    Controller -> Service : execute(DesactivarUsuarioCommand)
     activate Service
-    Service -> DB : UPDATE usuarios SET activo = 0,\nupdated_at = NOW() WHERE id = ?
+    Service -> DB : UPDATE usuarios SET activo = 0, updated_at = NOW() WHERE id = ?
     activate DB
     DB --> Service : OK
     deactivate DB
-    Service --> Controller : UserDeactivatedDto
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'DEACTIVATE_USER', 'usuarios', ?, json_detalle, ?, NOW())
+    activate DB
+    DB --> Service : OK
+    deactivate DB
+    Service --> Controller : OK
     deactivate Service
     Controller --> UI : HTTP 200 OK
     deactivate Controller
-    UI --> Admin : Usuario desactivado (no puede iniciar sesión)
+    UI --> Admin : Cuenta desactivada (sesiones revocadas)
 end
 
+' ─── Desbloquear cuenta (RF-14) ───
 group Desbloquear Cuenta (RF-14)
-    Admin -> UI : Selecciona cuenta bloqueada y confirma desbloqueo
-    UI -> Controller : PATCH /api/admin/users/{id}/unlock
+    Admin -> UI : Selecciona cuenta bloqueada y desbloquea
+    UI -> Controller : PATCH /api/v1/usuarios/{id}/desbloquear
     activate Controller
-    Controller -> Service : execute(UnlockUserCommand)
+    Controller -> Service : execute(DesbloquearUsuarioCommand)
     activate Service
-    Service -> DB : UPDATE usuarios SET bloqueado = 0,\nintentos_fallidos = 0, updated_at = NOW() WHERE id = ?
+    Service -> DB : UPDATE usuarios SET bloqueado = 0, intentos_fallidos = 0, updated_at = NOW()\nWHERE id = ?
     activate DB
     DB --> Service : OK
     deactivate DB
-    Service --> Controller : UserUnlockedDto
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'UNLOCK_USER', 'usuarios', ?, json_detalle, ?, NOW())
+    activate DB
+    DB --> Service : OK
+    deactivate DB
+    Service --> Controller : OK
     deactivate Service
     Controller --> UI : HTTP 200 OK
     deactivate Controller
-    UI --> Admin : Cuenta desbloqueada — el usuario puede iniciar sesión
+    UI --> Admin : Cuenta desbloqueada
 end
 
-group Resetear Contraseña (RF-73)
-    Admin -> UI : Ingresa nueva contraseña para el usuario seleccionado
-    UI -> Controller : PATCH /api/admin/users/{id}/reset-password\nJSON: { new_password }
+' ─── Resetear contraseña (RF-73) ───
+group Resetear Contraseña por Admin (RF-73)
+    Admin -> UI : Ingresa nueva contraseña temporal
+    UI -> Controller : PATCH /api/v1/usuarios/{id}/reset-password\nJSON: { new_password }
     activate Controller
     Controller -> Service : execute(ResetPasswordCommand)
     activate Service
-    Service -> DB : UPDATE usuarios SET password_hash = bcrypt(new_password),\nupdated_at = NOW() WHERE id = ?
+    Service -> Hasher : hash(new_password, BCRYPT_COST_12)
+    activate Hasher
+    Hasher --> Service : nuevoPasswordHash
+    deactivate Hasher
+    Service -> DB : UPDATE usuarios SET password_hash = ?, updated_at = NOW() WHERE id = ?
     activate DB
     DB --> Service : OK
     deactivate DB
-    note over Service : Invalidar tokens de sesión activos\nde este usuario (Laravel Sanctum)
-    Service --> Controller : PasswordResetDto
+    note over Service : Revocar sesiones y Personal Access Tokens activos (Laravel Sanctum)
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'RESET_PASSWORD', 'usuarios', ?, JSON_OBJECT('revoked_tokens', true), ?, NOW())
+    activate DB
+    DB --> Service : OK
+    deactivate DB
+    Service --> Controller : OK
     deactivate Service
     Controller --> UI : HTTP 200 OK
     deactivate Controller

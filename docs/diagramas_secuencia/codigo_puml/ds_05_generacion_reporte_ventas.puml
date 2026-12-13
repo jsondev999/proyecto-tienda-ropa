@@ -19,46 +19,49 @@ skinparam sequence {
 
 actor "Administrador" as Admin
 participant "Frontend (React)\nReportesDashboardView" as UI
-participant "Middleware Auth\nBearer Token JWT" as Middleware
+participant "Middleware Auth\nSanctum + CheckRole" as Middleware
 participant "Backend Controller\nReportesController" as Controller
 participant "Application Service\nConsultarReporteVentasHandler" as Service
 participant "Infra Service\nReportExporterService" as Exporter
-database "Database (MySQL)\nInnoDB Engine" as DB
+database "Database (MySQL 8.0)\nInnoDB Engine" as DB
 
-Admin -> UI : Aplica filtros (fecha_inicio, fecha_fin, local_id, formato: 'PDF' o 'EXCEL')\ny hace clic en "Descargar Reporte"
+Admin -> UI : Aplica filtros (fecha_inicio, fecha_fin, local_id, categoria_id, marca_id, formato)\ny pulsa "Generar / Descargar Reporte"
 activate UI
 
-UI -> Middleware : GET /api/reportes/ventas?fecha_inicio=2026-10-01&fecha_fin=2026-10-12&local_id=1&formato=PDF\nHeaders: { Authorization: Bearer <token> }
+UI -> Middleware : GET /api/v1/reportes/ventas?fecha_inicio=2026-10-01&fecha_fin=2026-10-15&local_id=1&formato=PDF
 activate Middleware
 
-alt Token inválido o expirado
-    Middleware --> UI : HTTP 401 Unauthorized\nJSON: { error: "Sesión expirada" }
-    UI --> Admin : Redirección a Login
-else Permiso Autorizado (Rol: Administrador)
+alt Sesión expirada o Rol != ADMINISTRADOR
+    Middleware --> UI : HTTP 401 / 403\nJSON: { data: null, message: "Acceso no autorizado" }
+    UI --> Admin : Redirección o alerta de permisos
+else Permiso Autorizado (Rol: ADMINISTRADOR)
     Middleware -> Controller : Reenvía petición autenticada
     deactivate Middleware
     activate Controller
 
     Controller -> Controller : Validar rango de fechas (fecha_inicio <= fecha_fin)
     alt Rango de fechas ilógico
-        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { error: "La fecha de inicio no puede ser posterior a la fecha de fin" }
+        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { data: null, message: "fecha_inicio no puede ser posterior a fecha_fin" }
         UI --> Admin : Muestra mensaje de validación
     else Fechas válidas
         Controller -> Service : execute(ConsultarReporteVentasQuery)
         activate Service
 
-        Service -> DB : SELECT v.id, v.numero_ticket, v.fecha_venta, u.nombre_completo AS vendedor,\n       l.nombre AS local, dv.cantidad, dv.precio_unitario, dv.costo_unitario,\n       (dv.precio_unitario - dv.costo_unitario) * dv.cantidad AS ganancia_neta,\n       p.nombre AS prenda, t.nombre AS talla, c.nombre AS color\nFROM ventas v\nINNER JOIN detalle_ventas dv ON v.id = dv.venta_id\nINNER JOIN variantes_producto vp ON dv.variante_id = vp.id\nINNER JOIN productos p ON vp.producto_id = p.id\nINNER JOIN tallas t ON vp.talla_id = t.id\nINNER JOIN colores c ON vp.color_id = c.id\nINNER JOIN usuarios u ON v.usuario_id = u.id\nINNER JOIN locales l ON v.local_id = l.id\nWHERE v.fecha_venta BETWEEN ? AND ? AND (v.local_id = ? OR ? IS NULL)\nORDER BY v.fecha_venta DESC
+        note over Service, DB
+          RF-56 / RF-61: Excluye estrictamente ventas con estado = 'ANULADA'
+        end note
+        Service -> DB : SELECT v.id, v.numero_ticket, v.fecha_venta, v.descuento,\n       u.nombre_completo AS vendedor, l.nombre AS local,\n       dv.cantidad, dv.precio_unitario, dv.costo_unitario,\n       (dv.precio_unitario - dv.costo_unitario) * dv.cantidad AS ganancia_bruta_linea,\n       p.nombre AS prenda, t.nombre AS talla, c.nombre AS color\nFROM ventas v\nINNER JOIN detalle_ventas dv ON v.id = dv.venta_id\nINNER JOIN variantes_producto vp ON dv.variante_id = vp.id\nINNER JOIN productos p ON vp.producto_id = p.id\nINNER JOIN tallas t ON vp.talla_id = t.id\nINNER JOIN colores c ON vp.color_id = c.id\nINNER JOIN usuarios u ON v.usuario_id = u.id\nINNER JOIN locales l ON v.local_id = l.id\nWHERE v.estado = 'COMPLETADA'\n  AND v.fecha_venta BETWEEN ? AND ?\n  AND (v.local_id = ? OR ? IS NULL)\nORDER BY v.fecha_venta DESC
         activate DB
-        DB --> Service : Lista de transacciones y renglones de detalle
+        DB --> Service : Transacciones completadas y detalle
         deactivate DB
 
-        Service -> Service : Calcular métricas consolidadas:\nTotal Ingresos, Total Costos, Ganancia Neta Total y Top Prendas Vendidas
+        Service -> Service : Consolidar métricas (Ingresos Netos, Costos, Ganancia, Top 10, Comparativa Locales)
 
-        alt formato == "JSON" (Visualización en pantalla)
+        alt formato == "JSON" (Visualización Dashboard)
             Service --> Controller : ReporteVentasDto(metricas, filas)
-            Controller --> UI : HTTP 200 OK\nJSON: { metricas: { total, ganancia, transacciones }, items: [ ... ] }
-            UI --> Admin : Renderiza tablas y gráficos interactivos
-        else formato == "PDF" o "EXCEL" (Exportación de Archivo)
+            Controller --> UI : HTTP 200 OK\nJSON: { data: { metricas, items }, message: "OK" }
+            UI --> Admin : Renderiza tablas y gráficos (< 5 s, RNF-11)
+        else formato == "PDF" o "EXCEL" (RF-63, RF-64)
             Service -> Exporter : exportarArchivo(filas, metricas, formato)
             activate Exporter
             Exporter --> Service : archivoBinario, nombreArchivo, mimeType
@@ -67,11 +70,11 @@ else Permiso Autorizado (Rol: Administrador)
             Service --> Controller : ArchivoDescargaDto(archivoBinario, nombreArchivo, mimeType)
             deactivate Service
 
-            Controller --> UI : HTTP 200 OK\nHeaders: {\n  Content-Type: application/pdf,\n  Content-Disposition: attachment; filename="reporte_ventas_oct2026.pdf"\n}\nBody: [Binary Stream]
+            Controller --> UI : HTTP 200 OK\nContent-Type: application/pdf | application/vnd.openxmlformats...\nBody: [Binary Stream]
             deactivate Controller
 
             UI -> UI : Disparar descarga automática en el navegador
-            UI --> Admin : Notificación: "Reporte generado y descargado con éxito"
+            UI --> Admin : Notificación "Reporte descargado con éxito"
             deactivate UI
         end
     end

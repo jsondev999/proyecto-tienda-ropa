@@ -1,109 +1,139 @@
-name: Docs Validation
+name: Docs & Schema Validation (Strict QA)
 
 on:
   push:
     branches: [main, develop]
     paths:
       - 'docs/**'
+      - 'database/**'
       - '*.md'
+      - 'puppeteer-config.json'
+      - '.github/workflows/docs-validation.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'docs/**'
+      - 'database/**'
       - '*.md'
+      - 'puppeteer-config.json'
 
 permissions:
   contents: read
 
 jobs:
-  # ─── Trabajo 1: Validar Markdown con markdownlint ───────────────────────────
+  # ─── Trabajo 1: Linting de Markdown y Anclas Internas (MD051 habilitado) ───
   markdown-lint:
-    name: Markdown Lint
+    name: Markdown Lint & Anchors
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - run: npm install -g markdownlint-cli2
+      - name: Run strict markdownlint on docs/ and root
+        run: markdownlint-cli2 --config ".markdownlint-cli2.jsonc" "docs/**/*.md" "!docs/legacy_v1.0/**" "*.md"
 
-      - name: Install markdownlint-cli2
-        run: npm install -g markdownlint-cli2
-
-      - name: Run markdownlint on docs/
-        run: markdownlint-cli2 --config ".markdownlint-cli2.jsonc" "docs/**/*.md" "*.md"
-        continue-on-error: true
-
-  # ─── Trabajo 2: Verificar que todos los archivos .md listados en README existen ──
+  # ─── Trabajo 2: Validación Estricta de Enlaces Internos (Sin || true) ──────
   doc-links-check:
-    name: Document Links Check
+    name: Internal Links Integrity Check
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Install markdown-link-check
-        run: npm install -g markdown-link-check
-
-      - name: Check links in README.md
-        run: markdown-link-check README.md --config .mlc-config.json || true
-
-      - name: Check links in docs/ markdown files
+      - run: npm install -g markdown-link-check
+      - name: Check links in README.md and docs/ (blocking on error)
         run: |
-          find docs -name "*.md" | xargs -I {} markdown-link-check {} --config .mlc-config.json || true
+          set -euo pipefail
+          markdown-link-check README.md --config .mlc-config.json
+          markdown-link-check INFORME_ANALISIS_Y_MEJORAS.md --config .mlc-config.json
+          while IFS= read -r file; do
+            echo "Checking links in: $file"
+            markdown-link-check "$file" --config .mlc-config.json
+          done < <(find docs -name "*.md" -not -path "docs/legacy_v1.0/*")
 
-  # ─── Trabajo 3: Validar sintaxis de diagramas PlantUML ─────────────────────
+  # ─── Trabajo 3: Validación Sintáctica de TODOS los Diagramas PlantUML ──────
   puml-syntax-check:
-    name: PlantUML Syntax Check
+    name: PlantUML Syntax Check (CU + DS)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Java (required by PlantUML)
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
       - name: Download PlantUML jar
         run: |
-          curl -L -o /tmp/plantuml.jar \
+          curl -fsSL -o /tmp/plantuml.jar \
             "https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar"
-
-      - name: Validate all .puml files
+      - name: Validate Use Case and Sequence .puml files
         run: |
-          EXIT_CODE=0
-          for f in docs/diagramas_secuencia/codigo_puml/*.puml; do
+          set -euo pipefail
+          for f in docs/diagramas_casos_de_uso/codigo_puml/*.puml docs/diagramas_secuencia/codigo_puml/*.puml; do
             echo "Validating syntax of: $f"
-            java -jar /tmp/plantuml.jar -checkonly "$f" || EXIT_CODE=1
+            java -jar /tmp/plantuml.jar -checkonly "$f"
           done
-          exit $EXIT_CODE
 
-  # ─── Trabajo 4: Validar sintaxis del diagrama ERD Mermaid ───────────────────
+  # ─── Trabajo 4: Validación Sintáctica de TODOS los Diagramas Mermaid ───────
   mermaid-syntax-check:
-    name: Mermaid ERD Syntax Check
+    name: Mermaid Syntax Check (ERD + DFD 0-2)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Install Mermaid CLI
-        run: npm install -g @mermaid-js/mermaid-cli
-
-      - name: Validate ERD diagram syntax
+      - run: npm install -g @mermaid-js/mermaid-cli
+      - name: Validate ERD and DFD Mermaid diagrams
         run: |
-          mmdc -p puppeteer-config.json -i docs/diagrama_entidad_relacion.mmd -o /tmp/erd_output.svg --quiet
-          echo "✅ Mermaid ERD diagram is valid."
+          set -euo pipefail
+          for f in docs/diagrama_entidad_relacion.mmd docs/diagramas_dfd/*.mmd; do
+            echo "Validating Mermaid diagram: $f"
+            mmdc -p puppeteer-config.json -i "$f" -o /tmp/out.svg --quiet
+          done
+
+  # ─── Trabajo 5: Ejecución Real de schema.sql y seeds.sql contra MySQL 8.0 ──
+  mysql-schema-check:
+    name: MySQL 8.0 DDL & Seeds Verification
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_test_password
+          MYSQL_DATABASE: sysell_ci_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_test_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute schema.sql and seeds.sql against MySQL 8.0
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci_test_password sysell_ci_db < database/schema.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci_test_password sysell_ci_db < database/seeds.sql
+          TABLE_COUNT=$(mysql -h 127.0.0.1 -P 3306 -uroot -pci_test_password -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sysell_ci_db';")
+          echo "Verified tables in sysell_ci_db: $TABLE_COUNT"
+          test "$TABLE_COUNT" -eq 17
+
+  # ─── Trabajo 6: Validación Sintáctica del Contrato OpenAPI 3.1 ───────────
+  openapi-syntax-check:
+    name: OpenAPI 3.1 Contract Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docs/api/openapi.yaml structure
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e '
+            doc = YAML.load_file("docs/api/openapi.yaml")
+            raise "openapi != 3.1.0" unless doc["openapi"] == "3.1.0"
+            raise "paths missing" unless doc["paths"].is_a?(Hash) && !doc["paths"].empty?
+            puts "Verified OpenAPI 3.1.0 with #{doc["paths"].size} paths"
+          '

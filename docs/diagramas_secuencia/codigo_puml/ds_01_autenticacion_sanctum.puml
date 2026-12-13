@@ -1,0 +1,101 @@
+@startuml ds_01_autenticacion_sanctum
+autonumber
+skinparam style strictuml
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam monochrome false
+
+skinparam sequence {
+    ArrowColor #2B2D42
+    ActorBorderColor #2B2D42
+    LifeLineBorderColor #2B2D42
+    LifeLineBackgroundColor #EDF2F4
+    ParticipantBorderColor #2B2D42
+    ParticipantBackgroundColor #F8F9FA
+    ParticipantFontColor #2B2D42
+    GroupBorderColor #4A4E69
+    GroupBackgroundColor #F2F4F8
+}
+
+actor "Usuario\n(Admin/Vendedor)" as Actor
+participant "Frontend (React)\nLoginView" as UI
+participant "Backend Controller\nAuthController" as Controller
+participant "Application Service\nLoginCommandHandler" as Service
+participant "Domain Entity\nUsuario" as Domain
+database "Database (MySQL 8.0)\nusuarios / auditoria" as DB
+
+Actor -> UI : Ingresa username y password
+activate UI
+
+UI -> Controller : POST /api/v1/auth/login\nJSON: { username, password, client_mode }
+activate Controller
+
+Controller -> Service : execute(LoginCommand)
+activate Service
+
+Service -> DB : SELECT id, username, password_hash, rol, local_id,\n       intentos_fallidos, bloqueado, activo\nFROM usuarios WHERE username = ?
+activate DB
+DB --> Service : Registro de usuario
+deactivate DB
+
+alt Usuario no existe o cuenta inactiva (activo = 0)
+    Service --> Controller : throw AuthenticationException("Credenciales inválidas")
+    Controller --> UI : HTTP 401 Unauthorized\nJSON: { data: null, message: "Credenciales inválidas", errors: null }
+    UI --> Actor : Muestra mensaje genérico (mitiga enumeración)
+else Cuenta bloqueada por seguridad (bloqueado = 1)
+    Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (?, 'LOGIN_BLOCKED_ATTEMPT', 'usuarios', ?, JSON_OBJECT('motivo', 'cuenta_bloqueada'), ?, NOW())
+    activate DB
+    DB --> Service : OK
+    deactivate DB
+    Service --> Controller : throw AccountLockedException("Cuenta bloqueada")
+    Controller --> UI : HTTP 403 Forbidden\nJSON: { data: null, message: "Cuenta bloqueada. Contacte al Administrador." }
+    UI --> Actor : Alerta de cuenta bloqueada
+else Validación de Hash de Contraseña (Bcrypt cost 12)
+    Service -> Domain : verificarPassword(password, password_hash)
+    activate Domain
+    Domain --> Service : Resultado (true / false)
+    deactivate Domain
+
+    alt Password Incorrecto (Hash no coincide)
+        note over Service, DB
+          Evaluación izquierda-a-derecha en MySQL:
+          primero incrementa intentos_fallidos y luego compara >= 3
+          para bloquear exactamente al 3er fallo consecutivo (RF-06).
+        end note
+        Service -> DB : UPDATE usuarios\nSET intentos_fallidos = intentos_fallidos + 1,\n    bloqueado = CASE WHEN intentos_fallidos >= 3 THEN 1 ELSE 0 END\nWHERE id = ?
+        activate DB
+        DB --> Service : OK
+        deactivate DB
+
+        Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (?, 'LOGIN_FAILED', 'usuarios', ?, JSON_OBJECT('intento', nuevo_contador), ?, NOW())
+        activate DB
+        DB --> Service : OK
+        deactivate DB
+
+        Service --> Controller : throw AuthenticationException("Credenciales inválidas")
+        Controller --> UI : HTTP 401 Unauthorized\nJSON: { data: null, message: "Credenciales inválidas" }
+        UI --> Actor : Muestra error genérico sin revelar qué dato falló
+    else Password Correcto
+        Service -> DB : UPDATE usuarios SET intentos_fallidos = 0, ultimo_acceso = NOW()\nWHERE id = ?
+        activate DB
+        DB --> Service : OK
+        deactivate DB
+
+        Service -> DB : INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (?, 'LOGIN_SUCCESS', 'usuarios', ?, JSON_OBJECT('rol', rol), ?, NOW())
+        activate DB
+        DB --> Service : OK
+        deactivate DB
+
+        Service -> Service : Emitir sesión Laravel Sanctum\n(Cookie HttpOnly+CSRF para SPA o Bearer PAT para POS; vig. 8h / inact. 30m)
+        Service --> Controller : AuthResponseDto(sessionOrToken, userSummary)
+        deactivate Service
+
+        Controller --> UI : HTTP 200 OK\nJSON: { data: { user: { id, username, rol, local_id }, token? }, message: "Acceso concedido" }
+        deactivate Controller
+
+        UI --> Actor : Redirección según rol (Dashboard Admin o Terminal POS)
+        deactivate UI
+    end
+end
+
+@enduml
