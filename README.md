@@ -6,6 +6,15 @@
 > **Metodología:** Enfoque Híbrido RUP + Scrum (Clean Architecture + CQRS)  
 > **Estado del Repositorio:** **Especificación Técnica, Diseño Arquitectónico, DDL MySQL 8.0, Plan QA y Documentación v2.2 Certificados** *(Fase de construcción de código `backend/` y `web/` planificada en Sprints 1–4)*.
 
+## 👥 Equipo de Desarrollo — Pollitos Design
+
+| Integrante | Rol |
+|---|---|
+| Luis Fernando Condori Caljaro | 🔍 Analista |
+| Aron Rene Cachicatari Quito | 💻 Desarrollador (Developer) |
+| Giorgini Disalvatore Pacci Perez | 🧪 QA (Quality Assurance) |
+| Johan Anibal Mamani Catacora | 🛡️ Tech Lead (Integrador / Revisor de código) |
+
 ---
 
 ## 📌 Contexto del Proyecto y Evolución (v1.0 ➔ v2.2)
