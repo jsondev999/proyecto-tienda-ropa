@@ -2,8 +2,14 @@ openapi: 3.1.0
 info:
   title: SYSELL Web API
   version: "2.0.0"
+  contact:
+    name: Pollitos Design — ESIS UNJBG
+    url: https://github.com/jsondev999/proyecto-tienda-ropa
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
   description: |
-    Contrato REST oficial (/api/v1/) para SYSELL Web v2.0 (Tienda de ropa masculina Machi's — Tacna, Perú).
+    Contrato REST Design-First (/api/v1/) para SYSELL Web v2.0 (Tienda de ropa masculina Machi's — Tacna, Perú).
     Alcance operativo: registro interno de mercadería, control de stock multilocal, movimientos de entrada/salida (Kardex),
     registro de ventas en mostrador y catálogo digital público de solo lectura.
     Nota de dominio: NO existe pasarela de pagos en línea ni checkout e-commerce; el desglose de medios de pago
@@ -14,8 +20,10 @@ servers:
     description: Entorno local de desarrollo (Docker / Staging)
 
 tags:
+  - name: Salud y Observabilidad
+    description: Probes Cloud-Ready 12-Factor (/health/live y /health/ready) sin autenticación
   - name: Autenticación
-    description: Laravel Sanctum dual (Cookie HttpOnly SPA / Bearer PAT POS) y bloqueo exacto al 3er fallo
+    description: Laravel Sanctum dual (Cookie HttpOnly SPA / Bearer PAT POS) y bloqueo exacto al 3er fallo (RF-06)
   - name: Usuarios
     description: Gestión RBAC exclusiva de ADMINISTRADOR
   - name: Catálogos Maestros
@@ -29,6 +37,10 @@ tags:
   - name: Catálogo Público
     description: Endpoints públicos sin autenticación y sin exposición de precio_compra
 
+security:
+  - sanctumCookie: []
+  - sanctumBearer: []
+
 components:
   securitySchemes:
     sanctumBearer:
@@ -41,16 +53,98 @@ components:
       name: laravel_session
       description: Sesión web SPA HttpOnly + X-XSRF-TOKEN
 
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Número de página (1-indexado)
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSizeParam:
+      name: pageSize
+      in: query
+      description: Cantidad de registros por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
   schemas:
-    StandardResponse:
+    PaginationMeta:
       type: object
-      required: [data, message, errors]
+      required: [page, pageSize, total, totalPages]
       properties:
-        data: {}
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+    ErrorResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: ["object", "null"]
         message:
           type: string
         errors:
-          nullable: true
+          type: ["object", "array", "null"]
+
+    StandardActionResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: ["object", "array", "null"]
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    HealthStatusResponse:
+      type: object
+      required: [request_id, status, service, checks, timestamp]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          type: string
+          enum: [ok, degraded]
+        service:
+          type: string
+          example: sysell-api
+        checks:
+          type: object
+          properties:
+            runtime:
+              type: string
+            database:
+              type: string
+        timestamp:
+          type: string
+          format: date-time
+          readOnly: true
 
     LoginRequest:
       type: object
@@ -62,9 +156,521 @@ components:
         password:
           type: string
           format: password
+          writeOnly: true
         client_mode:
           type: string
           enum: [spa_cookie, pos_token]
+
+    UsuarioPublico:
+      type: object
+      required: [id, username, nombre_completo, rol, activo]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        local_id:
+          type: ["integer", "null"]
+        nombre_completo:
+          type: string
+        documento_identidad:
+          type: string
+        username:
+          type: string
+        rol:
+          type: string
+          enum: [ADMINISTRADOR, VENDEDOR]
+        bloqueado:
+          type: boolean
+        activo:
+          type: boolean
+        ultimo_acceso:
+          type: ["string", "null"]
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+
+    LoginSuccessResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: object
+          required: [usuario, client_mode]
+          properties:
+            token:
+              type: ["string", "null"]
+              readOnly: true
+            expires_in_seconds:
+              type: integer
+              readOnly: true
+            client_mode:
+              type: string
+            usuario:
+              $ref: "#/components/schemas/UsuarioPublico"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    CrearUsuarioRequest:
+      type: object
+      required: [nombre_completo, documento_identidad, username, password, rol]
+      properties:
+        local_id:
+          type: ["integer", "null"]
+        nombre_completo:
+          type: string
+          maxLength: 150
+        documento_identidad:
+          type: string
+          maxLength: 20
+        username:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          format: password
+          minLength: 8
+          writeOnly: true
+        rol:
+          type: string
+          enum: [ADMINISTRADOR, VENDEDOR]
+
+    ActualizarUsuarioRequest:
+      type: object
+      required: [nombre_completo, rol]
+      properties:
+        local_id:
+          type: ["integer", "null"]
+        nombre_completo:
+          type: string
+          maxLength: 150
+        rol:
+          type: string
+          enum: [ADMINISTRADOR, VENDEDOR]
+
+    ResetPasswordRequest:
+      type: object
+      required: [new_password]
+      properties:
+        new_password:
+          type: string
+          format: password
+          minLength: 8
+          writeOnly: true
+
+    MotivoOperacionRequest:
+      type: object
+      properties:
+        motivo:
+          type: ["string", "null"]
+          maxLength: 255
+
+    UsuarioResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/UsuarioPublico"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    UsuariosPaginadosResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsuarioPublico"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    CatalogoItemRequest:
+      type: object
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          maxLength: 80
+        descripcion:
+          type: ["string", "null"]
+          maxLength: 255
+        codigo_hex:
+          type: ["string", "null"]
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        activo:
+          type: boolean
+          default: true
+
+    CatalogoItem:
+      type: object
+      required: [id, nombre, activo]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+        descripcion:
+          type: ["string", "null"]
+        codigo_hex:
+          type: ["string", "null"]
+        activo:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+
+    CatalogoListaResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogoItem"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    CatalogoItemResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/CatalogoItem"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    LocalItem:
+      type: object
+      required: [id, nombre, direccion, activo]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+        direccion:
+          type: string
+        telefono:
+          type: ["string", "null"]
+        latitud:
+          type: ["number", "null"]
+        longitud:
+          type: ["number", "null"]
+        activo:
+          type: boolean
+
+    LocalesResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalItem"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    CrearProductoRequest:
+      type: object
+      required: [categoria_id, marca_id, codigo_modelo, nombre, precio_compra, precio_venta, variantes]
+      properties:
+        categoria_id:
+          type: integer
+        marca_id:
+          type: integer
+        codigo_modelo:
+          type: string
+          maxLength: 50
+        nombre:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: ["string", "null"]
+        precio_compra:
+          type: number
+          minimum: 0.01
+        precio_venta:
+          type: number
+          minimum: 0.02
+        imagenes:
+          type: array
+          items:
+            type: string
+            format: uri
+        variantes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [talla_id, color_id, sku]
+            properties:
+              talla_id:
+                type: integer
+              color_id:
+                type: integer
+              sku:
+                type: string
+              codigo_barras:
+                type: ["string", "null"]
+              stock_inicial_l1:
+                type: integer
+                minimum: 0
+                default: 0
+              stock_inicial_l2:
+                type: integer
+                minimum: 0
+                default: 0
+
+    ActualizarProductoRequest:
+      type: object
+      required: [nombre, precio_compra, precio_venta]
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: ["string", "null"]
+        precio_compra:
+          type: number
+          minimum: 0.01
+        precio_venta:
+          type: number
+          minimum: 0.02
+        activo:
+          type: boolean
+
+    ProductoAdmin:
+      type: object
+      required: [id, codigo_modelo, nombre, precio_compra, precio_venta, activo]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        categoria_id:
+          type: integer
+        marca_id:
+          type: integer
+        codigo_modelo:
+          type: string
+        nombre:
+          type: string
+        descripcion:
+          type: ["string", "null"]
+        precio_compra:
+          type: number
+        precio_venta:
+          type: number
+        activo:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ProductosPaginadosResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoAdmin"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    ProductoAdminResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/ProductoAdmin"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    InventarioItem:
+      type: object
+      required: [variante_id, sku, producto_nombre, local_id, stock_actual, stock_minimo]
+      properties:
+        variante_id:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+        producto_nombre:
+          type: string
+        talla:
+          type: string
+        color:
+          type: string
+        local_id:
+          type: integer
+        stock_actual:
+          type: integer
+        stock_minimo:
+          type: integer
+
+    InventarioPaginadoResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventarioItem"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    AjusteInventarioRequest:
+      type: object
+      required: [local_id, variante_id, tipo_ajuste, cantidad, motivo]
+      properties:
+        local_id:
+          type: integer
+        variante_id:
+          type: integer
+        local_destino_id:
+          type: ["integer", "null"]
+        tipo_ajuste:
+          type: string
+          enum: [INGRESO, SALIDA_MERMA, CORRECCION, TRANSFERENCIA_SALIDA, TRANSFERENCIA_ENTRADA]
+        cantidad:
+          type: integer
+          minimum: 1
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 255
+
+    MovimientoKardex:
+      type: object
+      required: [id, local_id, variante_id, tipo_ajuste, cantidad, stock_anterior, stock_resultante, motivo, fecha_ajuste]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        local_id:
+          type: integer
+        variante_id:
+          type: integer
+        usuario_id:
+          type: integer
+        tipo_ajuste:
+          type: string
+        cantidad:
+          type: integer
+        stock_anterior:
+          type: integer
+        stock_resultante:
+          type: integer
+        motivo:
+          type: string
+        fecha_ajuste:
+          type: string
+          format: date-time
+          readOnly: true
+
+    KardexPaginadoResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MovimientoKardex"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    KardexMovimientoResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/MovimientoKardex"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
 
     PagoDeclarativoInput:
       type: object
@@ -76,21 +682,18 @@ components:
           type: number
           minimum: 0.01
         monto_recibido:
-          type: number
-          nullable: true
+          type: ["number", "null"]
         referencia:
-          type: string
+          type: ["string", "null"]
           maxLength: 100
-          nullable: true
 
     CrearVentaRequest:
       type: object
       required: [items, pagos]
       properties:
         client_uuid:
-          type: string
+          type: ["string", "null"]
           format: uuid
-          nullable: true
           description: Obligatorio en sincronización offline para idempotencia (RF-55 / CP-NF-10)
         descuento:
           type: number
@@ -115,6 +718,78 @@ components:
           items:
             $ref: "#/components/schemas/PagoDeclarativoInput"
 
+    VentaResumen:
+      type: object
+      required: [id, numero_ticket, local_id, subtotal, descuento, total, estado, leyenda_ticket, fecha_venta]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        numero_ticket:
+          type: string
+          readOnly: true
+          example: TICK-L1-000001
+        client_uuid:
+          type: ["string", "null"]
+          format: uuid
+        local_id:
+          type: integer
+        usuario_id:
+          type: integer
+        subtotal:
+          type: number
+        descuento:
+          type: number
+        total:
+          type: number
+        vuelto_total:
+          type: number
+        estado:
+          type: string
+          enum: [COMPLETADA, ANULADA]
+        leyenda_ticket:
+          type: string
+          readOnly: true
+          example: Comprobante de Control Interno — Sin Valor Tributario
+        fecha_venta:
+          type: string
+          format: date-time
+          readOnly: true
+
+    VentaResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/VentaResumen"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    VentasPaginadasResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/VentaResumen"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
     SincronizarLoteRequest:
       type: object
       required: [ventas]
@@ -133,28 +808,7 @@ components:
                     format: date-time
                   ticket_offline:
                     type: string
-                    example: "OFF-L1-000012"
-
-    AjusteInventarioRequest:
-      type: object
-      required: [local_id, variante_id, tipo_ajuste, cantidad, motivo]
-      properties:
-        local_id:
-          type: integer
-        variante_id:
-          type: integer
-        local_destino_id:
-          type: integer
-          nullable: true
-        tipo_ajuste:
-          type: string
-          enum: [INGRESO, SALIDA_MERMA, CORRECCION, TRANSFERENCIA_SALIDA, TRANSFERENCIA_ENTRADA]
-        cantidad:
-          type: integer
-        motivo:
-          type: string
-          minLength: 10
-          maxLength: 255
+                    example: OFF-L1-000012
 
     AnularVentaRequest:
       type: object
@@ -167,14 +821,153 @@ components:
         password_confirmacion:
           type: string
           format: password
+          writeOnly: true
 
-security:
-  - sanctumCookie: []
-  - sanctumBearer: []
+    GuardarReporteConfigRequest:
+      type: object
+      required: [nombre_reporte, filtros_json]
+      properties:
+        nombre_reporte:
+          type: string
+          maxLength: 100
+        filtros_json:
+          type: object
+
+    ProductoPublico:
+      type: object
+      description: Proyección pública segura (excluye por diseño precio_compra y costos internos)
+      required: [id, codigo_modelo, nombre, categoria, marca, precio_venta, imagenes, disponibilidad_total]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        codigo_modelo:
+          type: string
+        nombre:
+          type: string
+        descripcion:
+          type: ["string", "null"]
+        categoria:
+          type: string
+        marca:
+          type: string
+        precio_venta:
+          type: number
+        imagenes:
+          type: array
+          items:
+            type: string
+            format: uri
+        disponibilidad_total:
+          type: integer
+        estado_stock:
+          type: string
+          enum: [DISPONIBLE, ULTIMAS_UNIDADES, TEMPORALMENTE_AGOTADO]
+        variantes:
+          type: array
+          items:
+            type: object
+            properties:
+              variante_id:
+                type: integer
+                readOnly: true
+              sku:
+                type: string
+              talla:
+                type: string
+              color:
+                type: string
+              codigo_hex:
+                type: ["string", "null"]
+              stock_local_1:
+                type: integer
+              stock_local_2:
+                type: integer
+
+    CatalogoPublicoPaginadoResponse:
+      type: object
+      required: [request_id, data, meta, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoPublico"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
+
+    FichaProductoPublicoResponse:
+      type: object
+      required: [request_id, data, message, errors]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+        data:
+          $ref: "#/components/schemas/ProductoPublico"
+        message:
+          type: string
+        errors:
+          type: ["object", "null"]
 
 paths:
+  /health/live:
+    get:
+      operationId: getHealthLive
+      tags: [Salud y Observabilidad]
+      security: []
+      summary: Liveness probe del proceso API (12-Factor Disposability)
+      responses:
+        "200":
+          description: Proceso API vivo y aceptando peticiones HTTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatusResponse"
+        "400":
+          description: Petición mal formada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /health/ready:
+    get:
+      operationId: getHealthReady
+      tags: [Salud y Observabilidad]
+      security: []
+      summary: Readiness probe de conectividad a almacenamiento y servicios base
+      responses:
+        "200":
+          description: Servicio listo para recibir tráfico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatusResponse"
+        "400":
+          description: Petición mal formada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Servicio degradado o sin acceso a base de datos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatusResponse"
+
   /auth/login:
     post:
+      operationId: loginUsuario
       tags: [Autenticación]
       security: []
       summary: Autenticación Sanctum con bloqueo exacto al 3er fallo (DS-01, RF-01..06)
@@ -187,43 +980,114 @@ paths:
       responses:
         "200":
           description: Acceso concedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginSuccessResponse"
         "401":
           description: Credenciales inválidas (mensaje genérico RNF-07)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Cuenta bloqueada tras 3 intentos fallidos
+          description: Cuenta bloqueada tras 3 intentos fallidos o usuario inactivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Payload de login incompleto o formato inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "429":
           description: Límite de peticiones excedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /auth/logout:
     post:
+      operationId: logoutUsuario
       tags: [Autenticación]
       summary: Cierre de sesión y revocación de token o cookie (RF-09)
       responses:
         "200":
-          description: Sesión cerrada
+          description: Sesión cerrada y token revocado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
         "401":
           description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /usuarios:
     get:
+      operationId: listarUsuarios
       tags: [Usuarios]
       summary: Listar cuentas registradas (Solo ADMINISTRADOR, RF-11)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
       responses:
         "200":
           description: Lista paginada de usuarios (sin password_hash)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuariosPaginadosResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Acceso denegado por RBAC
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: crearUsuario
       tags: [Usuarios]
       summary: Crear usuario con documento_identidad único obligatorio (DS-06, RF-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearUsuarioRequest"
       responses:
         "201":
           description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuarioResponse"
+        "403":
+          description: Acceso denegado por RBAC
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
-          description: Error de validación o duplicidad
+          description: Error de validación o duplicidad de username/documento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /usuarios/{id}:
     put:
+      operationId: actualizarUsuario
       tags: [Usuarios]
       summary: Actualizar datos y asignación de local del usuario (RF-12)
       parameters:
@@ -232,14 +1096,29 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarUsuarioRequest"
       responses:
         "200":
           description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuarioResponse"
         "404":
           description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /usuarios/{id}/desactivar:
     patch:
+      operationId: desactivarUsuario
       tags: [Usuarios]
       summary: Borrado lógico de usuario (activo = 0) y revocación de tokens (RF-13)
       parameters:
@@ -248,12 +1127,29 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoOperacionRequest"
       responses:
         "200":
           description: Usuario desactivado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "404":
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /usuarios/{id}/desbloquear:
     patch:
+      operationId: desbloquearUsuario
       tags: [Usuarios]
       summary: Restablecer bloqueo e intentos_fallidos = 0 (RF-14)
       parameters:
@@ -262,12 +1158,29 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoOperacionRequest"
       responses:
         "200":
           description: Cuenta desbloqueada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "404":
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /usuarios/{id}/reset-password:
     patch:
+      operationId: resetearPasswordUsuario
       tags: [Usuarios]
       summary: Resetear contraseña asignando nuevo hash Bcrypt cost >= 12 (RF-73)
       parameters:
@@ -276,20 +1189,48 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
       responses:
         "200":
           description: Contraseña actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "422":
+          description: Contraseña no cumple requisitos mínimos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /locales:
     get:
+      operationId: listarLocales
       tags: [Catálogos Maestros]
       summary: Listar tiendas físicas activas para selectores multilocal (RNF-12)
       responses:
         "200":
           description: Lista de locales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalesResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /catalogos/{tipo}:
     get:
+      operationId: listarCatalogoMaestro
       tags: [Catálogos Maestros]
       summary: Consultar valores de catálogo cerrado (RF-26..34, RF-74)
       parameters:
@@ -302,7 +1243,18 @@ paths:
       responses:
         "200":
           description: Valores del catálogo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoListaResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: crearItemCatalogoMaestro
       tags: [Catálogos Maestros]
       summary: Registrar elemento en catálogo maestro (Solo ADMINISTRADOR)
       parameters:
@@ -312,14 +1264,29 @@ paths:
           schema:
             type: string
             enum: [categorias, marcas, tallas, colores, metodos-pago]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogoItemRequest"
       responses:
         "201":
           description: Elemento creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoItemResponse"
         "422":
           description: Nombre duplicado o formato inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /catalogos/{tipo}/{id}:
     put:
+      operationId: actualizarItemCatalogoMaestro
       tags: [Catálogos Maestros]
       summary: Actualizar elemento de catálogo cerrado (Solo ADMINISTRADOR)
       parameters:
@@ -334,10 +1301,27 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogoItemRequest"
       responses:
         "200":
           description: Elemento actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoItemResponse"
+        "422":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
+      operationId: eliminarItemCatalogoMaestro
       tags: [Catálogos Maestros]
       summary: Eliminar o desactivar elemento bloqueando si tiene prendas asociadas (RF-28)
       parameters:
@@ -355,27 +1339,73 @@ paths:
       responses:
         "200":
           description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
         "409":
           description: En uso referencial (ON DELETE RESTRICT)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /productos:
     get:
+      operationId: listarProductosAdmin
       tags: [Productos e Inventario]
       summary: Listar prendas base con paginación y filtro tarifario
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: precio_min
+          in: query
+          schema:
+            type: number
+        - name: precio_max
+          in: query
+          schema:
+            type: number
       responses:
         "200":
           description: Catálogo administrativo de prendas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductosPaginadosResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: registrarProductoConVariantes
       tags: [Productos e Inventario]
       summary: Registrar prenda base, galería HD, variantes SKU y stock inicial (DS-02)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearProductoRequest"
       responses:
         "201":
           description: Prenda creada atómicamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductoAdminResponse"
         "422":
           description: Validación fallida (ej. precio_venta <= precio_compra)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /productos/{id}:
     put:
+      operationId: actualizarProducto
       tags: [Productos e Inventario]
       summary: Modificar datos y precios de prenda (RF-16)
       parameters:
@@ -384,10 +1414,27 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarProductoRequest"
       responses:
         "200":
           description: Prenda actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductoAdminResponse"
+        "422":
+          description: Error de validación tarifaria
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
+      operationId: eliminarProducto
       tags: [Productos e Inventario]
       summary: Desactivación lógica o borrado seguro si no tiene ventas (RF-17)
       parameters:
@@ -399,20 +1446,55 @@ paths:
       responses:
         "200":
           description: Prenda desactivada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "409":
+          description: Prenda posee ventas históricas; solo desactivación lógica
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /inventario:
     get:
+      operationId: consultarInventarioMultilocal
       tags: [Productos e Inventario]
       summary: Consultar existencias por local con búsqueda predictiva y filtros combinados (RF-18, RF-22, RF-75)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: local_id
+          in: query
+          schema:
+            type: integer
+        - name: q
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Existencias paginadas por variante y local
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventarioPaginadoResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /inventario/ajustes:
     get:
+      operationId: listarMovimientosKardex
       tags: [Productos e Inventario]
       summary: Consultar historial cronológico inmutable de Kardex (entradas, mermas, traslados y anulaciones, RF-20)
       parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
         - name: local_id
           in: query
           schema:
@@ -436,15 +1518,21 @@ paths:
           schema:
             type: string
             format: date
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
       responses:
         "200":
           description: Movimientos cronológicos paginados con stock_anterior, stock_resultante y motivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KardexPaginadoResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: registrarAjusteInventario
       tags: [Productos e Inventario]
       summary: Registrar ingreso, merma, corrección o traslado en Kardex (DS-04, RF-20)
       requestBody:
@@ -456,25 +1544,65 @@ paths:
       responses:
         "201":
           description: Movimiento Kardex registrado con saldo previo y resultante
-        "400":
-          description: Stock insuficiente para merma o traslado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KardexMovimientoResponse"
+        "409":
+          description: Conflicto de stock insuficiente para merma o traslado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Parámetros de ajuste inválidos (motivo < 10 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /inventario/alertas:
     get:
+      operationId: obtenerAlertasReposicion
       tags: [Productos e Inventario]
       summary: Listar quiebres de stock y sugerencias de traslado entre locales (RF-24, RF-25, RF-77)
       responses:
         "200":
           description: Alertas activas y sugerencias de reposición
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /ventas:
     get:
+      operationId: listarHistorialVentas
       tags: [Ventas POS y Offline]
       summary: Listar historial de ventas internas (Vendedor restringido a su local, RF-51)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
       responses:
         "200":
           description: Listado paginado de ventas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VentasPaginadasResponse"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: registrarVentaPos
       tags: [Ventas POS y Offline]
       summary: Registrar venta en mostrador con descuento ACID, precios en servidor y pago declarativo (DS-03)
       requestBody:
@@ -486,13 +1614,32 @@ paths:
       responses:
         "201":
           description: Venta registrada con número de ticket interno
-        "400":
-          description: Stock insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VentaResponse"
+        "401":
+          description: Token inválido o ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflicto de estado por stock insuficiente en el local
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
-          description: Suma de pagos declarativos inconsistente con total
+          description: Suma de pagos declarativos inconsistente con total o payload inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /ventas/sincronizar-lote:
     post:
+      operationId: sincronizarVentasOffline
       tags: [Ventas POS y Offline]
       summary: Sincronización idempotente de ventas offline vía client_uuid y clamping anti-stock negativo (RF-55, CU-10)
       requestBody:
@@ -504,9 +1651,20 @@ paths:
       responses:
         "200":
           description: Lote sincronizado (incluye avisos de conflicto OFFLINE_STOCK_CONFLICT si aplica)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "422":
+          description: Estructura de lote inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /ventas/{id}:
     get:
+      operationId: obtenerDetalleVenta
       tags: [Ventas POS y Offline]
       summary: Consultar detalle completo y desglose de venta (RF-52, aislamiento por local_id)
       parameters:
@@ -518,11 +1676,26 @@ paths:
       responses:
         "200":
           description: Detalle de venta y ticket interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VentaResponse"
         "403":
           description: Prohibido acceder a ventas de otro local (VENDEDOR)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Venta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /ventas/{id}/anular:
     patch:
+      operationId: anularVentaPos
       tags: [Ventas POS y Offline]
       summary: Anular venta con reautenticación Admin, FOR UPDATE y restitución Kardex (DS-08, RF-53)
       parameters:
@@ -540,43 +1713,106 @@ paths:
       responses:
         "200":
           description: Venta anulada y stock restituido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VentaResponse"
         "401":
           description: Contraseña de confirmación inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Venta ya anulada previamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /reportes/ventas:
     get:
+      operationId: consultarReporteVentas
       tags: [Reportes y Auditoría]
       summary: Reportes agregados de ventas netas e ingresos por sede (DS-05, Solo ADMINISTRADOR)
       responses:
         "200":
           description: Series y métricas excluyendo estado = 'ANULADA'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /reportes/ranking:
     get:
+      operationId: obtenerRankingPrendas
       tags: [Reportes y Auditoría]
       summary: Ranking de prendas más vendidas y de baja rotación (RF-59, RF-60)
       responses:
         "200":
           description: Ranking ordenado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /reportes/configuracion:
     get:
+      operationId: listarConfiguracionReportes
       tags: [Reportes y Auditoría]
       summary: Listar presets JSON de filtros guardados por el Administrador (RF-62)
       responses:
         "200":
           description: Presets guardados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
+      operationId: guardarConfiguracionReporte
       tags: [Reportes y Auditoría]
       summary: Guardar nuevo preset JSON de reporte (RF-62)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuardarReporteConfigRequest"
       responses:
         "201":
           description: Preset guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "422":
+          description: Datos de preset inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /reportes/exportar:
     get:
+      operationId: exportarReporte
       tags: [Reportes y Auditoría]
       summary: Exportar reporte filtrado en formato PDF o Excel en < 5 s (RF-63, RF-64)
       parameters:
@@ -589,35 +1825,105 @@ paths:
       responses:
         "200":
           description: Archivo binario descargable
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "422":
+          description: Formato de exportación no soportado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /auditoria:
     get:
+      operationId: consultarBitacoraAuditoria
       tags: [Reportes y Auditoría]
       summary: Consultar bitácora inmutable INSERT ONLY (HU-18, Solo ADMINISTRADOR)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
       responses:
         "200":
           description: Eventos filtrables de auditoría
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardActionResponse"
+        "403":
+          description: Solo ADMINISTRADOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /catalogo:
     get:
+      operationId: listarCatalogoPublico
       tags: [Catálogo Público]
       security: []
       summary: Listado público de solo lectura sin autenticación ni precio_compra (DS-07, RF-67..68)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: categoria
+          in: query
+          schema:
+            type: string
+        - name: talla
+          in: query
+          schema:
+            type: string
+        - name: color
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Catálogo digital informativo sin precios de costo ni pasarela de compra
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoPublicoPaginadoResponse"
+        "422":
+          description: Parámetros de filtro inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /catalogo/buscar:
     get:
+      operationId: buscarCatalogoPredictivo
       tags: [Catálogo Público]
       security: []
       summary: Búsqueda predictiva FULLTEXT en catálogo público (RF-68)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
       responses:
         "200":
           description: Coincidencias ordenadas por relevancia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoPublicoPaginadoResponse"
+        "422":
+          description: Parámetro q requerido o inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /catalogo/{producto_id}:
     get:
+      operationId: obtenerFichaPrendaPublica
       tags: [Catálogo Público]
       security: []
       summary: Ficha pública de prenda con galería HD y disponibilidad referencial por local (RF-69..71)
@@ -630,3 +1936,13 @@ paths:
       responses:
         "200":
           description: Ficha de producto sin precio_compra ni datos internos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FichaProductoPublicoResponse"
+        "404":
+          description: Prenda no encontrada o inactiva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
