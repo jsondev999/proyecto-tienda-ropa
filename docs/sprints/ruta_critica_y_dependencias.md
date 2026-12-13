@@ -126,9 +126,9 @@ flowchart LR
 
 | ID | Milestone | HU | Resp. | Est. | Depende de (`Blocked By`) | ES | EF | LS | LF | Holgura | Crítica | Ejecución Paralela Permitida |
 |---|:---:|:---:|---|:---:|---|---:|---:|---:|---:|---:|:---:|---|
-| `S0-01` | M0 | Gate | Aron/Giorgini | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-02` y `S0-03` |
+| `S0-01` | M0 | Gate | Aron C. / Giorgini D. | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-02` y `S0-03` |
 | `S0-02` | M0 | Gate | Aron C. | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-01` y `S0-03` |
-| `S0-03` | M0 | Gate | Luis/Johan | 0d | — | 0 | 0 | 7 | 7 | 7h | No | Sí, en paralelo con `S0-01` y `S0-02` |
+| `S0-03` | M0 | Gate | Luis C. / Johan M. | 0d | — | 0 | 0 | 7 | 7 | 7h | No | Sí, en paralelo con `S0-01` y `S0-02` |
 | `S0-04` | M0 | Gate | Aron C. | 0d | `S0-01`, `S0-02` | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Bloqueada hasta cerrar Git + OpenAPI |
 | `TSK-01.1` | M1 | `HU-01` | Aron C. | 4h | `S0-04` | 0 | 4 | 0 | 4 | **0h** | **SÍ** | En paralelo con `TSK-01.2` |
 | `TSK-01.2` | M1 | `HU-01` | Aron C. | 3h | `S0-04` | 0 | 3 | 1 | 4 | 1h | No | En paralelo con `TSK-01.1` |
@@ -226,5 +226,5 @@ flowchart LR
    - `milestone:M0..M4` (asignado al Milestone de GitHub correspondiente).
    - `module:m1-seguridad`, `module:m2-catalogo-inventario`, `module:m3-pos-offline`, `module:m4-reportes`, `module:m5-catalogo-web`, `module:devops`.
    - Prioridad CPM: `critical-path` (`Holgura = 0 h`) vs. `parallel-safe` (`Holgura > 0 h`).
-2. **Bloqueo duro de flujo (`Blocked By`):** En la descripción de cada Issue en GitHub se coloca `Blocked by #XX`. Ningún desarrollador abre rama `feature/TSK-XX` ni PR antes de ver mergeadas sus predecesoras en `develop`.
+2. **Bloqueo duro de flujo (`Blocked By`):** En la descripción de cada Issue en GitHub y en Linear se coloca `Blocked by #XX`. Ningún desarrollador abre rama efímera `feature/TSK-XX` ni PR antes de ver mergeadas sus predecesoras en el tronco oficial (`main`, o la rama de integración vigente según `ADR-0001`).
 3. **Política de cuello de botella en Sprint 1:** Cuando existan tareas disponibles simultáneamente para **Aron C.**, siempre tiene prioridad absoluta la de **menor holgura (`Holgura = 0 h`)**: `TSK-01.1 → TSK-01.3 → TSK-02.1 → TSK-02.2 / TSK-03.2 → TSK-04.2 → TSK-05.1`. Giorgini D. apoya con pruebas unitarias tempranas en `TSK-03.1` y validación inmediata tras cada merge.

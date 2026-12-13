@@ -609,13 +609,30 @@ if broken:
     d8_3 = pdf_ok and "ghcr" in cap10.lower() and "redocly" in cap10.lower()
 
     gi = read_text(".gitignore")
-    d8_4 = "guias/" in gi and "backend/vendor/" in gi and "backend/coverage.xml" in gi
+    seeds = read_text("database/seeds.sql")
+    ds03 = read_text("docs/diagramas_secuencia/codigo_puml/ds_03_transaccion_venta_pos.puml")
+    ds04 = read_text("docs/diagramas_secuencia/codigo_puml/ds_04_ajuste_inventario_kardex.puml")
+    std_arq = read_text("docs/estandares_arquitectura/estandares_arquitectura_desarrollo.md")
+    ep03 = read_text("docs/historias_de_usuario/EP-03_inventario_kardex_alertas.md")
+    ep04 = read_text("docs/historias_de_usuario/EP-04_punto_de_venta_pos.md")
+    cp_doc = read_text("docs/casos_de_prueba.md")
+
+    seeds_clean = "Admin1234!" not in seeds and "Vendedor1234!" not in seeds
+    http409_synced = (
+        "HTTP 400" not in ds03
+        and "HTTP 400" not in ds04
+        and "HTTP 400" not in ep03
+        and "HTTP 400" not in ep04
+        and "HTTP 400" not in cp_doc
+        and '"request_id"' in std_arq
+    )
+    d8_4 = "guias/" in gi and "backend/vendor/" in gi and "backend/coverage.xml" in gi and seeds_clean and http409_synced
 
     return [
         CriterionResult("D8.1", "D8", 3, d8_1, "Backlog y Ruta Crítica actualizados con Unidad II" if d8_1 else "Faltan referencias Unidad II en backlog/ruta crítica"),
         CriterionResult("D8.2", "D8", 3, d8_2, "markdownlint-cli2 (0 errores) y enlaces locales íntegros" if d8_2 else f"md_rc={rc_md} ({(out_md+err_md)[:150]}), links_rc={rc_links} ({out_links[:150]})"),
         CriterionResult("D8.3", "D8", 2, d8_3, "informe/capitulo10 y main.pdf actualizados" if d8_3 else "Falta actualizar cap10 o recompilar informe/main.pdf"),
-        CriterionResult("D8.4", "D8", 2, d8_4, ".gitignore protege guias/, backend/vendor/ y coverage.xml" if d8_4 else "Faltan exclusiones en .gitignore"),
+        CriterionResult("D8.4", "D8", 2, d8_4, ".gitignore, seeds sin claves en claro y HTTP 409/request_id sincronizados" if d8_4 else f"Falló higiene/sync: seeds_clean={seeds_clean}, http409_synced={http409_synced}"),
     ]
 
 
