@@ -28,8 +28,8 @@ Para garantizar la mantenibilidad, escalabilidad y la independencia de framework
 % Capa 1: Dominio
 \node[cDom] (dom) at (0, -0.9) {\textbf{Capa de Dominio (Núcleo Puro)}\\\scriptsize Entidades (Prenda, Variante, Venta, Usuario), Value Objects (SKU, Moneda)\\\scriptsize Reglas Invariantes de Negocio (Sin dependencias externas)};
 
-% Regla de Dependencia
-\draw[-{Stealth[length=2.5mm]}, line width=1.8pt, red!80!black] (-5.8, -2.1) -- (-5.8, 2.1)
+% Regla de Dependencia (apunta desde afuera hacia el interior: Dominio)
+\draw[-{Stealth[length=2.5mm]}, line width=1.8pt, red!80!black] (-5.8, 2.1) -- (-5.8, -2.1)
     node[midway, left=2pt, rotate=90, font=\scriptsize\bfseries, text=red!80!black] {Regla de Dependencia (Hacia el Dominio)};
 
 \end{tikzpicture}
@@ -40,7 +40,7 @@ Para garantizar la mantenibilidad, escalabilidad y la independencia de framework
 \subsection{Descripción de Responsabilidades por Capa}
 \begin{itemize}
     \item \textbf{Capa de Dominio:} Contiene la lógica esencial del negocio de ropa masculina. Las entidades como \texttt{Producto} o \texttt{Variante} hacen cumplir reglas invariantes (por ejemplo, el precio de venta debe ser estrictamente mayor a cero y el SKU debe cumplir con la nomenclatura \texttt{[CAT]-[MOD]-[COL]-[TAL]}). Esta capa no contiene dependencias de Laravel, React ni SQL.
-    \item \textbf{Capa de Aplicación:} Implementa los casos de uso del sistema. Orquesta el flujo de información utilizando interfaces de repositorios abstractas (\texttt{IProductoRepository}, \texttt{IVentaRepository}), sin conocer si los datos se guardan en MySQL, PostgreSQL o memoria.
+    \item \textbf{Capa de Aplicación:} Implementa los casos de uso del sistema. Orquesta el flujo de información utilizando interfaces de repositorios abstractas en PSR-12 (\texttt{ProductoRepositoryInterface}, \texttt{VentaRepositoryInterface}), sin conocer si los datos se guardan en MySQL, PostgreSQL o memoria.
     \item \textbf{Capa de Infraestructura:} Implementa las interfaces de persistencia y servicios externos. Aquí residen las consultas SQL a MySQL 8.0, el almacenamiento de fotografías y el despacho de mensajes.
     \item \textbf{Capa de Presentación:} Provee los endpoints HTTP/JSON y renderiza los componentes interactivos de la interfaz web responsiva (Mobile-first).
 \end{itemize}

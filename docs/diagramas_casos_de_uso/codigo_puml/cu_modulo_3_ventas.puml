@@ -22,30 +22,34 @@ skinparam actor {
 actor "Administrador" as Admin
 actor "Vendedor" as Vendedor
 
-rectangle "Sistema de Gestión — Registro de Ventas" {
-    usecase "Registrar Venta" as UC_RegistrarVenta
-    usecase "Seleccionar Productos a Vender" as UC_SeleccionarProd
-    usecase "Calcular Total de la Venta" as UC_CalcularTotal
-    usecase "Seleccionar Medio de Pago" as UC_MedioPago
-    usecase "Actualizar Stock en Inventario" as UC_ActualizarStock
-    usecase "Generar Ticket Digital de Venta" as UC_GenerarTicket
-    usecase "Descargar Ticket Digital" as UC_DescargarTicket
-    usecase "Enviar Ticket Digital por Correo o Mensajería" as UC_EnviarTicketDigital
-    usecase "Almacenar Registro Localmente sin Conexión" as UC_OperarOffline
-    usecase "Sincronizar Ventas con la Nube" as UC_SincronizarNube
-    
-    usecase "Consultar Historial de Ventas" as UC_HistorialVentas
-    usecase "Filtrar Ventas por Fecha, Vendedor y Medio de Pago" as UC_FiltrarHistorial
-    usecase "Visualizar Detalle de Transacción y Ticket" as UC_DetalleVenta
+rectangle "Módulo 3 — Registro y Gestión de Ventas (CU-08 a CU-12)" {
+    usecase "CU-08: Registrar Venta en Mostrador (POS)" as UC_RegistrarVenta
+    usecase "Gestionar Carrito de Prendas (RF-40..43)" as UC_SeleccionarProd
+    usecase "Calcular Total y Descuentos (RF-44)" as UC_CalcularTotal
+    usecase "Registrar Medio de Pago Mixto y Vuelto (RF-45, RF-46)" as UC_MedioPago
+    usecase "Descontar Stock Atómicamente (RF-21, RF-47)" as UC_ActualizarStock
+
+    usecase "CU-09: Emitir Ticket Digital Interno (RF-48, RF-76)" as UC_GenerarTicket
+    usecase "Imprimir Térmico / Descargar PDF (RF-49)" as UC_DescargarTicket
+    usecase "Enviar Ticket por WhatsApp / Correo (RF-50)" as UC_EnviarTicketDigital
+
+    usecase "CU-10: Operar Offline y Sincronizar (RF-54, RF-55)" as UC_OperarOffline
+
+    usecase "CU-11: Consultar Historial de Ventas (RF-51)" as UC_HistorialVentas
+    usecase "Visualizar Detalle de Transacción (RF-52)" as UC_DetalleVenta
+
+    usecase "CU-12: Anular Venta y Restituir Stock (RF-53)" as UC_AnularVenta
 }
 
 ' Asociaciones Vendedor
 Vendedor --> UC_RegistrarVenta
 Vendedor --> UC_HistorialVentas
+Vendedor --> UC_OperarOffline
 
 ' Asociaciones Administrador
 Admin --> UC_RegistrarVenta
 Admin --> UC_HistorialVentas
+Admin --> UC_AnularVenta
 
 ' Inclusiones
 UC_RegistrarVenta ..> UC_SeleccionarProd : <<include>>
@@ -53,14 +57,12 @@ UC_RegistrarVenta ..> UC_CalcularTotal : <<include>>
 UC_RegistrarVenta ..> UC_MedioPago : <<include>>
 UC_RegistrarVenta ..> UC_ActualizarStock : <<include>>
 UC_RegistrarVenta ..> UC_GenerarTicket : <<include>>
-
 UC_HistorialVentas ..> UC_DetalleVenta : <<include>>
 
 ' Extensiones
 UC_DescargarTicket ..> UC_GenerarTicket : <<extend>>
 UC_EnviarTicketDigital ..> UC_GenerarTicket : <<extend>>
 UC_OperarOffline ..> UC_RegistrarVenta : <<extend>>
-UC_SincronizarNube ..> UC_RegistrarVenta : <<extend>>
-UC_FiltrarHistorial ..> UC_HistorialVentas : <<extend>>
+UC_AnularVenta ..> UC_HistorialVentas : <<extend>>
 
 @enduml

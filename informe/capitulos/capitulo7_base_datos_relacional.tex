@@ -32,25 +32,25 @@ El modelo de base de datos de \textbf{SYSELL Web v2.0} fue diseñado bajo el mot
 
 % Cluster Inventario (ancho)
 \node[cluster, draw=green!70!black, fill=green!5,
-      minimum width=12.0cm, minimum height=2.2cm] (cInv) at (0, -0.3) {};
-\node[font=\bfseries\scriptsize, text=green!80!black] at (0, 0.8) {Núcleo: Productos e Inventario};
-\node[tn] at (-4.0, -0.2) {\textbf{productos}(id, cat\_id$^{FK}$, precio)};
-\node[tn] at (0, -0.2) {\textbf{variantes\_producto}(id, prod/talla/color$^{FK}$, SKU)};
-\node[tn] at (4.0, -0.2) {\textbf{inventario}(id, local\_id$^{FK}$, var\_id$^{FK}$, stock)};
+      minimum width=12.4cm, minimum height=2.2cm] (cInv) at (0, -0.3) {};
+\node[font=\bfseries\scriptsize, text=green!80!black] at (0, 0.8) {Núcleo: Productos, Galería HD e Inventario};
+\node[tn] at (-4.1, -0.1) {\textbf{productos}, \textbf{imagenes\_producto}};
+\node[tn] at (0.1, -0.1) {\textbf{variantes\_producto}(SKU, barras)};
+\node[tn] at (4.3, -0.1) {\textbf{inventario}(local\_id$^{FK}$, stock)};
 
 % Cluster Ventas
 \node[cluster, draw=orange!70!black, fill=orange!5,
-      minimum width=5.4cm] (cVentas) at (-3.0, -3.0) {};
-\node[font=\bfseries\scriptsize, text=orange!80!black] at (-3.0, -2.1) {Ventas y Facturación};
-\node[tn] at (-3.0, -2.7) {\textbf{ventas}(id, ticket, local\_id$^{FK}$)};
-\node[tn] at (-3.0, -3.2) {\textbf{detalle\_ventas}, \textbf{pagos\_venta}};
+      minimum width=5.6cm] (cVentas) at (-3.1, -3.0) {};
+\node[font=\bfseries\scriptsize, text=orange!80!black] at (-3.1, -2.1) {Ventas POS y Tickets Internos};
+\node[tn] at (-3.1, -2.7) {\textbf{ventas}(ticket, descuento, estado)};
+\node[tn] at (-3.1, -3.2) {\textbf{detalle\_ventas}, \textbf{pagos\_venta}, \textbf{metodos\_pago}};
 
 % Cluster Auditoria
 \node[cluster, draw=purple!70!black, fill=purple!5,
-      minimum width=4.8cm] (cAud) at (3.0, -3.0) {};
-\node[font=\bfseries\scriptsize, text=purple!80!black] at (3.0, -2.1) {Auditoría y Kardex};
-\node[tn] at (3.0, -2.7) {\textbf{ajustes\_inventario}(id, motivo)};
-\node[tn] at (3.0, -3.2) {\textbf{auditoria}(id, user\_id$^{FK}$, JSON)};
+      minimum width=5.4cm] (cAud) at (3.2, -3.0) {};
+\node[font=\bfseries\scriptsize, text=purple!80!black] at (3.2, -2.1) {Kardex, Auditoría y Reportes};
+\node[tn] at (3.2, -2.7) {\textbf{ajustes\_inventario}(saldos, motivo)};
+\node[tn] at (3.2, -3.2) {\textbf{auditoria}(JSON), \textbf{reportes\_configuracion}};
 
 % Relaciones FK entre clusters
 \draw[fk, red!70!black]  (cSeg.south) -- (-4.2, 0.8)  node[above right, font=\tiny] {};
@@ -64,7 +64,7 @@ El modelo de base de datos de \textbf{SYSELL Web v2.0} fue diseñado bajo el mot
 \end{figure}
 
 \section{Catálogo y Estructura de las 17 Tablas del Sistema}
-El modelo relacional abarca 17 entidades organizadas en 5 grupos funcionales:
+El modelo relacional abarca 17 entidades organizadas en 5 grupos funcionales (ver resumen en la Tabla~\ref{tab:tablas_bd}):
 
 \begin{table}[H]
 \centering
@@ -88,7 +88,7 @@ El modelo relacional abarca 17 entidades organizadas en 5 grupos funcionales:
 13 & detalle\_ventas & id (BIGINT) & Desglose de prendas, precios históricos y subtotales por venta. \\
 14 & pagos\_venta & id (BIGINT) & Liquidación multitendencia de medios de pago combinados. \\
 15 & ajustes\_inventario & id (BIGINT) & Asientos auditables de Kardex (ingresos, mermas, correcciones). \\
-16 & reportes\_configuracion & id (BIGINT) & Parámetros JSON y programaciones de reportes gerenciales. \\
+16 & reportes\_configuracion & id (BIGINT) & Presets JSON de filtros combinados guardados por el Administrador (RF-62). \\
 17 & auditoria & id (BIGINT) & Bitácora inmutable de eventos críticos con snapshot JSON (HU-18). \\
 \bottomrule
 \end{tabularx}
@@ -101,15 +101,17 @@ Para salvaguardar la integridad de los datos ante eliminaciones accidentales o a
 \begin{itemize}
     \item \textbf{Protección contra orfandad comercial (\texttt{ON DELETE RESTRICT}):} Si una prenda o variante registra ventas históricas en \texttt{detalle\_ventas}, la base de datos bloquea cualquier intento de borrado físico en \texttt{productos} o \texttt{variantes\_producto}. La baja debe procesarse mediante borrado lógico (\texttt{activo = 0}).
     \item \textbf{Eliminación en cascada controlada (\texttt{ON DELETE CASCADE}):} Si se da de baja una prenda base que no registra ventas, sus variantes y registros asociados en la galería de fotos se suprimen automáticamente sin dejar registros basura.
-    \item \textbf{Unicidad Compuesta:} Se aplican restricciones \texttt{UNIQUE} compuestas:
+    \item \textbf{Unicidad Compuesta y Restricciones \texttt{NOT NULL} / \texttt{CHECK}:} Se aplican reglas estrictas directamente en el motor MySQL 8.0:
     \begin{itemize}
-        \item \texttt{(producto\_id, talla\_id, color\_id)} en \texttt{variantes\_producto} para impedir variantes duplicadas de una misma prenda.
-        \item \texttt{(local\_id, variante\_id)} en \texttt{inventario} para asegurar un único registro de balance de existencias por tienda.
+        \item \texttt{usuarios.documento\_identidad} configurado como \texttt{VARCHAR(20) NOT NULL UNIQUE} (\texttt{RF-10}) y \texttt{ventas.client\_uuid} como \texttt{CHAR(36) NULL UNIQUE} para garantizar sincronización offline idempotente (\texttt{RF-55}, \texttt{RNF-10}) junto a \textit{clamping} seguro (\texttt{GREATEST(0, stock\_actual - cantidad)}).
+        \item \texttt{UNIQUE (producto\_id, talla\_id, color\_id)} en \texttt{variantes\_producto} para impedir variantes duplicadas de una misma prenda.
+        \item \texttt{UNIQUE (local\_id, variante\_id)} en \texttt{inventario} para asegurar un único registro de balance de existencias por tienda.
+        \item \texttt{CHECK} de integridad monetaria: \texttt{precio\_venta > precio\_compra} en \texttt{productos}; \texttt{descuento <= subtotal} y \texttt{total = subtotal - descuento} en \texttt{ventas}; y \texttt{monto\_recibido IS NULL OR monto\_recibido >= monto} en \texttt{pagos\_venta}.
     \end{itemize}
 \end{itemize}
 
 \section{Diagrama Entidad-Relación (ERD) Físico Completo}
-El siguiente diagrama entidad-relación (ERD) muestra la estructura física completa de la base de datos con las \textbf{17 tablas normalizadas}, sus atributos principales, claves primarias (PK), claves foráneas (FK) y todas las relaciones de integridad referencial implementadas en \textbf{MySQL 8.0 con motor InnoDB}:
+La Figura~\ref{fig:erd_completo} ilustra el diagrama entidad-relación (ERD) completo de la base de datos con las \textbf{17 tablas normalizadas}, sus atributos principales, claves primarias (PK), claves foráneas (FK) y relaciones de integridad referencial implementadas en \textbf{MySQL 8.0 con motor InnoDB}:
 
 \begin{figure}[H]
 \centering
@@ -124,6 +126,6 @@ La imagen muestra las cardinalidades exactas (1:N, N:M resueltas con tablas inte
 La estructura física de la base de datos se encuentra totalmente codificada y versionada en el repositorio:
 \begin{itemize}
     \item \texttt{database/schema.sql}: Script DDL con la creación de tablas, índices y llaves foráneas.
-    \item \texttt{database/seeds.sql}: Datos iniciales para locales, catálogos maestros cerrados de tallas, colores, marcas y usuario administrador de prueba.
+    \item \texttt{database/seeds.sql}: Datos iniciales para locales, catálogos maestros cerrados de tallas, colores, marcas y tres cuentas iniciales de prueba con hashes Bcrypt (coste 12) individuales.
 \end{itemize}
-El esquema completo puede ser levantado de forma automática mediante contenedores Docker con el comando \texttt{docker compose up -d}.
+El esquema completo puede ser levantado de forma automática mediante contenedores Docker con el comando \texttt{docker compose up -d}. Asimismo, la Tabla~\ref{tab:tablas_bd} delimita únicamente las \textbf{17 entidades de dominio}; en fase de construcción (Laravel + Sanctum), las tablas de infraestructura del framework (\texttt{personal\_access\_tokens}, \texttt{sessions}, \texttt{migrations}) se gestionan mediante \texttt{php artisan migrate} sin colisionar con el esquema de negocio, y el registro de pagos en \texttt{pagos\_venta} es estrictamente declarativo interno (sin pasarela de pagos online).

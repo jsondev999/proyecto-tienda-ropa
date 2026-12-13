@@ -17,83 +17,86 @@ skinparam sequence {
     GroupBackgroundColor #F2F4F8
 }
 
-actor "Cliente (Público)" as Cliente
-participant "Navegador / PWA\nCatálogoView" as UI
+actor "Cliente (Visitante Web)" as Cliente
+participant "Navegador / PWA\nCatalogoPublicoView" as UI
 participant "Backend Controller\nCatalogoController" as Controller
 participant "Application Service\nCatalogoQueryHandler" as Service
-database "Database (MySQL)\nproductos / inventario" as DB
+database "Database (MySQL 8.0)\nproductos / imagenes / inventario" as DB
 
-' ─── Carga inicial del catálogo ───
-Cliente -> UI : Accede a la URL del catálogo\n(sin iniciar sesión)
+' ─── Carga inicial sin login (RF-67, RF-72) ───
+Cliente -> UI : Accede al catálogo web público (sin autenticación)
 activate UI
-UI -> Controller : GET /api/catalogo\n(sin token de autenticación)
+UI -> Controller : GET /api/v1/catalogo
 activate Controller
-note over Controller : Endpoint público — sin middleware Auth\n(RF-67)
-Controller -> Service : execute(ListCatalogoQuery)
+note over Controller : Endpoint público de solo lectura (RF-67)\nProhibido exponer precio_compra en proyecciones
+Controller -> Service : execute(ListarCatalogoPublicoQuery)
 activate Service
-Service -> DB : SELECT p.id, p.nombre, p.descripcion, p.precio_venta,\n  c.nombre AS categoria, m.nombre AS marca,\n  GROUP_CONCAT(DISTINCT t.nombre) AS tallas,\n  GROUP_CONCAT(DISTINCT col.nombre) AS colores,\n  SUM(inv.cantidad) AS stock_total\nFROM productos p\nJOIN categorias c ON p.categoria_id = c.id\nJOIN marcas m ON p.marca_id = m.id\nJOIN variantes_producto vp ON vp.producto_id = p.id\nJOIN tallas t ON vp.talla_id = t.id\nJOIN colores col ON vp.color_id = col.id\nJOIN inventario inv ON inv.variante_id = vp.id\nWHERE p.activo = 1 AND inv.cantidad > 0\nGROUP BY p.id
+Service -> DB : SELECT p.id, p.nombre, p.descripcion, p.precio_venta,\n       c.nombre AS categoria, m.nombre AS marca,\n       (SELECT img.url FROM imagenes_producto img\n        WHERE img.producto_id = p.id AND img.activo = 1\n        ORDER BY img.orden ASC LIMIT 1) AS imagen_portada,\n       SUM(inv.stock_actual) AS stock_total\nFROM productos p\nINNER JOIN categorias c ON p.categoria_id = c.id\nINNER JOIN marcas m ON p.marca_id = m.id\nINNER JOIN variantes_producto vp ON vp.producto_id = p.id AND vp.activo = 1\nINNER JOIN inventario inv ON inv.variante_id = vp.id\nWHERE p.activo = 1 AND inv.stock_actual > 0\nGROUP BY p.id, p.nombre, p.descripcion, p.precio_venta, c.nombre, m.nombre
 activate DB
-DB --> Service : Lista de prendas con stock disponible
+DB --> Service : Lista de prendas activas con portada y stock
 deactivate DB
-Service --> Controller : CatalogoDto[]
+Service --> Controller : CatalogoPublicoDto[]
 deactivate Service
-Controller --> UI : HTTP 200 OK\nJSON: { data: [...prendas] }
+Controller --> UI : HTTP 200 OK\nJSON: { data: [...prendas], message: "OK" }
 deactivate Controller
-UI --> Cliente : Grilla de productos con thumbnails\n(RF-67, RF-68)
+UI --> Cliente : Grilla responsive Mobile-first con portadas HD (RF-67, RF-72)
 
-' ─── Filtros combinados ───
-group Aplicar Filtros (RF-68, RF-75, RF-77)
-    Cliente -> UI : Selecciona filtros: categoría "Polos",\ntalla "M", color "Azul", tienda "Local 1"
-    UI -> Controller : GET /api/catalogo\n?categoria_id=3&talla_id=2&color_id=5&local_id=1
+' ─── Filtros combinados (RF-68) ───
+group Aplicar Filtros Web (RF-68)
+    Cliente -> UI : Selecciona categoría "Polos", talla "M", color "Azul Marino", local "Local 1"
+    UI -> Controller : GET /api/v1/catalogo?categoria_id=3&talla_id=2&color_id=3&local_id=1
     activate Controller
-    Controller -> Service : execute(ListCatalogoQuery{filtros})
+    Controller -> Service : execute(ListarCatalogoPublicoQuery{filtros})
     activate Service
-    Service -> DB : SELECT ... WHERE p.activo = 1\nAND c.id = 3\nAND t.id = 2\nAND col.id = 5\nAND inv.local_id = 1\nAND inv.cantidad > 0
+    Service -> DB : SELECT ... FROM productos p ... INNER JOIN inventario inv ...\nWHERE p.activo = 1 AND c.id = ? AND vp.talla_id = ?\n  AND vp.color_id = ? AND inv.local_id = ? AND inv.stock_actual > 0
     activate DB
     DB --> Service : Prendas filtradas
     deactivate DB
-    Service --> Controller : CatalogoDto[] (filtrado)
+    Service --> Controller : CatalogoPublicoDto[]
     deactivate Service
-    Controller --> UI : HTTP 200 OK\nJSON: { data: [...prendas_filtradas] }
+    Controller --> UI : HTTP 200 OK
     deactivate Controller
-    UI --> Cliente : Resultados actualizados dinámicamente (SPA)
+    UI --> Cliente : Resultados actualizados en tiempo real (< 2 s, RNF-11)
 end
 
-' ─── Ver ficha de prenda ───
-group Ver Ficha de Prenda (RF-69, RF-70)
+' ─── Ver ficha con galería HD y disponibilidad por local (RF-69, RF-70, RF-71) ───
+group Ver Ficha Detallada y Stock por Local (RF-69, RF-70, RF-71)
     Cliente -> UI : Selecciona una prenda del catálogo
-    UI -> Controller : GET /api/catalogo/{producto_id}
+    UI -> Controller : GET /api/v1/catalogo/{producto_id}
     activate Controller
-    Controller -> Service : execute(GetPrendaDetalleQuery)
+    Controller -> Service : execute(ObtenerFichaPrendaPublicaQuery)
     activate Service
-    Service -> DB : SELECT p.*, c.nombre, m.nombre,\n  vp.id, t.nombre, col.nombre, col.codigo_hex,\n  inv.local_id, l.nombre AS local_nombre,\n  inv.cantidad AS stock_por_local\nFROM productos p\nJOIN variantes_producto vp ON vp.producto_id = p.id\nJOIN inventario inv ON inv.variante_id = vp.id\nJOIN locales l ON l.id = inv.local_id\nWHERE p.id = ? AND p.activo = 1
+    Service -> DB : SELECT p.id, p.codigo_modelo, p.nombre, p.descripcion, p.precio_venta,\n       c.nombre AS categoria, m.nombre AS marca,\n       vp.id AS variante_id, t.nombre AS talla, col.nombre AS color, col.codigo_hex,\n       inv.local_id, l.nombre AS local_nombre, l.direccion, inv.stock_actual\nFROM productos p\nINNER JOIN categorias c ON p.categoria_id = c.id\nINNER JOIN marcas m ON p.marca_id = m.id\nINNER JOIN variantes_producto vp ON vp.producto_id = p.id AND vp.activo = 1\nINNER JOIN tallas t ON vp.talla_id = t.id\nINNER JOIN colores col ON vp.color_id = col.id\nINNER JOIN inventario inv ON inv.variante_id = vp.id\nINNER JOIN locales l ON l.id = inv.local_id AND l.activo = 1\nWHERE p.id = ? AND p.activo = 1
     activate DB
-    DB --> Service : Ficha completa con disponibilidad por local
+    DB --> Service : Variantes y stock por Local 1 / Local 2 (sin precio_compra)
     deactivate DB
-    Service --> Controller : PrendaDetalleDto
+    Service -> DB : SELECT url, orden FROM imagenes_producto\nWHERE producto_id = ? AND activo = 1 ORDER BY orden ASC
+    activate DB
+    DB --> Service : Galería completa de fotos HD
+    deactivate DB
+    Service --> Controller : PrendaDetallePublicoDto
     deactivate Service
-    Controller --> UI : HTTP 200 OK\nJSON: { producto, variantes: [{talla, color, stock_local1, stock_local2}] }
+    Controller --> UI : HTTP 200 OK\nJSON: { data: { producto, imagenes, variantes_por_local } }
     deactivate Controller
-    UI --> Cliente : Ficha detallada:\n- Galería HD (lazy loading)\n- Tallas / Colores disponibles\n- Stock por Local 1 y Local 2\n- Etiqueta "Agotado" si stock = 0
-    note over UI : RF-70: Stock diferenciado por local\nRF-69: Fotos HD con lazy loading
+    UI --> Cliente : Ficha con galería HD, disponibilidad Local 1 / Local 2 y botón WhatsApp (RF-71)
 end
 
-' ─── Búsqueda predictiva ───
-group Búsqueda Predictiva (RF-77)
-    Cliente -> UI : Escribe "polo azu" en buscador
-    UI -> Controller : GET /api/catalogo/buscar?q=polo+azu
+' ─── Búsqueda predictiva FULLTEXT (RF-68, RNF-13) ───
+group Búsqueda Predictiva con Índice FULLTEXT (ft_productos_busqueda)
+    Cliente -> UI : Escribe "polo azu" (mín. 3 caracteres)
+    UI -> Controller : GET /api/v1/catalogo/buscar?q=polo+azu
     activate Controller
-    Controller -> Service : execute(BuscarPrendaQuery{"polo azu"})
+    Controller -> Service : execute(BuscarCatalogoPredictivoQuery{"polo azu"})
     activate Service
-    Service -> DB : SELECT p.id, p.nombre, p.precio_venta\nFROM productos p\nWHERE p.activo = 1\nAND MATCH(p.nombre, p.descripcion) AGAINST('polo azu' IN BOOLEAN MODE)\nLIMIT 8
+    Service -> DB : SELECT p.id, p.nombre, p.precio_venta\nFROM productos p\nWHERE p.activo = 1\n  AND MATCH(p.nombre, p.descripcion) AGAINST('+polo* +azu*' IN BOOLEAN MODE)\nLIMIT 8
     activate DB
     DB --> Service : Sugerencias de prendas (máx. 8)
     deactivate DB
     Service --> Controller : BusquedaSugerenciasDto
     deactivate Service
-    Controller --> UI : HTTP 200 OK\nJSON: { sugerencias: [...] }
+    Controller --> UI : HTTP 200 OK
     deactivate Controller
-    UI --> Cliente : Dropdown con sugerencias predictivas\n(mín. 3 caracteres para activar)
+    UI --> Cliente : Dropdown con sugerencias predictivas (< 1 s)
 end
 
 deactivate UI

@@ -1,10 +1,10 @@
 # Especificación de Casos de Prueba (QA / Testing)
 
-**Proyecto:** Sistema de Gestión — Tienda de Ropa para Varón  
-**Versión:** 2.0  
-**Fecha:** 13/10/2026  
+**Proyecto:** Sistema de Gestión Comercial — Tienda de Ropa para Varón (*Machi's*, SYSELL Web v2.0)  
+**Versión:** 2.2 (Sincronizada con `/api/v1/`, Laravel Sanctum, `HU-01..18` y suite No Funcional `CP-NF-01..14`)  
+**Fecha:** Octubre 2026  
 **Estándar de Pruebas:** IEEE 829 / ISTQB  
-**Total de Casos de Prueba:** 77 Casos de Prueba (CP-01 a CP-77)  
+**Total de Casos de Prueba:** 91 Casos de Prueba (`CP-01` a `CP-77` Funcionales + `CP-NF-01` a `CP-NF-14` No Funcionales / Seguridad OWASP)  
 
 ---
 
@@ -36,7 +36,8 @@ Cada **Caso de Prueba (CP)** representa un escenario de verificación empírico 
 | **M3: Registro de Ventas** | RF-40 al RF-55, RF-76 | CP-40 al CP-55, CP-76 | 17 CP |
 | **M4: Reportes y Análisis** | RF-56 al RF-66 | CP-56 al CP-66 | 11 CP |
 | **M5: Catálogo Digital Web** | RF-67 al RF-72 | CP-67 al CP-72 | 6 CP |
-| **TOTAL GENERAL** | **RF-01 al RF-77** | **CP-01 al CP-77** | **77 Casos de Prueba** |
+| **M6: Requisitos No Funcionales** | RNF-01 al RNF-14 | CP-NF-01 al CP-NF-14 | 14 CP |
+| **TOTAL GENERAL** | **RF-01 al RF-77 + RNF-01 al RNF-14** | **CP-01 al CP-77 + CP-NF-01 al CP-NF-14** | **91 Casos de Prueba** |
 
 ---
 
@@ -47,18 +48,18 @@ Cada **Caso de Prueba (CP)** representa un escenario de verificación empírico 
 | **CP-01** | **RF-01** — Solicitar usuario | Validación UI | Pantalla de Login activa.<br>Usuario: `[Vacío]`. | 1. Dejar campo usuario en blanco.<br>2. Ingresar contraseña y pulsar "Ingresar". | El sistema bloquea el envío y muestra mensaje de campo obligatorio requerido. | ⏳ Pendiente |
 | **CP-02** | **RF-02** — Solicitar contraseña | Seguridad UI | Formulario Login.<br>Password: `Clave123!`. | 1. Escribir contraseña en el campo.<br>2. Inspeccionar caracteres tipeados. | Los caracteres se muestran enmascarados (puntos u asteriscos) protegiendo la privacidad. | ⏳ Pendiente |
 | **CP-03** | **RF-03** — Autenticar usuario | Funcional (Positiva) | Usuario registrado y activo.<br>Datos válidos. | 1. Ingresar usuario y contraseña correctos.<br>2. Clic en "Ingresar". | Sistema valida credenciales en BD, concede acceso y redirige al panel según su rol. | ⏳ Pendiente |
-| **CP-04** | **RF-04** — Validar credenciales | Lógica Backend | Endpoint `/api/auth/login`.<br>Payload JSON con credenciales. | 1. Enviar petición HTTP POST.<br>2. Verificar hashing en BD. | El backend compara el hash bcrypt y retorna token JWT válido si coincide. | ⏳ Pendiente |
-| **CP-05** | **RF-05** — Denegar acceso erróneo | Funcional (Negativa) | Usuario existente.<br>Password errónea: `BadPass`. | 1. Ingresar credenciales inválidas.<br>2. Pulsar botón "Ingresar". | Sistema rechaza acceso, no genera token y muestra mensaje de advertencia. | ⏳ Pendiente |
-| **CP-06** | **RF-06** — Bloqueo por intentos | Seguridad | Usuario activo.<br>3 intentos con clave errónea. | 1. Ingresar clave errónea 3 veces seguidas.<br>2. Intentar 4to acceso. | A la 3ra falla la cuenta pasa a estado "Bloqueada" y rechaza accesos posteriores. | ⏳ Pendiente |
-| **CP-07** | **RF-07** — Asignar roles | Autorización | Panel de gestión de usuarios.<br>Rol: Administrador / Vendedor. | 1. Crear o editar colaborador.<br>2. Seleccionar rol del desplegable. | El rol queda persistido en BD asignando los permisos correspondientes. | ⏳ Pendiente |
-| **CP-08** | **RF-08** — Restringir por rol | Seguridad (RBAC) | Sesión iniciada con rol Vendedor.<br>Intento de acceso a `/reportes`. | 1. Vendedor intenta navegar a módulos restringidos de administración. | Sistema deniega acceso con error HTTP 403 Forbidden y redirige a su panel POS. | ⏳ Pendiente |
-| **CP-09** | **RF-09** — Cerrar sesión | Seguridad | Sesión activa con token JWT.<br>Opción "Cerrar Sesión". | 1. Clic en "Cerrar Sesión".<br>2. Confirmar salida. | Token se invalida en cliente/servidor y redirige a la pantalla de login público. | ⏳ Pendiente |
+| **CP-04** | **RF-04** — Validar credenciales | Lógica Backend | Endpoint `POST /api/v1/auth/login`.<br>Payload JSON con credenciales. | 1. Enviar petición HTTP POST.<br>2. Verificar hashing Bcrypt en BD. | El backend compara el hash Bcrypt (`password_verify`) y emite sesión Sanctum (Cookie SPA o Bearer PAT) si coincide. | ⏳ Pendiente |
+| **CP-05** | **RF-05** — Denegar acceso erróneo | Funcional (Negativa) | Usuario existente.<br>Password errónea: `BadPass`. | 1. Ingresar credenciales inválidas.<br>2. Pulsar botón "Ingresar". | Sistema rechaza con HTTP 401 (`"Credenciales inválidas"`), no emite sesión y registra `LOGIN_FAILED` en `auditoria`. | ⏳ Pendiente |
+| **CP-06** | **RF-06** — Bloqueo por 3 intentos | Seguridad | Usuario activo (`intentos_fallidos = 0`).<br>3 intentos con clave errónea. | 1. Fallar 1.er y 2.º intento (verificar `bloqueado = 0`).<br>2. Fallar 3.er intento.<br>3. Intentar 4.º acceso con clave correcta. | Solo al 3.er fallo exacto pasa a `bloqueado = 1` (sin bloqueo prematuro en el 2.º); el 4.º intento se rechaza con HTTP 403. | ⏳ Pendiente |
+| **CP-07** | **RF-07** — Asignar roles | Autorización | Panel de gestión de usuarios.<br>Rol: `ADMINISTRADOR` / `VENDEDOR`. | 1. Crear o editar colaborador.<br>2. Seleccionar rol del desplegable. | El rol queda persistido en `usuarios.rol` asignando los permisos correspondientes. | ⏳ Pendiente |
+| **CP-08** | **RF-08** — Restringir por rol | Seguridad (RBAC) | Sesión iniciada con rol `VENDEDOR`.<br>Intento de acceso a `/api/v1/reportes/ventas` y `/api/v1/usuarios`. | 1. Vendedor intenta consumir endpoints administrativos directamente. | Middleware `CheckRole` deniega acceso con `HTTP 403 Forbidden`. | ⏳ Pendiente |
+| **CP-09** | **RF-09** — Cerrar sesión | Seguridad | Sesión Sanctum activa.<br>Opción "Cerrar Sesión". | 1. Clic en "Cerrar Sesión" y confirmar.<br>2. Reutilizar token/cookie previo. | `POST /api/v1/auth/logout` revoca sesión/token en servidor y peticiones posteriores devuelven HTTP 401. | ⏳ Pendiente |
 | **CP-10** | **RF-10** — Crear usuario | Funcional | Admin autenticado.<br>Formulario nuevo usuario. | 1. Completar datos, rol y local.<br>2. Guardar usuario. | Nuevo colaborador registrado con contraseña cifrada y estado activo. | ⏳ Pendiente |
 | **CP-11** | **RF-11** — Listar usuarios | Consulta | Admin autenticado.<br>Módulo usuarios. | 1. Ingresar a "Usuarios".<br>2. Revisar tabla. | Despliega lista completa de usuarios con rol, local asignado y estado. | ⏳ Pendiente |
 | **CP-12** | **RF-12** — Modificar usuario | Funcional | Admin autenticado.<br>Usuario existente. | 1. Editar nombre o local de usuario.<br>2. Guardar cambios. | Datos actualizados en BD reflejándose de inmediato en la tabla. | ⏳ Pendiente |
 | **CP-13** | **RF-13** — Desactivar cuenta | Seguridad | Admin autenticado.<br>Colaborador retirado. | 1. Seleccionar "Desactivar cuenta".<br>2. Confirmar. | Estado cambia a "Inactivo" e impide que el usuario vuelva a iniciar sesión. | ⏳ Pendiente |
 | **CP-14** | **RF-14** — Desbloquear cuenta | Seguridad | Cuenta en estado "Bloqueada".<br>Admin autenticado. | 1. Seleccionar cuenta bloqueada.<br>2. Clic en "Desbloquear". | Estado pasa a "Activo" y contador de intentos fallidos se reinicia a cero. | ⏳ Pendiente |
-| **CP-73** | **RF-73** — Resetear contraseña | Seguridad Admin | Admin autenticado.<br>Nueva clave temporal. | 1. Admin pulsa "Resetear Clave".<br>2. Ingresa nueva contraseña. | Contraseña del empleado se actualiza con nuevo hash bcrypt en BD. | ⏳ Pendiente |
+| **CP-73** | **RF-73** — Resetear contraseña | Seguridad Admin | Admin autenticado.<br>Nueva clave temporal. | 1. Admin pulsa "Resetear Clave".<br>2. Ingresa nueva contraseña. | Contraseña del vendedor se actualiza con nuevo hash bcrypt en BD. | ⏳ Pendiente |
 
 ---
 
@@ -69,7 +70,7 @@ Cada **Caso de Prueba (CP)** representa un escenario de verificación empírico 
 | **CP-15** | **RF-15** — Registrar prenda | Funcional | Admin autenticado.<br>Datos completos y foto de prenda. | 1. Completar formulario con atributos maestros.<br>2. Guardar. | Prenda registrada con SKU único y existencias iniciales por local. | ⏳ Pendiente |
 | **CP-16** | **RF-16** — Modificar prenda | Funcional | Prenda existente.<br>Cambio de precio de venta. | 1. Editar precio de venta.<br>2. Confirmar modificación. | Precio actualizado en BD y reflejado en POS y catálogo web. | ⏳ Pendiente |
 | **CP-17** | **RF-17** — Eliminar prenda | Integridad | Prenda con historial de ventas vs. prenda nueva sin ventas. | 1. Intentar borrar prenda con ventas históricas.<br>2. Probar con prenda sin ventas. | Prenda con ventas aplica borrado lógico (desactivación); sin ventas permite borrado físico. | ⏳ Pendiente |
-| **CP-18** | **RF-18** — Consultar prenda | Consulta | SKU: `CAM-AZ-001` o término `"Camisa Slim"`. | 1. Digitar en barra de búsqueda.<br>2. Presionar Enter. | Sistema localiza la prenda y exhibe descripción, precios y stock por local. | ⏳ Pendiente |
+| **CP-18** | **RF-18** — Consultar prenda | Consulta | SKU: `CAM-OXF-AZM-M` o término `"Camisa Oxford"`. | 1. Digitar en barra de búsqueda.<br>2. Presionar Enter. | Sistema localiza la prenda y exhibe descripción, precios y stock por local. | ⏳ Pendiente |
 | **CP-19** | **RF-19** — Stock inicial por local | Multi-local | Prenda nueva.<br>Local 1: 15 un., Local 2: 20 un. | 1. Asignar stock diferenciado por tienda.<br>2. Guardar. | Registros independientes en tabla `inventario` para cada local comercial. | ⏳ Pendiente |
 | **CP-20** | **RF-20** — Ajustar stock | Funcional | Ingreso de 10 unidades por compra en Local 1. | 1. Seleccionar tipo "Ingreso".<br>2. Digitar cantidad y motivo. | Stock del Local 1 se incrementa en 10 y se genera asiento en Kardex. | ⏳ Pendiente |
 | **CP-21** | **RF-21** — Descontar stock por venta | Transaccional | Stock inicial: 8 unidades.<br>Venta de 2 unidades en POS. | 1. Finalizar venta de 2 prendas.<br>2. Verificar stock restante. | Stock del local donde se vendió disminuye automáticamente a 6 unidades. | ⏳ Pendiente |
@@ -127,7 +128,7 @@ Cada **Caso de Prueba (CP)** representa un escenario de verificación empírico 
 |:---:|---|:---:|---|---|---|:---:|
 | **CP-56** | **RF-56** — Ventas por fechas | Analítica | Rango: 01/10/2026 al 15/10/2026. | 1. Establecer rango y generar reporte. | Lista transacciones e ingresos generados exactamente en ese intervalo. | ⏳ Pendiente |
 | **CP-57** | **RF-57** — Ventas por local | Analítica | Filtro: "Local 1" vs. "Local 2". | 1. Seleccionar sucursal física. | Discrimina ingresos y volumen transaccional de la tienda elegida. | ⏳ Pendiente |
-| **CP-58** | **RF-58** — Ventas por empleado | Analítica | Filtro: Vendedor específico. | 1. Seleccionar colaborador en reporte. | Calcula ventas brutas y número de tickets emitidos por el empleado. | ⏳ Pendiente |
+| **CP-58** | **RF-58** — Ventas por vendedor | Analítica | Filtro: Vendedor específico. | 1. Seleccionar vendedor en reporte. | Calcula ventas brutas y número de tickets emitidos por el vendedor. | ⏳ Pendiente |
 | **CP-59** | **RF-59** — Ranking Top prendas | Analítica | Ventas acumuladas del mes. | 1. Abrir reporte de productos más vendidos. | Muestra Top 10 de prendas con mayor cantidad de unidades vendidas. | ⏳ Pendiente |
 | **CP-60** | **RF-60** — Prendas baja rotación | Analítica | Ventas de últimos 60 días. | 1. Consultar prendas con rotación cero o baja. | Identifica prendas estancadas para aplicar descuentos o promociones. | ⏳ Pendiente |
 | **CP-61** | **RF-61** — Ingresos totales | Aritmética | Sumatoria de tickets del mes. | 1. Consultar reporte de recaudación. | Totaliza ingresos en soles deduciendo ventas anuladas. | ⏳ Pendiente |
@@ -149,3 +150,26 @@ Cada **Caso de Prueba (CP)** representa un escenario de verificación empírico 
 | **CP-70** | **RF-70** — Stock referencial por tienda | Multi-local | Ficha técnica de prenda en web. | 1. Consultar sección "Disponibilidad en Tiendas". | Indica si hay existencias disponibles en **Local 1** y en **Local 2**. | ⏳ Pendiente |
 | **CP-71** | **RF-71** — Compartir producto | Integración | Ficha de prenda en catálogo web. | 1. Clic en botón "Compartir en WhatsApp". | Abre enlace con texto y foto del producto listo para enviar a contactos. | ⏳ Pendiente |
 | **CP-72** | **RF-72** — Diseño web responsivo | Compatibilidad | Visualización en smartphone (360px), tablet (768px) y monitor (1920px). | 1. Redimensionar pantalla o usar emulador de dispositivos móviles. | La interfaz adapta menú, grilla de fotos y botones sin desbordamientos. | ⏳ Pendiente |
+
+---
+
+## 🛡️ 8. CASOS DE PRUEBA NO FUNCIONALES, CONCURRENCIA Y SEGURIDAD OWASP (`CP-NF-01` a `CP-NF-14`)
+
+Complementa la suite funcional validando explícitamente los **14 Requisitos No Funcionales (`RNF-01` a `RNF-14`)** y las vulnerabilidades críticas OWASP Top 10:
+
+| ID CP | RNF / OWASP | Tipo de Prueba | Escenario y Entrada | Resultado Esperado Verificable | Estado |
+|:---:|---|:---:|---|---|:---:|
+| **CP-NF-01** | **RNF-01** | Recuperabilidad | Ejecución de backup diario automático y restauración en BD temporal. | Backup generado sin downtime; restauración íntegra de las 17 tablas (`RPO <= 24 h`). | ⏳ Pendiente |
+| **CP-NF-02** | **RNF-02** / OWASP A01 | Seguridad IDOR | Vendedor de Local 1 solicita `GET /api/v1/ventas/{id_local_2}` o `PATCH .../anular`. | Backend rechaza con `HTTP 403 Forbidden` (aislamiento estricto por rol y local). | ⏳ Pendiente |
+| **CP-NF-03** | **RNF-03** / OWASP A02 | Criptografía | Inspección de `usuarios.password_hash` y logs tras alta/login. | Todos los hashes son Bcrypt cost ≥ 12 con salt individual; cero claves en texto claro. | ⏳ Pendiente |
+| **CP-NF-04** | **RNF-04** | Integridad Auditoría | Intento de `UPDATE`/`DELETE` sobre tabla `auditoria` o `/api/v1/auditoria`. | Operación rechazada (`HTTP 405/403` y permisos SQL `INSERT ONLY`). | ⏳ Pendiente |
+| **CP-NF-05** | **RNF-05** | Usabilidad | Prueba cronometrada con vendedor nuevo completando una venta POS. | Venta concluida en `< 60 segundos` y en máximo 3 clics desde inicio. | ⏳ Pendiente |
+| **CP-NF-06** | **RNF-06** | Responsividad | Emulación móvil `360x800` en POS y Catálogo Público. | Cero scroll horizontal; contraste WCAG 2.1 AA verificado. | ⏳ Pendiente |
+| **CP-NF-07** | **RNF-07** | Seguridad UI | Login con usuario inexistente vs. contraseña incorrecta. | Ambos devuelven idéntico mensaje genérico `"Credenciales inválidas"` (`HTTP 401`). | ⏳ Pendiente |
+| **CP-NF-08** | **RNF-08** / Concurrencia | Estrés ACID | 2 terminales POS intentan comprar simultáneamente la última unidad de una variante (`stock_actual = 1`). | Bloqueo `SELECT ... FOR UPDATE` permite 1 venta (`HTTP 201`) y rechaza la 2.ª (`HTTP 400`); `stock_actual = 0` nunca negativo. | ⏳ Pendiente |
+| **CP-NF-09** | **RNF-09** | Resiliencia Offline | Corte de red simulado en navegador durante 10 ventas seguidas y recarga de pestaña. | Las 10 ventas persisten íntegras en IndexedDB con tickets provisionales `OFF-...`. | ⏳ Pendiente |
+| **CP-NF-10** | **RNF-10** | Idempotencia Sync | Reenvío duplicado del mismo lote offline (`client_uuid`) tras reconexión. | Servidor procesa cada venta una única vez (`sincronizado_nube = 1`), cero duplicados. | ⏳ Pendiente |
+| **CP-NF-11** | **RNF-11** | Rendimiento | Medición p95 en búsquedas POS, LCP catálogo público y reporte anual PDF. | Búsqueda `< 1 s`, POS `< 2 s`, LCP `< 2.5 s`, reporte 12 meses `< 5 s`. | ⏳ Pendiente |
+| **CP-NF-12** | **RNF-12** | Escalabilidad Sedes | Alta de un 3.er local en tabla `locales` sin modificar código fuente. | Inventario, POS y catálogo público operan inmediatamente con 3 sucursales. | ⏳ Pendiente |
+| **CP-NF-13** | **RNF-13** / OWASP A03 | Carga + SQLi/XSS | Carga de 10,000 productos + payloads `' OR 1=1 --` y `<script>alert(1)</script>` en buscadores. | Tiempos dentro de `RNF-11`; cero inyección SQL y salida escapada sin ejecución JS. | ⏳ Pendiente |
+| **CP-NF-14** | **RNF-14** / OWASP API3 | Seguridad API | Envío malicioso de `precio_unitario: 0.01` en `POST /api/v1/ventas` y lectura de `GET /api/v1/catalogo`. | Backend ignora precio cliente y cobra `productos.precio_venta` real; catálogo público nunca incluye `precio_compra`. | ⏳ Pendiente |

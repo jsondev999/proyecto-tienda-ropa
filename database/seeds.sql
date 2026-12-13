@@ -1,6 +1,8 @@
 -- =============================================================================
--- DATOS SEMILLA (SEEDS) — SYSELL Web v2.0
+-- DATOS SEMILLA (SEEDS) — SYSELL Web v2.0 (Doc. v2.2)
 -- Proyecto: Sistema de Gestión Comercial — Tienda de Ropa para Varón (Machi's)
+-- Nota de Seguridad: Hashes Bcrypt (cost=12) reales con salt individual por
+-- cuenta, exclusivos para entorno local/pruebas. Cambiar claves en producción.
 -- =============================================================================
 
 SET NAMES utf8mb4;
@@ -11,11 +13,14 @@ INSERT INTO `locales` (`id`, `nombre`, `direccion`, `telefono`, `latitud`, `long
 (2, 'Sucursal Mall - Av. Bolognesi', 'Av. Bolognesi N° 820, Tacna, Perú', '052-429876', -18.01678900, -70.24890100, 1)
 ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`);
 
--- 2. Usuario Administrador Inicial (password: Admin1234! cifrada con Bcrypt)
-INSERT INTO `usuarios` (`id`, `local_id`, `nombre_completo`, `username`, `password_hash`, `rol`, `intentos_fallidos`, `bloqueado`, `activo`) VALUES
-(1, NULL, 'Administrador General', 'admin', '$2y$12$e6mZ7yVd7m78U1k1KzUfjeY6a6D8k1QdG7h1wP0q3T4y6w7x8z9A.', 'ADMINISTRADOR', 0, 0, 1),
-(2, 1, 'Vendedor Tienda Principal', 'vendedor1', '$2y$12$e6mZ7yVd7m78U1k1KzUfjeY6a6D8k1QdG7h1wP0q3T4y6w7x8z9A.', 'VENDEDOR', 0, 0, 1),
-(3, 2, 'Vendedor Sucursal Mall', 'vendedor2', '$2y$12$e6mZ7yVd7m78U1k1KzUfjeY6a6D8k1QdG7h1wP0q3T4y6w7x8z9A.', 'VENDEDOR', 0, 0, 1)
+-- 2. Usuarios Iniciales de Prueba (hashes Bcrypt cost=12 con salt único individual)
+--    admin     -> Admin1234!
+--    vendedor1 -> Vendedor1234!
+--    vendedor2 -> Vendedor1234!
+INSERT INTO `usuarios` (`id`, `local_id`, `nombre_completo`, `documento_identidad`, `username`, `password_hash`, `rol`, `intentos_fallidos`, `bloqueado`, `activo`) VALUES
+(1, NULL, 'Administrador General', '40112233', 'admin', '$2y$12$G7vIRuMcWCTg9YTF89eFReUFqCRdjIPrIHZh3D0p0ZANn8fXy5yny', 'ADMINISTRADOR', 0, 0, 1),
+(2, 1, 'Vendedor Tienda Principal', '41223344', 'vendedor1', '$2y$12$59NkaP1UTbchiH0EtuL.5OEekZR5KvjJJE65lJVKplZHPqBu06tN2', 'VENDEDOR', 0, 0, 1),
+(3, 2, 'Vendedor Sucursal Mall', '42334455', 'vendedor2', '$2y$12$yUg7yTbMh08FHGlxMbDnFO.Af.g5WLV1g.L78RfhDE2Vq02xPhpRC', 'VENDEDOR', 0, 0, 1)
 ON DUPLICATE KEY UPDATE `username` = VALUES(`username`);
 
 -- 3. Catálogo Maestro: Categorías de Ropa Masculina

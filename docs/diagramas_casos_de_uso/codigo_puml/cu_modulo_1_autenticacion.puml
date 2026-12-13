@@ -22,17 +22,18 @@ skinparam actor {
 actor "Administrador" as Admin
 actor "Vendedor" as Vendedor
 
-rectangle "Sistema de Gestión — Autenticación y Seguridad" {
-    usecase "Iniciar Sesión" as UC_Login
-    usecase "Validar Credenciales" as UC_ValidarCred
-    usecase "Bloquear Cuenta por Intentos Fallidos" as UC_BloquearCuenta
-    usecase "Cerrar Sesión" as UC_Logout
-    usecase "Gestionar Usuarios del Sistema" as UC_GestionUsuarios
-    usecase "Crear Cuenta de Usuario" as UC_CrearUsuario
-    usecase "Desactivar Cuenta de Usuario" as UC_DesactivarUsuario
-    usecase "Restablecer Contraseña de Usuario" as UC_RestablecerPass
-    usecase "Desbloquear Cuenta de Usuario" as UC_DesbloquearCuenta
-    usecase "Consultar Lista de Usuarios" as UC_ListarUsuarios
+rectangle "Módulo 1 — Autenticación y Seguridad (CU-01 a CU-03)" {
+    usecase "CU-01: Iniciar Sesión" as UC_Login
+    usecase "Validar Credenciales (RF-03, RF-04)" as UC_ValidarCred
+    usecase "Bloquear Cuenta al 3er Fallo (RF-06)" as UC_BloquearCuenta
+    usecase "CU-03: Cerrar Sesión (RF-09)" as UC_Logout
+    usecase "CU-02: Gestionar Usuarios del Sistema" as UC_GestionUsuarios
+    usecase "Crear Cuenta de Usuario (RF-10)" as UC_CrearUsuario
+    usecase "Modificar Datos y Rol (RF-07, RF-12)" as UC_ModificarUsuario
+    usecase "Desactivar Cuenta de Usuario (RF-13)" as UC_DesactivarUsuario
+    usecase "Restablecer Contraseña (RF-73)" as UC_RestablecerPass
+    usecase "Desbloquear Cuenta (RF-14)" as UC_DesbloquearCuenta
+    usecase "Listar Usuarios Registrados (RF-11)" as UC_ListarUsuarios
 }
 
 Vendedor --> UC_Login
@@ -49,6 +50,7 @@ UC_GestionUsuarios ..> UC_ListarUsuarios : <<include>>
 ' Extensiones
 UC_BloquearCuenta ..> UC_ValidarCred : <<extend>>
 UC_CrearUsuario ..> UC_GestionUsuarios : <<extend>>
+UC_ModificarUsuario ..> UC_GestionUsuarios : <<extend>>
 UC_DesactivarUsuario ..> UC_GestionUsuarios : <<extend>>
 UC_RestablecerPass ..> UC_GestionUsuarios : <<extend>>
 UC_DesbloquearCuenta ..> UC_GestionUsuarios : <<extend>>

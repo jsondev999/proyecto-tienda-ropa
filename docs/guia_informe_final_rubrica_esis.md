@@ -36,7 +36,7 @@ La siguiente matriz desglosa cómo cada uno de los 27 criterios de la rúbrica d
 | **5** | Proceso y Ciclo de Vida | Representación del **flujo del proceso** verificable (planificación, desarrollo, revisión, entrega). | Sincronización RUP (Inicio, Elaboración, Construcción, Transición) con Sprints 1 a 4. | **Capítulo 2 y 9** |
 | **6** | Proceso y Ciclo de Vida | Requisitos claros, necesarios, no ambiguos y con **identificadores únicos**. | [`docs/requisitos_funcionales.md`](requisitos_funcionales.md) (`RF-01` a `RF-77` oficiales). | **Capítulo 3** |
 | **7** | Proceso y Ciclo de Vida | Contraste de **versiones/fuentes** (v1.0 vs. v2.0), supuestos y dudas resueltas. | [`README.md`](../README.md) (Sección comparativa), [`INFORME_ANALISIS_Y_MEJORAS.md`](../INFORME_ANALISIS_Y_MEJORAS.md) | **Capítulo 1 y 3** |
-| **8** | Proceso y Ciclo de Vida | Documento ordenado, **trazable a fuentes**, con redacción y citas claras. | Matriz de trazabilidad integral e hipervínculos bidireccionales en Markdown. | **Capítulo 3 y 11** |
+| **8** | Proceso y Ciclo de Vida | Documento ordenado, **trazable a fuentes**, con redacción y citas claras. | Matriz de trazabilidad integral e hipervínculos bidireccionales en Markdown. | **Capítulo 3 y 10** |
 | **9** | Medición y Mejora | Roles, responsabilidades y **Working Agreement** con evidencia formal. | [`docs/acuerdos/acuerdo_trabajo_equipo.md`](acuerdos/acuerdo_trabajo_equipo.md) (Firmas, ceremonias y RACI). | **Capítulo 2** |
 | **10** | Medición y Mejora | Criterios de **Definition of Ready (DoR) y Definition of Done (DoD)** coherentes. | [`docs/product_backlog/product_backlog.md`](product_backlog/product_backlog.md) (Secciones 1.1 y 1.2). | **Capítulo 9** |
 | **11** | Medición y Mejora | Modelos pertinentes (**DFD y UML**) correctos y consistentes entre sí. | [`docs/diagramas_dfd/`](diagramas_dfd/), [`docs/diagramas_casos_de_uso/`](diagramas_casos_de_uso/), [`docs/diagramas_secuencia/`](diagramas_secuencia/) | **Capítulos 4 y 5** |
@@ -90,7 +90,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
      * *Atomización y confusión de nivel de abstracción:* En el curso previo, cada caja de texto o campo de formulario de pantalla se redactó como un "Requisito Funcional" independiente (ej. *RF-08: Pedir nombre de usuario*, *RF-09: Pedir contraseña*, *RF-10: Color de prenda*, *RF-11: Talla de prenda*). Esto infló artificialmente el catálogo a 72 requisitos superficiales sin lógica de negocio, validaciones transaccionales ni reglas de integridad.
      * *Vulnerabilidad crítica por texto libre (Ausencia de Catálogos Maestros):* Se permitía ingresar libremente cualquier texto para tallas ("M", "m", "Mediano", "med") o colores ("Azul", "Azul Marino", "Blue"), lo cual en producción corrompe la base de datos, imposibilita el cálculo de existencias y rompe los reportes estadísticos.
      * *Confusión tributaria (Riesgo SUNAT):* Se hablaba indistintamente de "boletas/facturas electrónicas", generando la falsa expectativa de integración con SUNAT/OSE, lo cual era inviable y desmedido para una tienda física minorista que requería exclusivamente **tickets digitales de control interno**.
-     * *Vacíos transaccionales severos:* El sistema heredado omitió por completo el control de caja y turnos (apertura, arqueo ciego, cierre), la gestión de pagos mixtos (Efectivo + Yape/Plin), el control de mermas en Kardex y la anulación supervisada de ventas.
+     * *Vacíos transaccionales severos:* El sistema heredado omitió por completo la gestión de pagos mixtos (Efectivo + Yape/Plin), el control de mermas y transferencias en Kardex, el modo offline POS y la anulación supervisada de ventas.
      * *Criterios de aceptación vagos:* Redactados como *"Se acepta cuando funcione sin errores"*, imposibilitando el testing formal y la verificabilidad objetiva.
      * *Monopolio operativo y error de codificación en la EDT:* Los 5 paquetes de trabajo fueron asignados a un único responsable con códigos erróneos (`1.3.1.1` a `1.3.1.5` en lugar de `1.3.3.X`), sin especialización de roles ni arquitectura en capas.
 3. **1.3. Matriz de Transformación Integral: Análisis de Sistemas $\rightarrow$ Ingeniería de Software v2.0:**
@@ -105,8 +105,8 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
 | **Diseño Dinámico** | Cero diagramas dinámicos de secuencia o colaboración. | **8 Diagramas de Secuencia Técnicos en PlantUML** (`strictuml`) modelando controladores, servicios y transacciones SQL ACID. | Criterios 11 y 16 |
 | **Arquitectura de Software** | Estructura monolítica no definida; lógica mezclada con persistencia. | **Clean Architecture (4 capas concéntricas) + CQRS** con autenticación dual Laravel Sanctum (SPA Cookie + API Token). | Criterios 2, 3 y 4 |
 | **Base de Datos** | Diseño empírico informal de tablas aisladas. | **17 Tablas relacionales en Tercera Forma Normal (3FN)** con script DDL `schema.sql` y datos semilla `seeds.sql`. | Criterios 11 y 18 |
-| **Aseguramiento de Calidad** | "Se acepta si funciona sin errores" (subjetivo). | **77 Casos de Prueba IEEE 829 / ISTQB** con validación positiva, negativa y de límites. | Criterios 10 y 15 |
-| **Gestión y Planificación** | EDT en cascada rígida con errores de jerarquía PMBOK. | **Marco Híbrido RUP + Scrum:** Product Backlog de 18 HUs (94 SP) en 4 Sprints quincenales con filtros DoR y DoD. | Criterios 4, 5, 9 y 10 |
+| **Aseguramiento de Calidad** | "Se acepta si funciona sin errores" (subjetivo). | **91 Casos de Prueba IEEE 829 / ISTQB** (77 funcionales + 14 no funcionales/OWASP). | Criterios 10 y 15 |
+| **Gestión y Planificación** | EDT en cascada rígida con errores de jerarquía PMBOK. | **Marco Híbrido RUP + Scrum:** Product Backlog de 18 HUs (94 SP) en 4 Sprints semanales con filtros DoR y DoD. | Criterios 4, 5, 9 y 10 |
 | **Infraestructura y DevOps** | Despliegue manual no documentado. | **Docker Compose** (MySQL 8.0 + phpMyAdmin) y **CI en GitHub Actions** con linters y validación sintáctica. | Criterios 18 y 20 |
 
 4. **1.4. Objetivos del Proyecto:**
@@ -117,7 +117,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
 
 #### 📖 CAPÍTULO 2: Marco Metodológico, SWEBOK v4 y Gobierno del Equipo
 1. **2.1. Selección y Justificación del Ciclo de Vida:**
-   - **Enfoque Híbrido RUP + Scrum:** Justificación técnica de por qué se adopta RUP para la disciplina arquitectónica y de modelado (fases de Inicio, Elaboración, Construcción y Transición) y Scrum para la cadencia ágil y entregas de valor en 4 Sprints quincenales.
+   - **Enfoque Híbrido RUP + Scrum:** Justificación técnica de por qué se adopta RUP para la disciplina arquitectónica y de modelado (fases de Inicio, Elaboración, Construcción y Transición) y Scrum para la cadencia ágil en 4 Sprints semanales (28 días de construcción).
 2. **2.2. Mapeo a las Áreas de Conocimiento de SWEBOK v4:**
    - *Software Requirements:* Elicitación, especificación y validación formal de requisitos funcionales y no funcionales.
    - *Software Design:* Arquitectura limpia en capas, CQRS, diagramas DFD y de secuencia UML.
@@ -159,7 +159,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
 2. **4.2. Diagramas de Flujo de Datos (DFD):**
    - *DFD Nivel 0 (Diagrama de Contexto):* Interacción del sistema con las entidades externas (Administrador, Vendedor, Cliente Web).
    - *DFD Nivel 1 (Procesos Principales):* Flujo entre los 5 procesos macro (`1.0 Autenticar`, `2.0 Gestionar Inventario`, `3.0 Procesar Ventas`, `4.0 Generar Reportes`, `5.0 Visualizar Catálogo`).
-   - *DFD Nivel 2 (Subprocesos de Ventas):* Desglose transaccional (`3.1 Iniciar Venta`, `3.2 Cargar Ítems`, `3.3 Cobrar`, `3.4 Descontar Stock`, `3.5 Emitir Ticket`).
+   - *DFD Nivel 2 (Subprocesos de Ventas):* Desglose transaccional (`3.1 Validar Prenda y Stock`, `3.2 Calcular Totales y Descuentos`, `3.3 Registrar Cobro y Medio Pago`, `3.4 Actualizar Inventario`, `3.5 Generar y Emitir Ticket Digital`).
    - *Diccionario de Almacenes de Datos:* Mapeo formal de almacenes `D1` a `D5`.
 
 ---
@@ -168,7 +168,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
 1. **5.1. Convenciones de Modelado de Secuencia:**
    - Adopción de PlantUML con estilo `strictuml` modelando la interacción a través de las 4 capas arquitectónicas.
 2. **5.2. Suite de 8 Diagramas de Secuencia Técnicos:**
-   - `DS-01`: Autenticación JWT y Bloqueo tras 3 intentos (`CU-01`).
+   - `DS-01`: Autenticación Sanctum y Bloqueo tras 3 intentos (`CU-01`).
    - `DS-02`: Registro de Prendas y Validación de Catálogos Cerrados (`CU-05`, `CU-07`).
    - `DS-03`: Transacción de Venta POS y Emisión de Ticket Digital (`CU-08`, `CU-09`).
    - `DS-04`: Ajuste de Inventario y Asiento en Kardex (`CU-06`).
@@ -209,7 +209,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
 #### 📖 CAPÍTULO 8: Plan de Aseguramiento de Calidad y Pruebas (IEEE 829 / ISTQB)
 1. **8.1. Estrategia de Testing:**
    - Pruebas unitarias, de integración, de seguridad y de sistema.
-2. **8.2. Suite de 77 Casos de Prueba (`CP-01` a `CP-77`):**
+2. **8.2. Suite de 91 Casos de Prueba (`CP-01` a `CP-77` y `CP-NF-01` a `CP-NF-14`):**
    - Presentación tabular por módulo con ID de prueba, RF asociado, precondiciones, pasos de ejecución y resultado esperado verificado.
    - Demostración de validación de criterios positivos, negativos y de límites (ej. bloqueo al 3er intento en `CP-06`, cálculo de vueltos en `CP-46`, anulación en `CP-53`).
 
@@ -220,11 +220,11 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
    - 18 Historias de Usuario estructuradas en 7 Épicas comerciales (`EP-01` a `EP-07`).
    - Criterios Definition of Ready (DoR) y Definition of Done (DoD).
 2. **9.2. Planificación y Desglose de los 4 Sprints:**
-   - Distribución de los 94 Story Points en el horizonte de 28 días:
-     * *Sprint 1 (24 SP - Elaboración):* Arquitectura base, autenticación RBAC y catálogos maestros.
-     * *Sprint 2 (24 SP - Construcción I):* Control de caja, arqueo ciego e inventario/Kardex.
-     * *Sprint 3 (24 SP - Construcción II):* Terminal POS, pagos mixtos y emisión de tickets digitales.
-     * *Sprint 4 (22 SP - Transición):* Reportería estratégica, bitácora de auditoría y vitrina web pública.
+   - Distribución exacta de los 94 Story Points (escala Fibonacci) en 4 Sprints semanales (28 días):
+     * *Sprint 1 (24 SP — Elaboración):* Cimientos, autenticación Sanctum + RBAC, catálogos maestros cerrados y prendas/variantes (`HU-01` a `HU-05`).
+     * *Sprint 2 (23 SP — Construcción I):* Bitácora inmutable de auditoría, consulta multilocal, Kardex/transferencias y alertas de reposición (`HU-06`, `HU-07`, `HU-08`, `HU-18`).
+     * *Sprint 3 (23 SP — Construcción II):* Terminal POS, pagos mixtos con vuelto, tickets internos sin SUNAT y anulación supervisada (`HU-09` a `HU-12`).
+     * *Sprint 4 (24 SP — Transición):* Modo offline POS + sincronización, catálogo digital web público, reportería PDF/Excel y cierre UAT/Docker (`HU-13` a `HU-17` + `1.3.3.8`).
    - Desglose de tareas técnicas (`TSK`) por cada capa de Clean Architecture.
 3. **9.3. Estructura de Desglose del Trabajo (EDT / WBS Optimizada):**
    - *Diagnóstico de la EDT heredada (Análisis de Sistemas):* Cuenta de control `1.3.3 Programar el sistema` desglosada erróneamente con prefijos `1.3.1.X`, repitiendo en cascada monolítica *"Diseñar BD $\rightarrow$ Programar $\rightarrow$ Probar"* para cada módulo aislado.
@@ -281,7 +281,7 @@ gantt
 
 #### Paso 3: Documentación de Pruebas, Sprints y DevOps (Días 7–9)
 - **Responsable:** Giorgini Disalvatore (QA Lead) y Aron Cachicatari.
-- Integrar la suite completa de los 77 Casos de Prueba IEEE 829 ([`docs/casos_de_prueba.md`](casos_de_prueba.md)).
+- Integrar la suite completa de los 91 Casos de Prueba IEEE 829 ([`docs/casos_de_prueba.md`](casos_de_prueba.md)).
 - Documentar la planificación de los 4 Sprints ([`docs/sprints/planificacion_sprints.md`](sprints/planificacion_sprints.md)) y el despliegue con [`docker-compose.yml`](../docker-compose.yml).
 
 #### Paso 4: Auditoría de Cumplimiento de la Rúbrica y Ensamblado Final (Días 10–11)
@@ -306,13 +306,13 @@ Para alcanzar el puntaje máximo en los criterios de **Sustentación y Aspectos 
 | **1** | Contexto del negocio, cliente *Machi's*, diagnóstico del MVP heredado y objetivos | **Johan Mamani** (PO / Jefe de Proyecto) | 3 - 4 min |
 | **2** | Proceso RUP + Scrum, SWEBOK v4, Working Agreement y 77 Requisitos Funcionales | **Luis Condori** (Analista / UI-UX) | 4 - 5 min |
 | **3** | Arquitectura Clean + CQRS, DFDs, 8 Diagramas de Secuencia y Base de Datos (17 tablas) | **Aron Cachicatari** (Tech Lead / Arquitecto) | 5 - 6 min |
-| **4** | Estrategia de Pruebas IEEE 829 (77 CPs), 4 Sprints, DoR/DoD y demo de Docker | **Giorgini Disalvatore** (QA Lead / Scrum Master) | 4 - 5 min |
+| **4** | Estrategia de Pruebas IEEE 829 (91 CPs), 4 Sprints, DoR/DoD y demo de Docker | **Giorgini Disalvatore** (QA Lead / Scrum Master) | 4 - 5 min |
 | **5** | Conclusiones, lecciones aprendidas y ronda de preguntas del jurado | **Todo el equipo** | 5 - 6 min |
 
 ### 5.2. Banco de Preguntas Clave del Jurado y Respuestas Modelo
 
 * **Pregunta 1: ¿Por qué cambiaron la especificación heredada de Análisis de Sistemas a la v2.0?**  
-  * *Respuesta:* La v1.0 presentaba 72 requisitos empíricos centrados en campos de pantalla sin granularidad técnica, permitía texto libre en atributos críticos (tallas y colores) lo que corrompía la integridad de datos, y carecía de modelos dinámicos UML y control de turnos de caja. En la v2.0 se refundó el sistema bajo estándares formales (77 RFs con criterios de aceptación verificables, catálogos maestros cerrados y Clean Architecture).
+  * *Respuesta:* La v1.0 presentaba 72 requisitos empíricos centrados en campos de pantalla sin granularidad técnica, permitía texto libre en atributos críticos (tallas y colores) lo que corrompía la integridad de datos, y carecía de modelos dinámicos UML, trazabilidad de kardex y manejo de contingencia offline POS. En la v2.0 se refundó el sistema bajo estándares formales (77 RFs con criterios de aceptación verificables, catálogos maestros cerrados y Clean Architecture).
 * **Pregunta 2: ¿Cómo demuestran que el sistema satisface todas las necesidades del negocio?**  
   * *Respuesta:* A través de la **Matriz de Trazabilidad Integral de 7 columnas**, que vincula de manera bidireccional cada una de las 10 necesidades del negocio con sus requisitos funcionales, atributos de calidad RNF, casos de uso, procesos DFD, diagramas de secuencia, modelo relacional y sus respectivos casos de prueba IEEE 829.
 * **Pregunta 3: ¿Por qué adoptaron Clean Architecture con CQRS en lugar de un MVC tradicional?**  

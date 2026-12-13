@@ -19,67 +19,70 @@ skinparam sequence {
 
 actor "Administrador" as Admin
 participant "Frontend (React)\nInventarioAjusteModal" as UI
-participant "Middleware Auth\nBearer Token JWT" as Middleware
+participant "Middleware Auth\nSanctum + CheckRole" as Middleware
 participant "Backend Controller\nInventarioController" as Controller
 participant "Application Service\nRegistrarAjusteHandler" as Service
-database "Database (MySQL)\nInnoDB Engine" as DB
+database "Database (MySQL 8.0)\nInnoDB Engine" as DB
 
-Admin -> UI : Selecciona variante, local, tipo de ajuste (INGRESO/SALIDA_MERMA/CORRECCION),\ncantidad (+ / -) y escribe motivo obligatorio
+Admin -> UI : Selecciona variante, local, tipo_ajuste\n(INGRESO / SALIDA_MERMA / CORRECCION / TRANSFERENCIA),\ncantidad (+ / -) y motivo obligatorio
 activate UI
 
-UI -> Middleware : POST /api/inventario/ajustes\nHeaders: { Authorization: Bearer <token> }\nJSON: { local_id, variante_id, tipo_ajuste, cantidad, motivo }
+UI -> Middleware : POST /api/v1/inventario/ajustes\nJSON: { local_id, variante_id, tipo_ajuste, cantidad, motivo, stock_minimo? }
 activate Middleware
 
 alt Token inválido o Rol != ADMINISTRADOR
-    Middleware --> UI : HTTP 403 Forbidden\nJSON: { error: "Acción restringida al Administrador" }
+    Middleware --> UI : HTTP 403 Forbidden\nJSON: { data: null, message: "Acción restringida al Administrador" }
     UI --> Admin : Notificación de acceso denegado
-else Token Válido y Rol Autorizado
+else Rol ADMINISTRADOR Autorizado
     Middleware -> Controller : Reenvía petición autenticada (usuario_id)
     deactivate Middleware
     activate Controller
 
-    Controller -> Controller : Validar motivo no vacío (min. 10 caracteres)\ny cantidad distinta de cero
+    Controller -> Controller : Validar motivo (min. 10 caracteres) y cantidad != 0
     alt Validación fallida
-        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { errors: [ "El motivo es obligatorio y debe tener al menos 10 caracteres" ] }
+        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { data: null, errors: [ "Motivo obligatorio (mín. 10 caracteres)" ] }
         UI --> Admin : Muestra error en formulario modal
     else Datos válidos
         Controller -> Service : execute(RegistrarAjusteStockCommand)
         activate Service
 
-        group Transacción de Auditoría y Actualización de Stock [MySQL ACID]
+        group Transacción de Kardex y Actualización de Stock [MySQL ACID]
             Service -> DB : START TRANSACTION
             activate DB
 
             Service -> DB : SELECT stock_actual, stock_minimo FROM inventario\nWHERE local_id = ? AND variante_id = ? FOR UPDATE
-            DB --> Service : stock_actual, stock_minimo
+            DB --> Service : stock_anterior, stock_minimo
 
-            alt Ajuste negativo excede stock actual (stock_actual + cantidad < 0)
+            alt Ajuste negativo excede existencias (stock_anterior + cantidad < 0)
                 Service -> DB : ROLLBACK
-                Service --> Controller : throw InvalidStockAdjustmentException("El ajuste no puede dejar existencias negativas")
-                Controller --> UI : HTTP 400 Bad Request\nJSON: { error: "La cantidad a retirar supera el stock actual en tienda" }
-                UI --> Admin : Muestra alerta de inconsistencia de cantidad
-            else Ajuste Válido
-                Service -> DB : UPDATE inventario\nSET stock_actual = stock_actual + ?, updated_at = NOW()\nWHERE local_id = ? AND variante_id = ?
+                Service --> Controller : throw InvalidStockAdjustmentException
+                Controller --> UI : HTTP 400 Bad Request\nJSON: { data: null, message: "La cantidad a retirar supera el stock actual" }
+                UI --> Admin : Alerta de inconsistencia de cantidad
+            else Ajuste Válido (stock_resultante = stock_anterior + cantidad)
+                Service -> DB : UPDATE inventario\nSET stock_actual = ?, stock_minimo = COALESCE(?, stock_minimo), updated_at = NOW()\nWHERE local_id = ? AND variante_id = ?
                 DB --> Service : OK
 
-                Service -> DB : INSERT INTO ajustes_inventario\n(local_id, variante_id, usuario_id, tipo_ajuste, cantidad, motivo, fecha_ajuste)\nVALUES (?, ?, ?, ?, ?, ?, NOW())
+                Service -> DB : INSERT INTO ajustes_inventario\n(local_id, variante_id, usuario_id, tipo_ajuste, cantidad,\nstock_anterior, stock_resultante, motivo, fecha_ajuste)\nVALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
                 DB --> Service : ajuste_id generado
+
+                Service -> DB : INSERT INTO auditoria\n(usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (?, 'AJUSTE_INVENTARIO', 'ajustes_inventario', ajuste_id, json_detalle, ?, NOW())
+                DB --> Service : OK
 
                 Service -> DB : COMMIT
                 DB --> Service : Transacción confirmada
                 deactivate DB
 
-                Service --> Controller : AjusteRealizadoDto(ajuste_id, nuevo_stock, alerta_stock_bajo: (nuevo_stock <= stock_minimo))
+                Service --> Controller : AjusteRealizadoDto(ajuste_id, stock_resultante, alerta_bajo_stock)
                 deactivate Service
 
-                Controller --> UI : HTTP 201 Created\nJSON: { mensaje: "Ajuste registrado exitosamente", nuevo_stock: 12, alerta: false }
+                Controller --> UI : HTTP 201 Created\nJSON: { data: { ajuste_id, stock_resultante, alerta }, message: "Ajuste registrado" }
                 deactivate Controller
 
-                UI -> UI : Cerrar modal y actualizar fila en la tabla de inventario
+                UI -> UI : Cerrar modal y actualizar tabla de inventario
                 alt alerta == true
-                    UI --> Admin : Muestra notificación de éxito con advertencia: "Stock bajo el umbral mínimo"
+                    UI --> Admin : Notificación de éxito con alerta "Stock bajo el umbral mínimo"
                 else alerta == false
-                    UI --> Admin : Muestra notificación de éxito
+                    UI --> Admin : Notificación de éxito
                 end
                 deactivate UI
             end

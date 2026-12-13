@@ -1,19 +1,19 @@
 # Especificación de Requisitos Funcionales — SYSELL Web
 
 **Proyecto:** Sistema de Gestión Comercial — Tienda de Ropa para Varón (SYSELL Web v2.0)  
-**Versión:** 2.1 (Alineada con Matriz de Trazabilidad Integral y Casos de Prueba IEEE 829)  
+**Versión:** 2.2 (Estandarizada y sincronizada con `RNF-01..14`, `schema.sql`, Matriz de Trazabilidad y Casos de Prueba IEEE 829)  
 **Fecha:** Octubre 2026  
-**Cobertura:** 77 Requisitos Funcionales Oficiales (RF-01 a RF-77)  
+**Cobertura:** 77 Requisitos Funcionales Oficiales (`RF-01` a `RF-77`)  
 
 ---
 
 ## 📌 Índice de Módulos
 
-1. [Módulo 1 — Autenticación y Seguridad (RF-01 a RF-14, RF-73)](#módulo-1--autenticación-y-seguridad)
-2. [Módulo 2 — Gestión de Inventario (RF-15 a RF-39, RF-74, RF-75, RF-77)](#módulo-2--gestión-de-inventario)
-3. [Módulo 3 — Registro y Gestión de Ventas (RF-40 a RF-55, RF-76)](#módulo-3--registro-y-gestión-de-ventas)
-4. [Módulo 4 — Reportes y Análisis Estratégico (RF-56 a RF-66)](#módulo-4--reportes-y-análisis-estratégico)
-5. [Módulo 5 — Catálogo Digital Web Público (RF-67 a RF-72)](#módulo-5--catálogo-digital-web-público)
+1. [Módulo 1 — Autenticación y Seguridad (RF-01 a RF-14, RF-73)](#módulo-1--autenticación-y-seguridad-rf-01-a-rf-14-rf-73)
+2. [Módulo 2 — Gestión de Inventario (RF-15 a RF-39, RF-74, RF-75, RF-77)](#módulo-2--gestión-de-inventario-rf-15-a-rf-39-rf-74-rf-75-rf-77)
+3. [Módulo 3 — Registro y Gestión de Ventas (RF-40 a RF-55, RF-76)](#módulo-3--registro-y-gestión-de-ventas-rf-40-a-rf-55-rf-76)
+4. [Módulo 4 — Reportes y Análisis Estratégico (RF-56 a RF-66)](#módulo-4--reportes-y-análisis-estratégico-rf-56-a-rf-66)
+5. [Módulo 5 — Catálogo Digital Web Público (RF-67 a RF-72)](#módulo-5--catálogo-digital-web-público-rf-67-a-rf-72)
 
 ---
 
@@ -113,7 +113,7 @@
 **Criterios de Aceptación:**
 - Soporta formalmente dos perfiles operacionales: `Administrador` y `Vendedor`.
 - El Administrador define el rol al momento de registrar al colaborador o mediante edición posterior.
-- La asignación de rol se persiste en la clave foránea `rol_id` de la tabla `usuarios`.
+- La asignación de rol se persiste en la columna `rol` (`ENUM('ADMINISTRADOR', 'VENDEDOR')`) de la tabla `usuarios`.
 
 ---
 
@@ -125,7 +125,7 @@
 **Trazabilidad:** Caso de Uso [CU-02](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-08](casos_de_prueba.md) | DFD [P 1.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-02, RNF-03`
 
 **Criterios de Aceptación:**
-- El rol `Vendedor` únicamente tiene habilitados los módulos de Terminal POS, Apertura/Cierre de Turno y Catálogo de Inventario.
+- El rol `Vendedor` únicamente tiene habilitados los módulos de Terminal POS, Consulta de Inventario Multilocal e Historial de Ventas de su local.
 - El rol `Vendedor` tiene estrictamente denegado el acceso a configuración, anulación de ventas, edición de catálogos y reportes estratégicos (retornando HTTP 403 Forbidden).
 - La restricción es validada a nivel de middleware en el servidor de aplicaciones y no únicamente ocultando componentes en la interfaz.
 
@@ -139,7 +139,7 @@
 **Trazabilidad:** Caso de Uso [CU-03](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-09](casos_de_prueba.md) | DFD [P 1.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-02`
 
 **Criterios de Aceptación:**
-- Invalida el token JWT / Sanctum en el servidor revocando sus permisos en memoria o base de datos.
+- Invalida la sesión SPA o Personal Access Token de Laravel Sanctum en el servidor revocando sus permisos de inmediato.
 - Destruye todas las variables de sesión y credenciales cacheadas en el almacenamiento local del cliente.
 - Redirige de manera automática al usuario a la pantalla pública de autenticación.
 
@@ -153,8 +153,8 @@
 **Trazabilidad:** Caso de Uso [CU-02](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-10](casos_de_prueba.md) | DFD [P 1.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-02, RNF-04`
 
 **Criterios de Aceptación:**
-- Solicita nombre completo, documento de identidad, nombre de usuario único, contraseña provisional, rol y local asignado.
-- Valida la unicidad del nombre de usuario y documento antes de persistir.
+- Solicita nombre completo, documento de identidad (`documento_identidad` único), nombre de usuario único (`username`), contraseña provisional, rol y local asignado.
+- Valida la unicidad de `username` y `documento_identidad` en la tabla `usuarios` antes de persistir.
 - Cifra la contraseña inicial mediante hash seguro y activa la cuenta por defecto.
 
 ---
@@ -236,11 +236,11 @@
 **Descripción:** El sistema deberá permitir el ingreso de nuevas prendas de vestir masculinas al catálogo general.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-05](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-15](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-11`
+**Trazabilidad:** Caso de Uso [CU-05](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-15](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-12`
 
 **Criterios de Aceptación:**
 - Solicita nombre comercial, descripción, categoría, marca, talla, color, precio de compra referencial, precio de venta y fotografía.
-- Genera automáticamente un código SKU normalizado único para cada combinación física de prenda.
+- Genera automáticamente un código SKU normalizado único con formato `[CAT]-[MOD]-[COL]-[TAL]` (ej. `CAM-OXF-AZM-M`) para cada variante física en `variantes_producto` y registra las imágenes en `imagenes_producto`.
 - Exige que los atributos de categoría, marca, talla y color sean seleccionados de los catálogos maestros cerrados.
 
 ---
@@ -278,7 +278,7 @@
 **Descripción:** El sistema deberá proveer una herramienta de búsqueda rápida de prendas en el módulo de inventario.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-18](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-18](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-13`
 
 **Criterios de Aceptación:**
 - Permite localizar prendas ingresando el código SKU exacto o términos coincidentes con su denominación comercial.
@@ -292,11 +292,11 @@
 **Descripción:** El sistema deberá permitir la asignación independiente de unidades físicas disponibles para cada una de las dos sucursales.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-05](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-19](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
+**Trazabilidad:** Caso de Uso [CU-05](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-19](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-12`
 
 **Criterios de Aceptación:**
 - Permite definir la cantidad inicial de existencias en el Local 1 (Principal) y en el Local 2 (Sucursal).
-- Crea los registros correspondientes en la tabla relacional `inventario` indexados por `(producto_id, local_id)`.
+- Crea los registros correspondientes en la tabla relacional `inventario` indexados por la restricción única `(local_id, variante_id)`.
 - Establece el balance inicial del producto para el seguimiento posterior en el Kardex.
 
 ---
@@ -306,12 +306,12 @@
 **Descripción:** El sistema deberá permitir asentar entradas de mercadería, regularizaciones por mermas o inventarios físicos.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-20](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-11`
+**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-20](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-08, RNF-12`
 
 **Criterios de Aceptación:**
-- Permite registrar movimientos de tipo Entrada (compra/recepción), Salida (merma/daño) o Ajuste directo de conteo.
-- Exige registrar el motivo formal del movimiento y el local específico donde se ejecuta.
-- Actualiza el stock disponible en la tabla `inventario` e inserta el asiento auditable en `ajustes_inventario`.
+- Permite registrar movimientos de tipo `INGRESO`, `SALIDA_MERMA`, `CORRECCION`, `TRANSFERENCIA_SALIDA`, `TRANSFERENCIA_ENTRADA` o `ANULACION_VENTA`.
+- Exige registrar el motivo formal (mín. 10 caracteres) y el local específico donde se ejecuta.
+- Actualiza `stock_actual` en `inventario` dentro de una transacción ACID e inserta el asiento inmutable en `ajustes_inventario` con `stock_anterior` y `stock_resultante`.
 
 ---
 
@@ -320,7 +320,7 @@
 **Descripción:** El sistema deberá disminuir automáticamente las existencias de cada prenda vendida al momento de confirmar el ticket.  
 **Actor(es):** Sistema (Transaccional)  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-21](casos_de_prueba.md) | DFD [P 3.4](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-11`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-21](casos_de_prueba.md) | DFD [P 3.4](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-11, RNF-12`
 
 **Criterios de Aceptación:**
 - Resta las unidades especificadas del inventario correspondiente a la sucursal donde se concretó la venta.
@@ -334,7 +334,7 @@
 **Descripción:** El sistema deberá exhibir en todo momento las existencias reales diferenciadas por tienda comercial.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-22](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-11`
+**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-22](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-12`
 
 **Criterios de Aceptación:**
 - Muestra en columnas separadas las unidades disponibles en el Local 1 y en el Local 2 para cada variante.
@@ -362,7 +362,7 @@
 **Descripción:** El sistema deberá permitir parametrizar la cantidad de seguridad requerida para cada artículo por local.  
 **Actor(es):** Administrador  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-24](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
+**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-24](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-12`
 
 **Criterios de Aceptación:**
 - Permite establecer un valor numérico entero en el campo `stock_minimo` de la tabla `inventario`.
@@ -505,7 +505,7 @@
 **Descripción:** El sistema deberá proveer un buscador ágil que filtre el inventario mientras el usuario escribe.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-35](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-35](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-13`
 
 **Criterios de Aceptación:**
 - Inicia el filtrado tras ingresar 3 caracteres con un tiempo de respuesta menor a 1 segundo.
@@ -554,7 +554,7 @@
 **Descripción:** El sistema deberá posibilitar la consulta de prendas dentro de un intervalo monetario definido.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Baja  
-**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-39](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-39](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Permite ingresar valores mínimo y máximo de precio de venta mostrando los productos comprendidos en el rango.
@@ -579,7 +579,7 @@
 **Descripción:** El sistema deberá procesar la aplicación simultánea de múltiples criterios de búsqueda mediante intersección lógica (AND).  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-75](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-04](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-75](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-13`
 
 **Criterios de Aceptación:**
 - Permite combinar categoría + talla + color + marca + local en una sola consulta.
@@ -592,7 +592,7 @@
 **Descripción:** El sistema deberá sugerir transferencias de inventario entre locales cuando una sucursal presente déficit y la otra excedente.  
 **Actor(es):** Sistema (Lógica)  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-77](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
+**Trazabilidad:** Caso de Uso [CU-06](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-77](casos_de_prueba.md) | DFD [P 2.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-12`
 
 **Criterios de Aceptación:**
 - Identifica prendas con stock $\le$ umbral mínimo en Local 1 pero con saldo favorable en Local 2.
@@ -620,7 +620,7 @@
 **Descripción:** El sistema deberá permitir incorporar artículos a la orden mediante lectura de código de barras o selección en pantalla.  
 **Actor(es):** Vendedor  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-41](casos_de_prueba.md) | DFD [P 3.1](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-41](casos_de_prueba.md) | DFD [P 3.1](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Verifica la disponibilidad de stock físico en el local antes de agregar la prenda a la grilla.
@@ -633,7 +633,7 @@
 **Descripción:** El sistema deberá posibilitar el incremento o disminución de unidades de una línea de venta en el carrito.  
 **Actor(es):** Vendedor  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-42](casos_de_prueba.md) | DFD [P 3.2](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-42](casos_de_prueba.md) | DFD [P 3.2](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Valida que la cantidad solicitada no supere el inventario físico disponible en la tienda.
@@ -658,11 +658,11 @@
 **Descripción:** El sistema deberá computar con precisión aritmética el subtotal, descuentos autorizados y total a liquidar.  
 **Actor(es):** Sistema (Aritmética)  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-44](casos_de_prueba.md) | DFD [P 3.2](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-44](casos_de_prueba.md) | DFD [P 3.2](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Calcula la sumatoria de las líneas de producto aplicando dos decimales exactos.
-- Aplica descuentos promocionales si corresponden y presenta el importe neto exigible.
+- Aplica descuentos promocionales si corresponden (persistidos en `ventas.descuento`) y presenta el importe neto exigible (`total = subtotal - descuento`).
 
 ---
 
@@ -684,11 +684,11 @@
 **Descripción:** El sistema deberá calcular automáticamente el vuelto o cambio a entregar cuando el pago se efectúe en efectivo.  
 **Actor(es):** Vendedor, Sistema  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-46](casos_de_prueba.md) | DFD [P 3.3](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-46](casos_de_prueba.md) | DFD [P 3.3](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
-- Solicita el importe de efectivo entregado por el comprador.
-- Valida que el monto recibido sea mayor o igual al total a pagar y muestra en pantalla grande el cambio exacto a devolver.
+- Solicita el importe de efectivo entregado (`pagos_venta.monto_recibido`) y calcula el cambio exacto (`pagos_venta.vuelto = monto_recibido - monto`).
+- Valida que el monto recibido sea mayor o igual al importe a cubrir en efectivo y muestra el vuelto destacado en pantalla.
 
 ---
 
@@ -697,7 +697,7 @@
 **Descripción:** El sistema deberá persistir la venta de forma atómica y definitiva en la base de datos central.  
 **Actor(es):** Sistema (Transaccional)  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-47](casos_de_prueba.md) | DFD [P 3.3](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-10`
+**Trazabilidad:** Caso de Uso [CU-08](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-47](casos_de_prueba.md) | DFD [P 3.3](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-11`
 
 **Criterios de Aceptación:**
 - Inserta el registro maestro en `ventas` y los ítems en `detalle_ventas` dentro de una transacción SQL.
@@ -711,7 +711,7 @@
 **Descripción:** El sistema deberá crear un comprobante digital interno con correlativo único por cada transacción confirmada.  
 **Actor(es):** Sistema  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-09](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-48](casos_de_prueba.md) | DFD [P 3.5](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-01, RNF-10`
+**Trazabilidad:** Caso de Uso [CU-09](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-48](casos_de_prueba.md) | DFD [P 3.5](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-01, RNF-04`
 
 **Criterios de Aceptación:**
 - Genera un código correlativo con nomenclatura de tienda (ej. `TICK-L1-000145`).
@@ -741,7 +741,7 @@
 
 **Criterios de Aceptación:**
 - Solicita el número de teléfono celular del cliente.
-- Abre la API de WhatsApp con un mensaje preconfigurado y enlace seguro para consultar el ticket digital.
+- Abre la API de WhatsApp (o correo electrónico opcional) con un mensaje preconfigurado y enlace seguro para consultar el ticket digital.
 
 ---
 
@@ -750,7 +750,7 @@
 **Descripción:** El sistema deberá proveer un listado histórico de todas las operaciones comerciales efectuadas.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-11](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-51](casos_de_prueba.md) | DFD [P 3.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-08`
+**Trazabilidad:** Caso de Uso [CU-11](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-51](casos_de_prueba.md) | DFD [P 3.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-11`
 
 **Criterios de Aceptación:**
 - Permite filtrar ventas por fecha, local comercial, vendedor y número de ticket.
@@ -763,7 +763,7 @@
 **Descripción:** El sistema deberá permitir visualizar la composición completa de cualquier ticket del historial.  
 **Actor(es):** Administrador, Vendedor  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-11](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-52](casos_de_prueba.md) | DFD [P 3.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-11](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-52](casos_de_prueba.md) | DFD [P 3.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Despliega la ficha con prendas adquiridas, tallas, colores, precios unitarios cobrados y desglose de pago.
@@ -779,8 +779,8 @@
 
 **Criterios de Aceptación:**
 - Exige el ingreso de la contraseña del Administrador y un motivo formal obligatorio de anulación.
-- Marca la venta como anulada (`estado = 'ANULADA'`) y reincorpora automáticamente las prendas al stock del local.
-- Registra el evento con fecha, hora y usuario en la bitácora de auditoría.
+- Marca la venta en `ventas` con `estado = 'ANULADA'`, `motivo_anulacion`, `anulado_por` y `anulado_en`, reincorporando atómicamente las prendas a `inventario` (con asiento `ANULACION_VENTA` en `ajustes_inventario`).
+- Registra el evento con fecha, hora, usuario e IP en la bitácora inmutable `auditoria`.
 
 ---
 
@@ -815,7 +815,7 @@
 **Descripción:** El sistema deberá delimitar los comprobantes de venta como documentos de control interno no tributarios.  
 **Actor(es):** Sistema (Diseño)  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-09](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-76](casos_de_prueba.md) | DFD [P 3.5](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-10`
+**Trazabilidad:** Caso de Uso [CU-09](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-76](casos_de_prueba.md) | DFD [P 3.5](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-04, RNF-14`
 
 **Criterios de Aceptación:**
 - Todo ticket emitido incluye obligatoriamente la leyenda: 'Comprobante de Control Interno — Sin Valor Tributario'.
@@ -830,7 +830,7 @@
 **Descripción:** El sistema deberá generar reportes consolidados de facturación según intervalos de tiempo especificados.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-56](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-56](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Permite seleccionar fecha inicial y final para cuantificar transacciones y montos acumulados.
@@ -843,14 +843,14 @@
 **Descripción:** El sistema deberá permitir comparar el rendimiento comercial entre la tienda principal y la sucursal.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-57](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08, RNF-11`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-57](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-12`
 
 **Criterios de Aceptación:**
 - Segmenta las ventas por `local_id` permitiendo evaluar la recaudación de cada tienda física.
 
 ---
 
-### RF-58 — Reporte ventas por empleado
+### RF-58 — Reporte ventas por vendedor
 
 **Descripción:** El sistema deberá cuantificar el volumen transaccional generado por cada vendedor registrado.  
 **Actor(es):** Administrador  
@@ -867,7 +867,7 @@
 **Descripción:** El sistema deberá proveer un ranking de los artículos con mayor rotación en el negocio.  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-14](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-59](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-14](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-59](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Exhibe el Top 10 de prendas con mayor cantidad de unidades despachadas en un período dado.
@@ -879,7 +879,7 @@
 **Descripción:** El sistema deberá detectar los productos estancados con escaso o nulo movimiento en inventario.  
 **Actor(es):** Administrador  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-14](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-60](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-14](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-60](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Identifica prendas con saldo positivo que no hayan registrado ventas en los últimos 30 o 60 días.
@@ -892,7 +892,7 @@
 **Descripción:** El sistema deberá computar la recaudación financiera bruta y neta acumulada en moneda nacional (PEN).  
 **Actor(es):** Administrador  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-61](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-61](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
 - Calcula ingresos totales descontando operaciones canceladas y devoluciones.
@@ -904,10 +904,10 @@
 **Descripción:** El sistema deberá permitir desglosar las estadísticas de venta combinando categorías y marcas de ropa.  
 **Actor(es):** Administrador  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-62](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-62](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
-- Permite analizar qué marcas y tipos de prendas generan la mayor rentabilidad.
+- Permite analizar qué marcas y tipos de prendas generan la mayor rentabilidad y guardar combinaciones frecuentes de filtros en `reportes_configuracion`.
 
 ---
 
@@ -940,10 +940,10 @@
 **Descripción:** El sistema deberá presentar visualizaciones gráficas interactivas del comportamiento de ventas.  
 **Actor(es):** Administrador  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-65](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-05, RNF-08`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-65](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-05, RNF-11`
 
 **Criterios de Aceptación:**
-- Renderiza gráficos de barras y líneas temporales (mediante Chart.js o Recharts) de ingresos y unidades en < 3 segundos.
+- Renderiza gráficos de barras y líneas temporales (mediante Chart.js o Recharts) de ingresos y unidades en < 5 segundos (cumpliendo `RNF-11`).
 
 ---
 
@@ -952,7 +952,7 @@
 **Descripción:** El sistema deberá generar visualizaciones comparativas directas entre el Local 1 y Local 2.  
 **Actor(es):** Administrador  
 **Prioridad:** Media  
-**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-66](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
+**Trazabilidad:** Caso de Uso [CU-13](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-66](casos_de_prueba.md) | DFD [P 4.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-12`
 
 **Criterios de Aceptación:**
 - Presenta gráficos enfrentados de ingresos mensuales y rotación de stock entre ambas sucursales.
@@ -979,7 +979,7 @@
 **Descripción:** El sistema deberá ofrecer a los clientes web filtros de búsqueda intuitivos para encontrar prendas de su interés.  
 **Actor(es):** Visitante Web  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-68](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-05, RNF-08`
+**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-68](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-05, RNF-11, RNF-13`
 
 **Criterios de Aceptación:**
 - Permite seleccionar simultáneamente categoría, talla y color actualizando la vitrina en tiempo real.
@@ -991,10 +991,10 @@
 **Descripción:** El sistema deberá presentar una vista detallada con fotografías en alta definición y especificaciones de cada prenda.  
 **Actor(es):** Visitante Web  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-69](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-08`
+**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-69](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
 
 **Criterios de Aceptación:**
-- Al hacer clic en un artículo se abre la ficha con fotos de alta resolución, descripción, marca, composición y precio.
+- Al hacer clic en un artículo se abre la ficha con la galería de fotos HD (`imagenes_producto`), descripción, marca y precio de venta público (sin exponer `precio_compra`).
 
 ---
 
@@ -1003,7 +1003,7 @@
 **Descripción:** El sistema deberá informar al cliente en cuál de los dos locales físicos se encuentra disponible la prenda deseada.  
 **Actor(es):** Visitante Web  
 **Prioridad:** Alta  
-**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-70](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11`
+**Trazabilidad:** Caso de Uso [CU-15](diagramas_casos_de_uso/especificaciones_casos_de_uso.md) | Caso de Prueba [CP-70](casos_de_prueba.md) | DFD [P 5.0](diagramas_dfd/documentacion_dfd.md) | Calidad `RNF-11, RNF-12`
 
 **Criterios de Aceptación:**
 - Indica claramente en la ficha web si existe stock disponible en **Local 1** y/o en **Local 2**.

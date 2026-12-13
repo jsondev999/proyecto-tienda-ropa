@@ -6,7 +6,7 @@
 > **Facultad:** Facultad de Ingeniería (FI)  
 > **Escuela Profesional:** Ingeniería en Informática y Sistemas (ESIS)  
 > **Asignatura:** Ingeniería de Software I — Ciclo VI  
-> **Horizonte del proyecto:** 28 días calendario  
+> **Horizonte del proyecto:** Sprint 0 de preparación (3 días) + 4 Sprints semanales de 7 días (28 días calendario de construcción y transición)  
 > **Misión Universitaria:** Fomentar la creación y consolidación de una mejor universidad mediante el rigor académico, el desarrollo de soluciones tecnológicas de impacto real para el sector productivo y la adopción de estándares profesionales de ingeniería de software.
 
 ---
@@ -59,12 +59,13 @@ La adopción de un enfoque híbrido responde a la necesidad de cumplir con la en
 
 ### 3.1. Integración de fases RUP y Sprints de Scrum
 
-| Fase RUP | Sprint | Días | Actividades principales |
-|----------|--------|------|------------------------|
-| **Inicio** | Sprint 0 | 1–3 | Alineación inicial, especificación de alcance, evaluación de riesgos, preparación del entorno y construcción del Product Backlog inicial. |
-| **Elaboración** | Sprint 1 | 4–10 | Levantamiento de procesos de negocio, especificación de casos de uso RUP primarios, diseño de arquitectura base, modelado de datos MySQL y validación del prototipo. |
-| **Construcción** | Sprints 2 y 3 | 11–24 | Desarrollo incremental de módulos funcionales bajo disciplina de construcción, pruebas y revisiones de código. |
-| **Transición** | Sprint 4 y Release Final | 25–28 | Pruebas de aceptación (UAT), despliegue en VPS institucional, entrega del código fuente versionado, capacitación de usuarios y firma del acta de conformidad. |
+| Fase RUP | Sprint | Duración | Actividades principales |
+|----------|--------|----------|------------------------|
+| **Inicio** | Sprint 0 | 3 días (Pre-Sprint) | Alineación inicial, especificación de alcance (77 RFs, 14 RNFs), evaluación de riesgos, entorno Docker y Product Backlog priorizado (94 SP). |
+| **Elaboración** | Sprint 1 | Semana 1 (Días 1–7) | Núcleo Clean Architecture + CQRS, autenticación Laravel Sanctum + RBAC, gestión de usuarios, catálogos maestros cerrados y prendas/variantes (24 SP). |
+| **Construcción I** | Sprint 2 | Semana 2 (Días 8–14) | Stock multilocal, filtros combinables, Kardex/ajustes/transferencias, alertas de reposición y bitácora inmutable de auditoría (23 SP). |
+| **Construcción II** | Sprint 3 | Semana 3 (Días 15–21) | Terminal POS, pagos mixtos con vuelto, tickets digitales internos sin SUNAT, historial y anulación supervisada por Admin (23 SP). |
+| **Transición** | Sprint 4 | Semana 4 (Días 22–28) | Modo offline POS + sincronización por lotes, catálogo digital web público, reportería gerencial PDF/Excel, pruebas UAT y despliegue (24 SP). |
 
 ---
 
@@ -109,7 +110,7 @@ Inspirados en los principios del Manifiesto Ágil, la Guía de Scrum 2020 y las 
 | Facilitación de Ceremonias Scrum (Daily, Retro) | C | **R / F** | C | C |
 | Demostración de Incremento (Sprint Review) | **A** | F | R | R |
 | Pruebas de Aceptación de Usuario (UAT) | A | **R** | I | C |
-| Despliegue en VPS Institucional & Release Final | **A** | C | **R** | I |
+| Despliegue en Entorno Docker / Staging & Release Final | **A** | C | **R** | I |
 
 ### 5.3. Roles del equipo Pollitos Design
 
@@ -123,7 +124,7 @@ Inspirados en los principios del Manifiesto Ágil, la Guía de Scrum 2020 y las 
 #### Responsabilidades específicas de los integrantes:
 - **Johan Mamani (Líder / Jefe de Proyecto & PO):** Gestión del alcance global, priorización del Product Backlog, interlocución con stakeholders, resolución de bloqueos de negocio y aprobación final de entregables.
 - **Luis Condori (Diseñador / Analista Funcional):** Modelado formal de casos de uso, prototipado de interfaces, diseño de interacción y usabilidad del punto de venta (POS) y validación visual.
-- **Aron Cachicatari (Líder Técnico & Developer Full-Stack):** Diseño e implementación de Clean Architecture + CQRS, desarrollo de API y lógica de negocio, integración con MySQL, DevOps y despliegue en VPS.
+- **Aron Cachicatari (Líder Técnico & Developer Full-Stack):** Diseño e implementación de Clean Architecture + CQRS, desarrollo de API y lógica de negocio, integración con MySQL, DevOps y despliegue en entorno Docker / Staging.
 - **Giorgini Disalvatore (Analista QA & Scrum Master):** Aseguramiento de la calidad, diseño y ejecución de planes de prueba (unitarias/E2E), verificación estricta de DoR y DoD, facilitación de ceremonias ágiles y remoción de impedimentos.
 
 ---
@@ -168,7 +169,7 @@ Sesión al inicio de cada Sprint donde:
 
 ### 7.3. Sprint Review — Demostración de incrementos
 
-Se realizará el **último día del Sprint**. El equipo presentará un incremento de software **totalmente funcional y desplegado** en el servidor de pruebas/VPS.
+Se realizará el **último día del Sprint**. El equipo presentará un incremento de software **totalmente funcional y desplegado** en el entorno Docker / Staging de pruebas.
 
 > **Prohibido:** Presentar diapositivas estáticas o conceptos no codificados. Únicamente software operativo que cumpla con la **Definition of Done (DoD)**.
 
@@ -206,25 +207,26 @@ Necesidad Institucional
 
 ### 9.1. Estrategia de ramas (GitFlow adaptado)
 
+```text
+main                           ← Solo entregas estables (merge vía PR desde release/ o develop)
+develop                        ← Rama de integración continua
+feature/<modulo>-<descripcion> ← Desarrollo de funcionalidades (a partir de develop)
+fix/<descripcion>              ← Corrección de defectos en QA
+release/<version>              ← Preparación de versión estable
 ```
-main / master    ← Solo código estable en producción (merge desde develop o hotfix)
-develop          ← Rama de integración continua
-feature/*        ← feature/RF-XXX-descripcion  (a partir de develop)
-fix/*            ← fix/DEF-XXX-descripcion  (corrección de defectos en QA)
-```
 
-> **Prohibido:** push directo a `main` o `develop`. Toda integración **debe realizarse vía Pull Request**.
+> **Prohibido:** push directo a `main` o `develop`. Toda integración **debe realizarse vía Pull Request** con CI en verde. *(Nota de auditoría: los commits históricos iniciales directos a `main` corresponden a la fase documental previa; toda fase de construcción debe regirse estrictamente por este flujo.)*
 
-### 9.2. Convención semántica de commits
+### 9.2. Convención semántica de commits (Conventional Commits en español)
 
-Los commits deben ser **atómicos, frecuentes** y seguir la siguiente estructura:
+Los commits deben ser **atómicos, frecuentes** y seguir la estructura oficial unificada con [Estándares de Arquitectura](../estandares_arquitectura/estandares_arquitectura_desarrollo.md):
 
-```
-feat: incorporar registro de producto con validación de stock
-fix: corregir validación de DNI en módulo de usuarios
-docs: actualizar matriz de trazabilidad y especificación de casos de uso
-test: agregar casos de prueba unitarios para RegistrarSalidaProductoHandler
-refactor: extraer lógica de ganancia a clase de dominio
+```text
+feat(inventario): incorporar registro de prenda con matriz de variantes SKU
+fix(auth): corregir orden de evaluación en contador de intentos fallidos
+docs(bd): sincronizar diccionario de datos con las 17 tablas de schema.sql
+test(ventas): agregar pruebas unitarias para RegistrarVentaHandler
+refactor(catalogo): extraer proyección pública sin exponer precio_compra
 ```
 
 ### 9.3. Protocolo de Pull Requests (PR) y Code Review
@@ -262,7 +264,7 @@ Un incremento se considera **terminado solo si** cumple todos los siguientes cri
 - [ ] Pruebas unitarias y funcionales ejecutadas sin fallas.
 - [ ] Cero defectos de prioridad Alta/Crítica abiertos.
 - [ ] Trazabilidad en Matriz RUP/Scrum actualizada.
-- [ ] Desplegado en entorno VPS de Pruebas/Piloto.
+- [ ] Desplegado y verificado en entorno Docker / Staging de pruebas.
 - [ ] Demostrado y aceptado por el Product Owner.
 
 ---
@@ -305,10 +307,10 @@ Los abajo firmantes declaran conocer, comprender y aceptar en su totalidad las c
 
 | Nombre y Apellido | Rol en el Proyecto | Conformidad | Fecha |
 |---|---|:---:|:---:|
-| **Johan Mamani** | Líder / Jefe de Proyecto & Product Owner | CONFORME | ___/___/2026 |
-| **Luis Condori** | Diseñador UI/UX & Analista Funcional | CONFORME | ___/___/2026 |
-| **Aron Cachicatari** | Desarrollador Full-Stack & Líder Técnico | CONFORME | ___/___/2026 |
-| **Giorgini Disalvatore** | Analista de Calidad (QA) & Scrum Master | CONFORME | ___/___/2026 |
+| **Johan Mamani** | Líder / Jefe de Proyecto & Product Owner | CONFORME | 18/10/2026 |
+| **Luis Condori** | Diseñador UI/UX & Analista Funcional | CONFORME | 18/10/2026 |
+| **Aron Cachicatari** | Desarrollador Full-Stack & Líder Técnico | CONFORME | 18/10/2026 |
+| **Giorgini Disalvatore** | Analista de Calidad (QA) & Scrum Master | CONFORME | 18/10/2026 |
 
 ---
 

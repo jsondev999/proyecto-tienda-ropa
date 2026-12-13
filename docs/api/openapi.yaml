@@ -1,0 +1,632 @@
+openapi: 3.1.0
+info:
+  title: SYSELL Web API
+  version: "2.0.0"
+  description: |
+    Contrato REST oficial (/api/v1/) para SYSELL Web v2.0 (Tienda de ropa masculina Machi's — Tacna, Perú).
+    Alcance operativo: registro interno de mercadería, control de stock multilocal, movimientos de entrada/salida (Kardex),
+    registro de ventas en mostrador y catálogo digital público de solo lectura.
+    Nota de dominio: NO existe pasarela de pagos en línea ni checkout e-commerce; el desglose de medios de pago
+    (Efectivo, Yape, Plin, Tarjeta) es estrictamente un registro declarativo interno para el control del dueño.
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Entorno local de desarrollo (Docker / Staging)
+
+tags:
+  - name: Autenticación
+    description: Laravel Sanctum dual (Cookie HttpOnly SPA / Bearer PAT POS) y bloqueo exacto al 3er fallo
+  - name: Usuarios
+    description: Gestión RBAC exclusiva de ADMINISTRADOR
+  - name: Catálogos Maestros
+    description: Listas cerradas (categorías, marcas, tallas, colores, métodos de pago) y locales
+  - name: Productos e Inventario
+    description: Prendas base, variantes SKU, stock multilocal, Kardex y alertas de reposición
+  - name: Ventas POS y Offline
+    description: Registro interno de mostrador, pagos declarativos mixtos, sincronización idempotente y anulación
+  - name: Reportes y Auditoría
+    description: Analítica de ventas/movimientos, presets JSON, exportación PDF/Excel y bitácora INSERT ONLY
+  - name: Catálogo Público
+    description: Endpoints públicos sin autenticación y sin exposición de precio_compra
+
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      description: Personal Access Token Laravel Sanctum (vigencia 8 h / inactividad 30 min)
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: Sesión web SPA HttpOnly + X-XSRF-TOKEN
+
+  schemas:
+    StandardResponse:
+      type: object
+      required: [data, message, errors]
+      properties:
+        data: {}
+        message:
+          type: string
+        errors:
+          nullable: true
+
+    LoginRequest:
+      type: object
+      required: [username, password, client_mode]
+      properties:
+        username:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          format: password
+        client_mode:
+          type: string
+          enum: [spa_cookie, pos_token]
+
+    PagoDeclarativoInput:
+      type: object
+      required: [metodo_pago_id, monto]
+      properties:
+        metodo_pago_id:
+          type: integer
+        monto:
+          type: number
+          minimum: 0.01
+        monto_recibido:
+          type: number
+          nullable: true
+        referencia:
+          type: string
+          maxLength: 100
+          nullable: true
+
+    CrearVentaRequest:
+      type: object
+      required: [items, pagos]
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+          nullable: true
+          description: Obligatorio en sincronización offline para idempotencia (RF-55 / CP-NF-10)
+        descuento:
+          type: number
+          minimum: 0
+          default: 0
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [variante_id, cantidad]
+            properties:
+              variante_id:
+                type: integer
+              cantidad:
+                type: integer
+                minimum: 1
+        pagos:
+          type: array
+          minItems: 1
+          description: Registro declarativo de cobro en mostrador (sin pasarela bancaria online)
+          items:
+            $ref: "#/components/schemas/PagoDeclarativoInput"
+
+    SincronizarLoteRequest:
+      type: object
+      required: [ventas]
+      properties:
+        ventas:
+          type: array
+          minItems: 1
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CrearVentaRequest"
+              - type: object
+                required: [client_uuid, fecha_venta_local, ticket_offline]
+                properties:
+                  fecha_venta_local:
+                    type: string
+                    format: date-time
+                  ticket_offline:
+                    type: string
+                    example: "OFF-L1-000012"
+
+    AjusteInventarioRequest:
+      type: object
+      required: [local_id, variante_id, tipo_ajuste, cantidad, motivo]
+      properties:
+        local_id:
+          type: integer
+        variante_id:
+          type: integer
+        local_destino_id:
+          type: integer
+          nullable: true
+        tipo_ajuste:
+          type: string
+          enum: [INGRESO, SALIDA_MERMA, CORRECCION, TRANSFERENCIA_SALIDA, TRANSFERENCIA_ENTRADA]
+        cantidad:
+          type: integer
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 255
+
+    AnularVentaRequest:
+      type: object
+      required: [motivo, password_confirmacion]
+      properties:
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 255
+        password_confirmacion:
+          type: string
+          format: password
+
+security:
+  - sanctumCookie: []
+  - sanctumBearer: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      security: []
+      summary: Autenticación Sanctum con bloqueo exacto al 3er fallo (DS-01, RF-01..06)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Acceso concedido
+        "401":
+          description: Credenciales inválidas (mensaje genérico RNF-07)
+        "403":
+          description: Cuenta bloqueada tras 3 intentos fallidos
+        "429":
+          description: Límite de peticiones excedido
+
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cierre de sesión y revocación de token o cookie (RF-09)
+      responses:
+        "200":
+          description: Sesión cerrada
+        "401":
+          description: No autenticado
+
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Listar cuentas registradas (Solo ADMINISTRADOR, RF-11)
+      responses:
+        "200":
+          description: Lista paginada de usuarios (sin password_hash)
+        "403":
+          description: Acceso denegado por RBAC
+    post:
+      tags: [Usuarios]
+      summary: Crear usuario con documento_identidad único obligatorio (DS-06, RF-10)
+      responses:
+        "201":
+          description: Usuario creado
+        "422":
+          description: Error de validación o duplicidad
+
+  /usuarios/{id}:
+    put:
+      tags: [Usuarios]
+      summary: Actualizar datos y asignación de local del usuario (RF-12)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Usuario actualizado
+        "404":
+          description: Usuario no encontrado
+
+  /usuarios/{id}/desactivar:
+    patch:
+      tags: [Usuarios]
+      summary: Borrado lógico de usuario (activo = 0) y revocación de tokens (RF-13)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Usuario desactivado
+
+  /usuarios/{id}/desbloquear:
+    patch:
+      tags: [Usuarios]
+      summary: Restablecer bloqueo e intentos_fallidos = 0 (RF-14)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cuenta desbloqueada
+
+  /usuarios/{id}/reset-password:
+    patch:
+      tags: [Usuarios]
+      summary: Resetear contraseña asignando nuevo hash Bcrypt cost >= 12 (RF-73)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contraseña actualizada
+
+  /locales:
+    get:
+      tags: [Catálogos Maestros]
+      summary: Listar tiendas físicas activas para selectores multilocal (RNF-12)
+      responses:
+        "200":
+          description: Lista de locales
+
+  /catalogos/{tipo}:
+    get:
+      tags: [Catálogos Maestros]
+      summary: Consultar valores de catálogo cerrado (RF-26..34, RF-74)
+      parameters:
+        - name: tipo
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categorias, marcas, tallas, colores, metodos-pago]
+      responses:
+        "200":
+          description: Valores del catálogo
+    post:
+      tags: [Catálogos Maestros]
+      summary: Registrar elemento en catálogo maestro (Solo ADMINISTRADOR)
+      parameters:
+        - name: tipo
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categorias, marcas, tallas, colores, metodos-pago]
+      responses:
+        "201":
+          description: Elemento creado
+        "422":
+          description: Nombre duplicado o formato inválido
+
+  /catalogos/{tipo}/{id}:
+    put:
+      tags: [Catálogos Maestros]
+      summary: Actualizar elemento de catálogo cerrado (Solo ADMINISTRADOR)
+      parameters:
+        - name: tipo
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categorias, marcas, tallas, colores, metodos-pago]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Elemento actualizado
+    delete:
+      tags: [Catálogos Maestros]
+      summary: Eliminar o desactivar elemento bloqueando si tiene prendas asociadas (RF-28)
+      parameters:
+        - name: tipo
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categorias, marcas, tallas, colores, metodos-pago]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Operación completada
+        "409":
+          description: En uso referencial (ON DELETE RESTRICT)
+
+  /productos:
+    get:
+      tags: [Productos e Inventario]
+      summary: Listar prendas base con paginación y filtro tarifario
+      responses:
+        "200":
+          description: Catálogo administrativo de prendas
+    post:
+      tags: [Productos e Inventario]
+      summary: Registrar prenda base, galería HD, variantes SKU y stock inicial (DS-02)
+      responses:
+        "201":
+          description: Prenda creada atómicamente
+        "422":
+          description: Validación fallida (ej. precio_venta <= precio_compra)
+
+  /productos/{id}:
+    put:
+      tags: [Productos e Inventario]
+      summary: Modificar datos y precios de prenda (RF-16)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Prenda actualizada
+    delete:
+      tags: [Productos e Inventario]
+      summary: Desactivación lógica o borrado seguro si no tiene ventas (RF-17)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Prenda desactivada
+
+  /inventario:
+    get:
+      tags: [Productos e Inventario]
+      summary: Consultar existencias por local con búsqueda predictiva y filtros combinados (RF-18, RF-22, RF-75)
+      responses:
+        "200":
+          description: Existencias paginadas por variante y local
+
+  /inventario/ajustes:
+    get:
+      tags: [Productos e Inventario]
+      summary: Consultar historial cronológico inmutable de Kardex (entradas, mermas, traslados y anulaciones, RF-20)
+      parameters:
+        - name: local_id
+          in: query
+          schema:
+            type: integer
+        - name: variante_id
+          in: query
+          schema:
+            type: integer
+        - name: tipo_ajuste
+          in: query
+          schema:
+            type: string
+            enum: [INGRESO, SALIDA_MERMA, CORRECCION, TRANSFERENCIA_SALIDA, TRANSFERENCIA_ENTRADA, ANULACION_VENTA]
+        - name: fecha_desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: fecha_hasta
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Movimientos cronológicos paginados con stock_anterior, stock_resultante y motivo
+    post:
+      tags: [Productos e Inventario]
+      summary: Registrar ingreso, merma, corrección o traslado en Kardex (DS-04, RF-20)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AjusteInventarioRequest"
+      responses:
+        "201":
+          description: Movimiento Kardex registrado con saldo previo y resultante
+        "400":
+          description: Stock insuficiente para merma o traslado
+
+  /inventario/alertas:
+    get:
+      tags: [Productos e Inventario]
+      summary: Listar quiebres de stock y sugerencias de traslado entre locales (RF-24, RF-25, RF-77)
+      responses:
+        "200":
+          description: Alertas activas y sugerencias de reposición
+
+  /ventas:
+    get:
+      tags: [Ventas POS y Offline]
+      summary: Listar historial de ventas internas (Vendedor restringido a su local, RF-51)
+      responses:
+        "200":
+          description: Listado paginado de ventas
+    post:
+      tags: [Ventas POS y Offline]
+      summary: Registrar venta en mostrador con descuento ACID, precios en servidor y pago declarativo (DS-03)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearVentaRequest"
+      responses:
+        "201":
+          description: Venta registrada con número de ticket interno
+        "400":
+          description: Stock insuficiente
+        "422":
+          description: Suma de pagos declarativos inconsistente con total
+
+  /ventas/sincronizar-lote:
+    post:
+      tags: [Ventas POS y Offline]
+      summary: Sincronización idempotente de ventas offline vía client_uuid y clamping anti-stock negativo (RF-55, CU-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SincronizarLoteRequest"
+      responses:
+        "200":
+          description: Lote sincronizado (incluye avisos de conflicto OFFLINE_STOCK_CONFLICT si aplica)
+
+  /ventas/{id}:
+    get:
+      tags: [Ventas POS y Offline]
+      summary: Consultar detalle completo y desglose de venta (RF-52, aislamiento por local_id)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Detalle de venta y ticket interno
+        "403":
+          description: Prohibido acceder a ventas de otro local (VENDEDOR)
+
+  /ventas/{id}/anular:
+    patch:
+      tags: [Ventas POS y Offline]
+      summary: Anular venta con reautenticación Admin, FOR UPDATE y restitución Kardex (DS-08, RF-53)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnularVentaRequest"
+      responses:
+        "200":
+          description: Venta anulada y stock restituido
+        "401":
+          description: Contraseña de confirmación inválida
+        "409":
+          description: Venta ya anulada previamente
+
+  /reportes/ventas:
+    get:
+      tags: [Reportes y Auditoría]
+      summary: Reportes agregados de ventas netas e ingresos por sede (DS-05, Solo ADMINISTRADOR)
+      responses:
+        "200":
+          description: Series y métricas excluyendo estado = 'ANULADA'
+
+  /reportes/ranking:
+    get:
+      tags: [Reportes y Auditoría]
+      summary: Ranking de prendas más vendidas y de baja rotación (RF-59, RF-60)
+      responses:
+        "200":
+          description: Ranking ordenado
+
+  /reportes/configuracion:
+    get:
+      tags: [Reportes y Auditoría]
+      summary: Listar presets JSON de filtros guardados por el Administrador (RF-62)
+      responses:
+        "200":
+          description: Presets guardados
+    post:
+      tags: [Reportes y Auditoría]
+      summary: Guardar nuevo preset JSON de reporte (RF-62)
+      responses:
+        "201":
+          description: Preset guardado
+
+  /reportes/exportar:
+    get:
+      tags: [Reportes y Auditoría]
+      summary: Exportar reporte filtrado en formato PDF o Excel en < 5 s (RF-63, RF-64)
+      parameters:
+        - name: formato
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [pdf, xlsx]
+      responses:
+        "200":
+          description: Archivo binario descargable
+
+  /auditoria:
+    get:
+      tags: [Reportes y Auditoría]
+      summary: Consultar bitácora inmutable INSERT ONLY (HU-18, Solo ADMINISTRADOR)
+      responses:
+        "200":
+          description: Eventos filtrables de auditoría
+
+  /catalogo:
+    get:
+      tags: [Catálogo Público]
+      security: []
+      summary: Listado público de solo lectura sin autenticación ni precio_compra (DS-07, RF-67..68)
+      responses:
+        "200":
+          description: Catálogo digital informativo sin precios de costo ni pasarela de compra
+
+  /catalogo/buscar:
+    get:
+      tags: [Catálogo Público]
+      security: []
+      summary: Búsqueda predictiva FULLTEXT en catálogo público (RF-68)
+      responses:
+        "200":
+          description: Coincidencias ordenadas por relevancia
+
+  /catalogo/{producto_id}:
+    get:
+      tags: [Catálogo Público]
+      security: []
+      summary: Ficha pública de prenda con galería HD y disponibilidad referencial por local (RF-69..71)
+      parameters:
+        - name: producto_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ficha de producto sin precio_compra ni datos internos

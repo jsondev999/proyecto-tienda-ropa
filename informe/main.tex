@@ -15,12 +15,8 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{longtable}
 \usepackage{array}
-\usepackage{multirow}
-\usepackage{colortbl}
 \usepackage{float}
-\usepackage{pdflscape}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{tikz}
@@ -102,7 +98,7 @@
 \setcounter{page}{2}
 
 \begin{abstract}
-\noindent El presente informe documenta el proceso integral de ingeniería de software para el desarrollo de \textbf{SYSELL Web v2.0}, un sistema comercial orientado a la gestión de inventario, punto de venta (POS) y catálogo virtual para la tienda de indumentaria masculina \textit{Machi's} (Tacna, Perú). Partiendo de un análisis crítico del trabajo previo heredado de la cátedra de Análisis de Sistemas (v1.0), se identificaron deficiencias metodológicas severas como atomización de requerimientos, riesgo de corrupción de datos por campos abiertos y ausencia de modelos de interacción. En respuesta, se refundó el proyecto adoptando un marco híbrido RUP + Scrum, mapeado rigurosamente a las áreas de conocimiento de SWEBOK v4 y a los estándares ISO/IEC/IEEE 29148 e IEEE 829. El sistema articula 77 Requisitos Funcionales verificables y 14 Requisitos No Funcionales sobre una Arquitectura Limpia (Clean Architecture) con CQRS, persistencia relacional en MySQL 8.0 normalizada en Tercera Forma Normal (17 tablas), y una suite completa de 77 casos de prueba ejecutables. La gestión del desarrollo se estructuró en un Product Backlog de 18 Historias de Usuario (94 Story Points) distribuidas en 4 Sprints quincenales, integrando despliegue reproducible mediante Docker Compose y automatización continua (CI) en GitHub Actions.
+\noindent El presente informe documenta el proceso integral de ingeniería de software para la especificación, arquitectura y diseño de \textbf{SYSELL Web v2.0} (revisión documental \textbf{v2.2}), un sistema comercial orientado a la gestión de inventario, punto de venta (POS) y catálogo digital público para la tienda de indumentaria masculina \textit{Machi's} (Tacna, Perú). Partiendo de un diagnóstico crítico del trabajo previo heredado de Análisis de Sistemas (v1.0), se refundó el proyecto adoptando un marco híbrido RUP + Scrum, mapeado a las áreas de conocimiento de SWEBOK v4 y a los estándares ISO/IEC/IEEE 29148, ISO/IEC 25010 e IEEE 829. El sistema articula 77 Requisitos Funcionales verificables y 14 Requisitos No Funcionales sobre Clean Architecture + CQRS (PHP 8.2/Laravel + React 18/TypeScript), persistencia relacional en MySQL 8.0 normalizada en Tercera Forma Normal (17 tablas) y una suite de 91 casos de prueba (77 funcionales y 14 no funcionales/OWASP). La planificación de construcción se estructura en un Product Backlog de 18 Historias de Usuario (94 Story Points en escala Fibonacci) distribuidas en 4 Sprints semanales (28 días), integrando entorno reproducible mediante Docker Compose y validación continua (CI) estricta en GitHub Actions.
 \end{abstract}
 
 \tableofcontents

@@ -1,116 +1,124 @@
 \chapter{Diseño Dinámico e Interacción Técnica (PlantUML)}
 
 \section{Estándar de Modelado Dinámico en PlantUML}
-A diferencia de los diagramas conceptuales abstractos, los diagramas de secuencia de \textbf{SYSELL Web v2.0} fueron codificados en \textbf{PlantUML} bajo la directiva \texttt{skinparam style strictuml}. Cada diagrama modela con exactitud los mensajes síncronos y asíncronos que atraviesan las cuatro capas de la arquitectura del software:
-\begin{enumerate}
-    \item \textbf{Capa de Presentación (UI / SPA):} Cliente web interactivo en React 18 / TypeScript.
-    \item \textbf{Capa de Controladores API:} Endpoints RESTful en Laravel que aplican validaciones de formulario, sanitización y middlewares de autorización.
-    \item \textbf{Capa de Aplicación (Application Service):} Handlers de Commands y Queries que orquestan las reglas de negocio desacopladas.
-    \item \textbf{Capa de Dominio y Persistencia:} Entidades de negocio y Repositorios que interactúan con MySQL 8.0 bajo transacciones ACID.
-\end{enumerate}
+Los 8 diagramas de secuencia de \textbf{SYSELL Web v2.0} (revisión documental \textbf{v2.2}) fueron codificados en \textbf{PlantUML} bajo \texttt{skinparam style strictuml}, alineados a rutas \texttt{/api/v1/}, Laravel Sanctum dual y las 17 tablas reales de \nolinkurl{database/schema.sql}.
 
 \section{Catálogo de los 8 Diagramas de Secuencia Técnicos}
-Se diseñaron 8 diagramas de secuencia que cubren la totalidad de los flujos críticos del sistema:
-
+La Tabla~\ref{tab:diagramas_secuencia} resume la suite completa de 8 diagramas de secuencia (\texttt{DS-01} a \texttt{DS-08}), ilustrados gráficamente en las Figuras~\ref{fig:ds01} a~\ref{fig:ds_08}.
 \begin{table}[H]
 \centering
 \small
 \begin{tabularx}{\textwidth}{>{\ttfamily\centering}p{1.4cm} >{\raggedright\bfseries}p{4cm} >{\ttfamily\centering}p{1.8cm} Y}
 \toprule
-\textbf{Código} & \textbf{Diagrama de Secuencia} & \textbf{Caso de Uso} & \textbf{Lógica Técnica Modelada} \\
+\textbf{Código} & \textbf{Diagrama de Secuencia} & \textbf{Caso de Uso} & \textbf{Lógica Técnica Modelada (\texttt{/api/v1/})} \\
 \midrule
-DS-01 & Autenticación JWT y Bloqueo & CU-01 & Verificación Bcrypt, generación de token y bloqueo automático al 3er fallo consecutivo. \\
+DS-01 & Autenticación Sanctum y Bloqueo & CU-01, CU-03 & Verificación Bcrypt, sesión Sanctum dual, auditoría y bloqueo exacto al 3er fallo. \\
 \addlinespace
-DS-02 & Registro de Prendas y Catálogos & CU-05, CU-07 & Validación de atributos en catálogos cerrados, cálculo de SKU único y persistencia. \\
+DS-02 & Registro de Prendas y Galería HD & CU-05, CU-07 & Catálogos cerrados (\texttt{RF-74}), \texttt{imagenes\_producto}, SKU único y stock inicial (\texttt{RF-19}). \\
 \addlinespace
-DS-03 & Transacción de Venta POS & CU-08, CU-09 & Validación de stock, liquidación con pagos mixtos, descuento atómico y ticket digital. \\
+DS-03 & Transacción de Venta POS & CU-08, CU-09 & Precios desde BD (mitiga OWASP API3), \texttt{FOR UPDATE}, descuentos, vuelto y ticket interno. \\
 \addlinespace
-DS-04 & Ajuste de Stock en Kardex & CU-06 & Asiento manual por el Administrador con justificación obligatoria y recálculo de saldo. \\
+DS-04 & Ajuste y Traslado en Kardex & CU-06 & Asientos en \texttt{ajustes\_inventario} con \texttt{stock\_anterior}/\texttt{stock\_resultante} y auditoría. \\
 \addlinespace
-DS-05 & Reporte y Exportación de Ventas & CU-13, CU-14 & Consultas agregadas con filtros multicriterio y compilación en PDF/Excel. \\
+DS-05 & Reporte y Exportación de Ventas & CU-13, CU-14 & Consultas filtrando \texttt{estado = 'COMPLETADA'} y exportación PDF/Excel en $< 5$ s. \\
 \addlinespace
-DS-06 & Gestión y Desbloqueo de Usuarios & CU-02 & CRUD de colaboradores, cambio de local, reseteo de clave y reinicio de intentos a 0. \\
+DS-06 & Gestión y Desbloqueo de Usuarios & CU-02 & CRUD \texttt{/api/v1/usuarios/*}, middleware RBAC, hashing en PHP y auditoría completa. \\
 \addlinespace
-DS-07 & Catálogo Digital Web Público & CU-15 & Consulta pública sin autenticación, filtros AND y stock referencial por tienda física. \\
+DS-07 & Catálogo Digital Web Público & CU-15 & Proyección pública sin \texttt{precio\_compra}, galería HD, \texttt{FULLTEXT} y stock por local. \\
 \addlinespace
-DS-08 & Anulación de Venta Comercial & CU-12 & Validación de clave de Admin, cambio de estado y restitución atómica de existencias. \\
+DS-08 & Anulación Supervisada de Venta & CU-12 & Reautenticación Admin, \texttt{FOR UPDATE} anti-TOCTOU, restitución de stock y auditoría. \\
 \bottomrule
 \end{tabularx}
-\caption{Suite de Diagramas de Secuencia Técnicos formalizados en SYSELL Web}
+\caption{Suite de 8 Diagramas de Secuencia Técnicos formalizados en SYSELL Web v2.0 (Doc. v2.2)}
 \label{tab:diagramas_secuencia}
 \end{table}
 
-\section{Análisis de Flujos Transaccionales Críticos con Evidencia Gráfica}
+\section{Análisis de Flujos Transaccionales Críticos}
 
-\subsection{Autenticación y Bloqueo Preventivo (DS-01)}
-El flujo modela la recepción del payload JSON con credenciales en \texttt{/api/auth/login}. El servicio recupera el usuario por su \texttt{username}; si la cuenta no está bloqueada ni inactiva, compara la clave recibida mediante \texttt{password\_verify()} con el hash almacenado. Si la verificación falla:
+\subsection{Autenticación Sanctum y Bloqueo Exacto al 3er Fallo (DS-01)}
+El endpoint \texttt{POST /api/v1/auth/login} recupera el registro por \texttt{username} y valida la clave mediante \texttt{password\_verify()} (Bcrypt cost 12). Al fallar, se aplica la evaluación izquierda-a-derecha de MySQL para bloquear \textbf{exactamente en el 3er intento fallido consecutivo} (\texttt{RF-06}) y registrar \texttt{LOGIN\_FAILED} en \texttt{auditoria}:
 \begin{lstlisting}[language=SQL]
-UPDATE usuarios 
+UPDATE usuarios
 SET intentos_fallidos = intentos_fallidos + 1,
-    bloqueado = CASE WHEN intentos_fallidos + 1 >= 3 THEN 1 ELSE 0 END
+    bloqueado = CASE WHEN intentos_fallidos >= 3 THEN 1 ELSE 0 END
 WHERE id = ?;
 \end{lstlisting}
-Si el contador alcanza 3, el estado pasa de inmediato a \texttt{bloqueado = 1}, denegando futuras peticiones y registrando el evento en la bitácora de auditoría.
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{ds_01_autenticacion_jwt.png}
-\caption{Diagrama de Secuencia DS-01: Autenticación JWT y Bloqueo al 3er Intento}
-\label{fig:ds_01}
+\includegraphics[width=0.90\textwidth]{ds_01_autenticacion_sanctum.png}
+\caption{Diagrama de Secuencia DS-01: Autenticación Laravel Sanctum y Bloqueo Exacto al 3er Fallo.}
+\label{fig:ds01}
 \end{figure}
 
-\subsection{Registro de Prendas y Desglose de Variantes (DS-02)}
-El administrador registra una prenda base vinculándola a catálogos cerrados. El sistema genera de forma cartesiana las variantes de talla y color asignando los códigos SKU normalizados:
+\subsection{Registro de Prendas, Galería HD y Variantes SKU (DS-02)}
+El Administrador registra la prenda en \texttt{POST /api/v1/productos} dentro de una transacción ACID que inserta en \texttt{productos}, \texttt{imagenes\_producto} (\texttt{orden = 0} portada), \texttt{variantes\_producto} (SKU \texttt{[CAT]-[MOD]-[COL]-[TAL]}), \texttt{inventario} (stock inicial por local) y \texttt{auditoria}.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{ds_02_registro_producto_variantes.png}
-\caption{Diagrama de Secuencia DS-02: Registro de Prenda Base y Variantes por SKU}
+\includegraphics[width=0.90\textwidth]{ds_02_registro_producto_variantes.png}
+\caption{Diagrama de Secuencia DS-02: Registro de Prenda Base, Galería HD y Variantes por SKU.}
 \label{fig:ds_02}
 \end{figure}
 
-\subsection{Transacción Atómica de Venta POS (DS-03)}
-Para evitar inconsistencias en el inventario ante concurrencia o caídas de red, el proceso de confirmación de venta se ejecuta dentro de una transacción ACID (\textit{Database Transaction}):
-\begin{enumerate}
-    \item Inicio de transacción (\texttt{START TRANSACTION}).
-    \item Inserción del encabezado en \texttt{ventas} con numeración correlativa única (\texttt{numero\_ticket}).
-    \item Inserción de las líneas en \texttt{detalle\_ventas}.
-    \item Descuento de stock en la tabla \texttt{inventario} para el local emisor:
-    \begin{lstlisting}[language=SQL]
-    UPDATE inventario 
-    SET stock_actual = stock_actual - ? 
-    WHERE local_id = ? AND variante_id = ? AND stock_actual >= ?;
-    \end{lstlisting}
-    \item Inserción de los medios de pago aplicados en \texttt{pagos\_venta}.
-    \item Confirmación definitiva (\texttt{COMMIT}). En caso de cualquier falla de validación o stock insuficiente, se aborta la operación completa (\texttt{ROLLBACK}).
-\end{enumerate}
+\subsection{Transacción Atómica de Venta POS con Mitigación OWASP API3 (DS-03)}
+Para impedir sobreventa concurrente y manipulación de precios desde el cliente, \texttt{POST /api/v1/ventas} recibe únicamente \texttt{variante\_id} y \texttt{cantidad}, obtiene \texttt{precio\_venta} y \texttt{precio\_compra} directamente desde \texttt{productos} dentro de \texttt{START TRANSACTION} con bloqueo pesimista (\texttt{SELECT ... FOR UPDATE}), persiste \texttt{ventas} (incluyendo \texttt{descuento} y \texttt{estado = 'COMPLETADA'}), \texttt{detalle\_ventas}, \texttt{pagos\_venta} (con \texttt{monto\_recibido} y \texttt{vuelto}), descuenta \texttt{inventario} y registra \texttt{CREATE\_VENTA} en \texttt{auditoria}:
+\begin{lstlisting}[language=SQL]
+UPDATE inventario
+SET stock_actual = stock_actual - ?, updated_at = NOW()
+WHERE local_id = ? AND variante_id = ? AND stock_actual >= ?;
+\end{lstlisting}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{ds_03_transaccion_venta_pos.png}
-\caption{Diagrama de Secuencia DS-03: Transacción Atómica de Venta en Terminal POS}
+\includegraphics[width=0.90\textwidth]{ds_03_transaccion_venta_pos.png}
+\caption{Diagrama de Secuencia DS-03: Transacción Atómica de Venta en Terminal POS.}
 \label{fig:ds_03}
 \end{figure}
 
-\subsection{Ajuste Manual de Existencias en Kardex (DS-04)}
-Cualquier modificación manual del inventario físico requiere autorización del administrador, motivo explícito y registro de saldo previo y posterior:
+\subsection{Ajuste de Inventario en Kardex (DS-04) y Reportes Netos (DS-05)}
+\begin{itemize}
+    \item \textbf{DS-04 (\texttt{POST /api/v1/inventario/ajustes}):} Bloquea la fila con \texttt{FOR UPDATE}, impide saldo negativo, registra \texttt{stock\_anterior} y \texttt{stock\_resultante} en \texttt{ajustes\_inventario} (soportando \texttt{INGRESO}, \texttt{SALIDA\_MERMA}, \texttt{CORRECCION} y transferencias) y graba evento en \texttt{auditoria}.
+    \item \textbf{DS-05 (\texttt{GET /api/v1/reportes/ventas}):} Filtra obligatoriamente \texttt{WHERE v.estado = 'COMPLETADA'} para excluir ventas anuladas (\texttt{RF-56}, \texttt{RF-61}) y exporta a PDF/Excel en $< 5$ s.
+\end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{ds_04_ajuste_inventario_kardex.png}
-\caption{Diagrama de Secuencia DS-04: Ajuste de Inventario Físico y Movimiento de Kardex}
+\includegraphics[width=0.90\textwidth]{ds_04_ajuste_inventario_kardex.png}
+\caption{Diagrama de Secuencia DS-04: Ajuste de Inventario Físico y Movimiento de Kardex.}
 \label{fig:ds_04}
 \end{figure}
 
-\subsection{Generación y Exportación de Reportes Gerenciales (DS-05)}
-Las consultas analíticas leen vistas optimizadas agregando ventas por sucursal, vendedor y rotación sin bloquear las tablas de caja:
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{ds_05_generacion_reporte_ventas.png}
-\caption{Diagrama de Secuencia DS-05: Generación y Exportación de Reportes de Ventas}
+\includegraphics[width=0.90\textwidth]{ds_05_generacion_reporte_ventas.png}
+\caption{Diagrama de Secuencia DS-05: Generación y Exportación de Reportes de Ventas.}
 \label{fig:ds_05}
 \end{figure}
 
-\subsection{Anulación Supervisada de Venta (DS-08)}
-La anulación es un privilegio exclusivo del Administrador (\texttt{RF-53}). Requiere reautenticación con contraseña y un motivo formal. El servicio verifica que la venta no esté previamente anulada, actualiza el estado a \texttt{'ANULADA'}, reincorpora las unidades vendidas al stock del local correspondiente e inserta un registro inmutable en la tabla \texttt{auditoria}.
+\subsection{Gestión de Usuarios (DS-06), Catálogo Público (DS-07) y Anulación Supervisada (DS-08)}
+\begin{itemize}
+    \item \textbf{DS-06 (\texttt{/api/v1/usuarios/*}, Figura~\ref{fig:ds_06}):} Protegido por \texttt{CheckRole('ADMINISTRADOR')}, opera sobre \texttt{nombre\_completo} y \texttt{documento\_identidad}, aplica Bcrypt en PHP (nunca en SQL) y registra cada mutación en \texttt{auditoria}.
+    \item \textbf{DS-07 (\texttt{/api/v1/catalogo/*}, Figura~\ref{fig:ds_07}):} Endpoint público sin autenticación que proyecta únicamente columnas públicas (excluyendo \texttt{precio\_compra}), consulta \texttt{imagenes\_producto} e \texttt{inventario.stock\_actual} y ejecuta búsqueda predictiva mediante el índice \texttt{FULLTEXT ft\_productos\_busqueda}.
+    \item \textbf{DS-08 (\texttt{PATCH /api/v1/ventas/\{id\}/anular}, Figura~\ref{fig:ds_08}):} Verifica la contraseña del Administrador (\texttt{RF-53}), abre \texttt{START TRANSACTION}, bloquea la venta con \texttt{SELECT ... FOR UPDATE} (previene TOCTOU y doble reposición), marca \texttt{estado = 'ANULADA'} con \texttt{motivo\_anulacion}, \texttt{anulado\_por} y \texttt{anulado\_en}, restituye \texttt{inventario.stock\_actual}, inserta \texttt{ANULACION\_VENTA} en \texttt{ajustes\_inventario} y registra \texttt{ANULAR\_VENTA} en \texttt{auditoria}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{ds_06_gestion_usuarios.png}
+\caption{Diagrama de Secuencia DS-06: Gestión Centralizada de Usuarios y Desbloqueo RBAC.}
+\label{fig:ds_06}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{ds_07_catalogo_digital_publico.png}
+\caption{Diagrama de Secuencia DS-07: Consulta y Búsqueda Predictiva del Catálogo Digital Público.}
+\label{fig:ds_07}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{ds_08_anulacion_venta.png}
+\caption{Diagrama de Secuencia DS-08: Anulación Supervisada de Venta con Bloqueo Pesimista.}
+\label{fig:ds_08}
+\end{figure}

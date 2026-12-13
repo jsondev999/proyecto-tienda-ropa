@@ -1,112 +1,98 @@
 # Épica 01: Seguridad, Autenticación y Control de Acceso (RBAC)
 
-> **Módulo:** Gestión de Acceso y Usuarios  
-> **Requisitos Trazables:** `RF-01`, `RF-02`, `RNF-01`, `RNF-02`  
-> **Paquete EDT Relacionado:** `1.3.3.1 Módulo Autenticación, Usuarios y RBAC`  
+> **Módulo:** M1 — Autenticación y Seguridad  
+> **Requisitos Trazables:** `RF-01` a `RF-14`, `RF-73` | `RNF-02`, `RNF-03`, `RNF-04`, `RNF-07`  
+> **Casos de Uso:** `CU-01`, `CU-02`, `CU-03` | **Diagramas:** `DS-01`, `DS-06`  
+> **Paquete EDT Relacionado:** `1.3.3.1 Seguridad, Auth Sanctum, Usuarios y RBAC`  
 
 ---
 
 ## Historia de Usuario: HU-01
-### Título: Autenticación Segura y Gestión de Sesión
+### Título: Autenticación Sanctum, Bloqueo al 3er Fallo y Cierre de Sesión
 
 | Atributo | Detalle |
 |---|---|
 | **Identificador** | `HU-01` |
-| **Rol Principal** | Usuario del Sistema (Administrador / Vendedor) |
+| **Rol Principal** | Administrador / Vendedor |
 | **Prioridad MoSCoW** | **MUST HAVE** |
-| **Estimación** | 5 Story Points |
-| **Sprint Sugerido** | Sprint 1 |
+| **Estimación** | 5 Story Points (Fibonacci) |
+| **Sprint Asignado** | Sprint 1 |
+| **Requisitos Cubiertos** | `RF-01` a `RF-06`, `RF-09` |
 | **Dependencias** | Ninguna (Historia Fundacional) |
 
 ### 1. Narrativa
 ```text
 Como usuario del sistema (Administrador o Vendedor),
-Quiero iniciar sesión mediante mi correo electrónico institucional y contraseña cifrada,
-Para acceder a las funcionalidades autorizadas de SYSELL garantizando la confidencialidad de mis datos.
+Quiero autenticarme mediante mi username único y contraseña cifrada con Bcrypt,
+Para acceder únicamente a las funcionalidades de mi rol y proteger la cuenta ante intentos de fuerza bruta.
 ```
 
 ### 2. Criterios de Aceptación (Gherkin)
 
-#### Escenario 1: Inicio de sesión exitoso con credenciales válidas
-* **Dado** que un usuario activo ingresa al formulario de autenticación de SYSELL,
-* **Cuando** introduce su correo registrado válido y su contraseña correcta,
-* **Entonces** el sistema valida las credenciales contra la base de datos,
-* **Y** emite un token de acceso JWT firmado con vigencia de 8 horas,
-* **Y** redirige al usuario al panel de inicio correspondiente a su rol.
+#### Escenario 1: Inicio de sesión exitoso con Laravel Sanctum
+* **Dado** que un usuario activo (`activo = 1`, `bloqueado = 0`) accede a la vista de Login,
+* **Cuando** ingresa su `username` y contraseña válidos,
+* **Entonces** el backend verifica el hash Bcrypt (`password_verify`), reinicia `intentos_fallidos = 0`, actualiza `ultimo_acceso`,
+* **Y** emite una sesión segura mediante Laravel Sanctum (Cookie `HttpOnly`+CSRF para SPA o Bearer PAT para terminal POS con vigencia de 8 horas e inactividad configurable de 30 min),
+* **Y** registra el evento `LOGIN_SUCCESS` en `auditoria`.
 
-#### Escenario 2: Intento fallido con credenciales erróneas
-* **Dado** que un usuario intenta autenticarse,
-* **Cuando** introduce una contraseña incorrecta o un correo no registrado,
-* **Entonces** el sistema rechaza la autenticación devolviendo el mensaje *"Credenciales incorrectas"*,
-* **Y** no revela si el error fue por correo inexistente o contraseña inválida (mitigación de enumeración de usuarios).
+#### Escenario 2: Credenciales erróneas y bloqueo exacto al 3er intento fallido (`RF-05`, `RF-06`)
+* **Dado** que una cuenta activa acumula intentos fallidos consecutivos,
+* **Cuando** falla por primera o segunda vez, el sistema incrementa `intentos_fallidos` y responde `HTTP 401` con `"Credenciales inválidas"` sin revelar qué dato falló,
+* **Y cuando** falla por tercera vez consecutiva (`intentos_fallidos = 3`), el sistema establece `bloqueado = 1`, registra `LOGIN_FAILED` en `auditoria` y rechaza todo intento posterior con `HTTP 403`.
 
-#### Escenario 3: Expiración y cierre automático de sesión por inactividad
-* **Dado** que un usuario autenticado mantiene la aplicación abierta sin interacción por más de 30 minutos,
-* **Cuando** intenta realizar cualquier petición o navegación,
-* **Entonces** el sistema revoca la sesión activa, elimina el token del almacenamiento del cliente y redirige a la vista de login solicitando autenticarse nuevamente.
+#### Escenario 3: Cierre de sesión seguro (`RF-09`)
+* **Dado** que un usuario autenticado pulsa "Cerrar Sesión" y confirma,
+* **Cuando** se invoca `POST /api/v1/auth/logout`,
+* **Entonces** el servidor revoca la sesión/token Sanctum, limpia el estado cliente y redirige al login.
 
-### 3. Consideraciones Técnicas (Clean Architecture + CQRS)
-* **Dominio:**
-  - Entidad: `Usuario` (Id, Nombre, Email, PasswordHash, Estado, RolId).
-  - Value Objects: `EmailAddress`, `PasswordHash`.
-* **Aplicación:**
-  - Command: `LoginCommand(string Email, string Password)` -> Retorna `AuthResponseDto(string Token, UsuarioDto Usuario)`.
-  - Command: `CerrarSesionCommand(Guid UsuarioId)`.
-* **Infraestructura:**
-  - Verificación de hash con `BCrypt` / `Argon2id`.
-  - Generador de tokens JWT con claims de usuario y expiración.
-* **Presentación:**
-  - Endpoint: `POST /api/auth/login`, `POST /api/auth/logout`.
-  - Interceptor HTTP en frontend que adjunta el encabezado `Authorization: Bearer <token>`.
+### 3. Desglose Técnico (PHP 8.2 / Laravel — Clean Architecture + CQRS)
+* **Dominio:** Entidad `Usuario` (`id`, `localId`, `nombreCompleto`, `documentoIdentidad`, `username`, `passwordHash`, `rol`, `intentosFallidos`, `bloqueado`, `activo`), `UsuarioRepositoryInterface`.
+* **Aplicación:** `LoginCommand` / `LoginCommandHandler`, `LogoutCommand` / `LogoutCommandHandler`, `AuthResponseDto`.
+* **Infraestructura:** `EloquentUsuarioRepository`, Laravel Sanctum (modo dual SPA/API), `password_hash`/`password_verify` (Bcrypt cost 12), tabla `usuarios` y `auditoria`.
+* **Presentación:** `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `LoginView.tsx`.
 
 ---
 
 ## Historia de Usuario: HU-02
-### Título: Control de Acceso Basado en Roles y Permisos (RBAC)
+### Título: Control RBAC y Administración Centralizada de Usuarios
 
 | Atributo | Detalle |
 |---|---|
 | **Identificador** | `HU-02` |
-| **Rol Principal** | Administrador del Sistema |
+| **Rol Principal** | Administrador |
 | **Prioridad MoSCoW** | **MUST HAVE** |
-| **Estimación** | 5 Story Points |
-| **Sprint Sugerido** | Sprint 1 |
-| **Dependencias** | HU-01 |
+| **Estimación** | 5 Story Points (Fibonacci) |
+| **Sprint Asignado** | Sprint 1 |
+| **Requisitos Cubiertos** | `RF-07`, `RF-08`, `RF-10` a `RF-14`, `RF-73` |
+| **Dependencias** | `HU-01` |
 
 ### 1. Narrativa
 ```text
-Como Administrador del sistema,
-Quiero asignar roles y permisos diferenciados a cada usuario (Administrador, Vendedor),
-Para restringir las operaciones críticas (gestión de precios, anulación de ventas, reportes financieros) según el perfil del empleado.
+Como Administrador de Machi's,
+Quiero gestionar las cuentas de colaboradores (crear, listar, editar, desactivar, desbloquear y resetear contraseñas) asignándoles rol y local físico,
+Para garantizar el principio de mínimo privilegio (RBAC) en ambas tiendas.
 ```
 
 ### 2. Criterios de Aceptación (Gherkin)
 
-#### Escenario 1: Restricción de navegación y vistas según rol
-* **Dado** que un usuario con rol "Vendedor" inicia sesión en SYSELL,
-* **Cuando** visualiza el menú lateral de navegación,
-* **Entonces** solo tiene habilitadas las opciones de "Punto de Venta", "Apertura/Cierre de Caja" y "Consulta de Stock",
-* **Y** las opciones de "Configuración de Precios", "Usuarios" y "Reportes Gerenciales" se ocultan de la interfaz.
+#### Escenario 1: Protección RBAC en backend (`RF-08`)
+* **Dado** que un usuario con rol `VENDEDOR` intenta consumir cualquier endpoint administrativo (ej. `/api/v1/usuarios`, `/api/v1/reportes/ventas`, `PATCH /api/v1/ventas/{id}/anular`),
+* **Cuando** la petición pasa por el middleware `CheckRole('ADMINISTRADOR')`,
+* **Entonces** el servidor responde `HTTP 403 Forbidden` sin ejecutar la acción.
 
-#### Escenario 2: Protección de endpoints en backend contra acceso no autorizado
-* **Dado** que un usuario con rol "Vendedor" intenta consumir directamente un endpoint protegido (ej. `DELETE /api/ventas/{id}` o `POST /api/precios`),
-* **Cuando** el servidor procesa la petición con su token JWT,
-* **Entonces** el middleware de autorización intercepta la solicitud y responde con código HTTP `403 Forbidden`,
-* **Y** registra una entrada de intento no autorizado en el log de auditoría.
+#### Escenario 2: Alta de usuario con validación de unicidad (`RF-10`)
+* **Dado** que el Administrador completa el formulario con `nombre_completo`, `documento_identidad`, `username`, contraseña, `rol` (`ADMINISTRADOR`/`VENDEDOR`) y `local_id`,
+* **Cuando** envía `POST /api/v1/usuarios`,
+* **Entonces** el sistema valida unicidad de `username` y `documento_identidad`, cifra la clave con Bcrypt (cost 12) y registra `CREATE_USER` en `auditoria`.
 
-#### Escenario 3: Mantenimiento de usuarios por el Administrador
-* **Dado** que el Administrador accede al módulo de usuarios,
-* **Cuando** registra un nuevo empleado seleccionando rol, datos personales y correo,
-* **Entonces** el sistema valida que el correo no esté duplicado, crea el usuario con estado "Activo" y permite asignar o revocar accesos en cualquier momento.
+#### Escenario 3: Desbloqueo y reseteo exclusivo por Administrador (`RF-13`, `RF-14`, `RF-73`)
+* **Dado** una cuenta bloqueada o con olvido de clave,
+* **Cuando** el Administrador ejecuta `PATCH /api/v1/usuarios/{id}/desbloquear` o `PATCH /api/v1/usuarios/{id}/reset-password`,
+* **Entonces** se restablece `bloqueado = 0, intentos_fallidos = 0` o se actualiza `password_hash` revocando tokens activos, registrando la operación en `auditoria`.
 
-### 3. Consideraciones Técnicas (Clean Architecture + CQRS)
-* **Dominio:**
-  - Entidad: `Rol` (Id, Nombre, Descripcion), `Permiso` (Id, Codigo, Modulo).
-  - Regla de Dominio: Un usuario debe tener al menos un rol asignado.
-* **Aplicación:**
-  - Command: `CrearUsuarioCommand`, `CambiarRolUsuarioCommand`, `DesactivarUsuarioCommand`.
-  - Query: `GetUsuariosQuery`, `GetRolesPermisosQuery`.
-* **Infraestructura:**
-  - Guardias de autorización por atributo / middleware (`[Authorize(Roles = "Administrador")]`).
-* **Presentación:**
-  - Tabla de usuarios con selector de rol y switch de activación.
+### 3. Desglose Técnico (PHP 8.2 / Laravel — Clean Architecture + CQRS)
+* **Dominio:** Enum PHP `RolUsuario` (`ADMINISTRADOR`, `VENDEDOR`), invariante de no auto-desactivación del último Administrador activo.
+* **Aplicación:** `CrearUsuarioCommand`, `ActualizarUsuarioCommand`, `DesactivarUsuarioCommand`, `DesbloquearUsuarioCommand`, `ResetPasswordCommand`, `ListarUsuariosQuery`.
+* **Infraestructura:** Middleware `CheckRole`, tablas `usuarios`, `locales`, `auditoria`.
+* **Presentación:** Endpoints `/api/v1/usuarios/*` y vista `GestionUsuariosView.tsx`.

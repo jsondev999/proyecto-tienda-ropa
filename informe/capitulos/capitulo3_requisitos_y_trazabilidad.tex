@@ -46,7 +46,7 @@ N-10 & Vitrina Digital Pública & Ofrecer a clientes web una galería responsiva
 \node[flowNode, fill=purple!15, draw=purple!70!black] (cu) at (0, 1.2) {\textbf{15 Casos de Uso \& DFD}\\\scriptsize (CU-01 a CU-15, DFD Niveles 0-2)};
 \node[flowNode, fill=blue!15, draw=blue!70!black] (ds) at (7, 1.2) {\textbf{8 Diagramas Secuencia \& BD}\\\scriptsize (DS-01 a DS-08, 17 Tablas 3FN)};
 \node[flowNode, fill=green!15, draw=green!70!black] (hu) at (0, -0.6) {\textbf{18 Historias de Usuario}\\\scriptsize (94 Story Points en 4 Sprints)};
-\node[flowNode, fill=red!15, draw=red!70!black] (cp) at (7, -0.6) {\textbf{77 Casos de Prueba}\\\scriptsize (CP-01 a CP-77, IEEE 829)};
+\node[flowNode, fill=red!15, draw=red!70!black] (cp) at (7, -0.6) {\textbf{91 Casos de Prueba}\\\scriptsize (CP-01..77 + CP-NF-01..14)};
 
 \draw[arrowNode] (nn) -- node[midway, above, font=\scriptsize\bfseries] {Elicitación} (rf);
 \draw[arrowNode] (rf) -- node[midway, right, font=\scriptsize\bfseries] {Modelado} (ds);
@@ -109,29 +109,29 @@ Vitrina digital responsiva para clientes finales:
 \end{itemize}
 
 \section{Requisitos No Funcionales (ISO/IEC 25010)}
-Se establecieron 14 Requisitos No Funcionales con métricas cuantitativas:
+Se estandarizaron 14 Requisitos No Funcionales sincronizados 1:1 con \nolinkurl{docs/requisitos_no_funcionales.md}:
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{>{\ttfamily\centering}p{1.8cm} >{\raggedright}p{2.8cm} >{\raggedright}p{3.2cm} Y}
+\begin{tabularx}{\textwidth}{>{\ttfamily\centering}p{1.6cm} >{\raggedright}p{2.6cm} >{\raggedright}p{3.4cm} Y}
 \toprule
 \textbf{Código} & \textbf{Característica ISO} & \textbf{Atributo Evaluado} & \textbf{Criterio Métrico Verificable} \\
 \midrule
-RNF-01 & Usabilidad & Facilidad en POS & Tiempo de capacitación de cajero $< 30$ min; interfaz intuitiva. \\
-RNF-02 & Seguridad & Autenticación & Hash Bcrypt (cost 12), protección de sesiones con tokens seguros. \\
-RNF-03 & Seguridad & Confidencialidad & Cero claves en texto claro en logs, base de datos o API responses. \\
-RNF-04 & Fiabilidad & Integridad Transaccional & Transacciones ACID, borrado lógico en entidades con histórico. \\
-RNF-05 & Usabilidad & Eficiencia Operativa & Navegación fluida y alertas visuales claras en $< 0.5$ s. \\
-RNF-06 & Compatibilidad & Diseño Responsivo & Renderizado adaptativo sin desbordamientos desde 360 px. \\
-RNF-07 & Seguridad & Bloqueo Preventivo & Cierre preventivo de cuenta al 3er fallo consecutivo de clave. \\
-RNF-08 & Rendimiento & Tiempo de Respuesta & Búsquedas en inventario y totales de caja en $< 1.0$ segundo. \\
-RNF-09 & Fiabilidad & Resiliencia Offline & Almacenamiento local de hasta 50 ventas vía IndexedDB. \\
-RNF-10 & Cumplimiento & Delimitación Legal & Comprobantes tipificados como control interno desligados de SUNAT. \\
-RNF-11 & Rendimiento & Sincronización & Consolidación de stock entre tiendas en tiempo real ($< 2.0$ s). \\
-RNF-12 & Mantenibilidad & Clean Architecture & Desacoplamiento de lógica en 4 capas sin librerías en Dominio. \\
-RNF-13 & Portabilidad & Navegadores Web & Soporte oficial en Chrome, Edge, Firefox y Safari. \\
-RNF-14 & Integración & Interoperabilidad & API RESTful con formato JSON estándar y enlace con WhatsApp. \\
+RNF-01 & Fiabilidad & Copias de seguridad & Backup automático diario en la nube y consolidado mensual ($\text{RPO} \le 24$ h). \\
+RNF-02 & Seguridad & Control de acceso RBAC & Roles \texttt{ADMINISTRADOR} y \texttt{VENDEDOR} validados en middleware backend (HTTP 403). \\
+RNF-03 & Seguridad & Cifrado y transporte & Hash Bcrypt (cost $\ge 12$) con salt individual; HTTPS/TLS obligatorio con HSTS. \\
+RNF-04 & Seguridad & Auditoría y trazabilidad & Tabla \texttt{auditoria} en modo \texttt{INSERT ONLY} y borrado lógico en entidades con historial. \\
+RNF-05 & Usabilidad & Interfaz intuitiva & Venta POS completada en $< 1$ min; acciones principales en $\le 3$ clics; WCAG 2.1 AA. \\
+RNF-06 & Portabilidad & Diseño Mobile-first & Renderizado adaptativo sin scroll horizontal desde 360 px hasta 1920 px. \\
+RNF-07 & Usabilidad & Retroalimentación segura & Feedback en $< 500$ ms; mensajes genéricos en login para mitigar enumeración. \\
+RNF-08 & Fiabilidad & Estabilidad operativa & Transacciones ACID InnoDB con bloqueo pesimista \texttt{FOR UPDATE} y rollback automático. \\
+RNF-09 & Fiabilidad & Modo Offline POS & Operación local de al menos 50 ventas en IndexedDB/PWA ante cortes de red. \\
+RNF-10 & Fiabilidad & Sincronización nube & Envío automático en lote e idempotente al reconectar (\texttt{sincronizado\_nube = 1}). \\
+RNF-11 & Rendimiento & Tiempo de respuesta & Búsquedas $< 1$ s, POS $< 2$ s, carga inicial LCP $< 2.5$ s, reportes $< 5$ s. \\
+RNF-12 & Escalabilidad & Múltiples sucursales & Soporte nativo de 2 locales extensible a $N$ locales vía \texttt{local\_id} sin cambios de código. \\
+RNF-13 & Compatibilidad & Catálogo y navegadores & Hasta 10,000 productos sin degradación; Chrome, Edge, Firefox y Safari (últ. 2 vers.). \\
+RNF-14 & Mantenibilidad & Modularidad e integr. & Clean Architecture + CQRS + API REST \texttt{/api/v1/} JSON (WhatsApp, PDF/Excel). \\
 \bottomrule
 \end{tabularx}
 \caption{Catálogo oficial de Requisitos No Funcionales bajo estándar ISO/IEC 25010}

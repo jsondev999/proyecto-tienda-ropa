@@ -1,34 +1,24 @@
 # Archivo Histórico — Versión 1.0 (Proyecto Legado)
 
-Este directorio conserva la documentación inicial (Versión 1.0) tomada como referencia previa al proceso de refundación y formalización de requisitos.
+Este directorio conserva la documentación preliminar de referencia previa al proceso de refundación y estandarización de **SYSELL Web (v2.0 / v2.2)**.
 
 ---
 
-## 📌 Motivo de la Transición a la Versión 2.0
+## 📌 Motivo de la Transición a la Versión 2.0+
 
-La **Versión 1.0** presentó un avance inicial del proyecto desarrollado con bases preliminares y limitaciones importantes:
-- **Falta de granularidad técnica:** Los requisitos eran ambiguos y no definían claramente cómo debía operar el sistema a nivel de programación.
-- **Vacíos funcionales críticos:** No se contemplaba la administración de catálogos maestros (colores, tallas, marcas, categorías), lo que provocaba inconsistencias por texto libre; faltaba la gestión de contraseñas por parte del administrador, filtros avanzados y especificación del soporte offline.
-- **Confusión de plataformas:** Se planteaban requerimientos de aplicaciones móviles aisladas sin definir una arquitectura web responsiva multiplataforma base.
-- **Falta de trazabilidad visual:** No existían diagramas de casos de uso formales bajo el estándar UML.
-
----
-
-## ⚖️ Cuadro Comparativo: Versión 1.0 vs. Versión 2.0
-
-| Criterio | Versión 1.0 (Legado) | Versión 2.0 (Actual) |
-|---|---|---|
-| **Enfoque del Proyecto** | Prototipo inicial con especificación empírica e informal. | Refundación formal con ingeniería de requisitos estructurada. |
-| **Volumen de Requisitos Funcionales** | 72 requisitos con criterios breves y genéricos. | **77 requisitos** exhaustivos con criterios de aceptación técnicos y verificables. |
-| **Catálogos Maestros (Colores, Tallas, Marcas)** | No especificado (riesgo de texto libre y reportes rotos). | **Estandarizado (RF-74)** con listas desplegables administradas exclusivamente por el Administrador. |
-| **Gestión de Usuarios** | Roles básicos sin control centralizado de contraseñas. | **Control total del Administrador (RF-73)** para listar y resetear credenciales de empleados. |
-| **Ventas y Emisión** | Términos confusos ("comprobantes" con riesgo de asunción de SUNAT). | **Tickets digitales internos (RF-76)** desligados de SUNAT, con almacenamiento y envío digital. |
-| **Diagramas UML** | Inexistentes. | **Suite completa de Casos de Uso en PlantUML** (código fuente `.puml` e imágenes renderizadas `.png`). |
-| **Estrategia Multiplataforma** | Planteaba aplicaciones móviles nativas desarticuladas. | **Aplicación Web Responsiva (RF-72)** bajo arquitectura cliente-servidor API-first con Clean Architecture. |
+El antecedente del curso previo (*Análisis de Sistemas*) presentó limitaciones estructurales que motivaron la refundación metodológica:
+- **Requisitos empíricos y breves:** 72 requisitos preliminares sin criterios de aceptación verificables ni trazabilidad hacia pruebas.
+- **Ausencia de catálogos maestros cerrados:** Riesgo de corrupción de datos por texto libre en tallas, colores y marcas.
+- **Confusión tributaria y de plataforma:** Menciones ambiguas a facturación electrónica y aplicaciones móviles aisladas.
+- **Errores jerárquicos en la EDT (`1.3.1.X` bajo `1.3.3`)** y ausencia de diagramas de casos de uso y secuencia UML.
 
 ---
 
-## 📂 Archivos en esta Carpeta
+## 📂 Inventario Real de Archivos en esta Carpeta
 
-- `requisitos_funcionales_v1.0.md`: Especificación funcional original antes de la refundación.
-- `requisitos_no_funcionales_v1.0.md`: Criterios no funcionales originales.
+| Archivo | Descripción |
+|---|---|
+| `TRAJO FINAL II (ANALISIS DE SISTEMAS)).pdf` | Informe legado original de Análisis de Sistemas (nombre conservado tal como fue entregado históricamente; fuente de la EDT legacy analizada en [`docs/analisis_edt/analisis_critico_edt_legacy.md`](../analisis_edt/analisis_critico_edt_legacy.md)). |
+| `Acuerdo_Trabajo_Equipo_RUP_Scrum.docx.pdf` | Versión PDF inicial del Working Agreement (reemplazada por [`docs/acuerdos/acuerdo_trabajo_equipo.md`](../acuerdos/acuerdo_trabajo_equipo.md)). |
+| `Estandares_Arquitectura_Desarrollo_SYSELL_Sistema_Web.docx.pdf` | Versión PDF inicial de estándares de arquitectura (reemplazada y reconciliada en [`docs/estandares_arquitectura/estandares_arquitectura_desarrollo.md`](../estandares_arquitectura/estandares_arquitectura_desarrollo.md)). |
+| `RUBRICA_EVALUACION_EXPO_FINAL_IS_ESIS.xlsx` | Rúbrica oficial de 27 criterios de la ESIS — UNJBG (mapeada en [`docs/guia_informe_final_rubrica_esis.md`](../guia_informe_final_rubrica_esis.md)). |

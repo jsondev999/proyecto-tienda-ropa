@@ -19,63 +19,71 @@ skinparam sequence {
 
 actor "Administrador" as Admin
 participant "Frontend (React)\nProductoFormView" as UI
-participant "Middleware Auth\nBearer Token JWT" as Middleware
+participant "Middleware Auth\nSanctum + CheckRole" as Middleware
 participant "Backend Controller\nProductoController" as Controller
 participant "Application Service\nRegistrarProductoHandler" as Service
 participant "Storage Service\nImageStorage" as Storage
-database "Database (MySQL)\nInnoDB Engine" as DB
+database "Database (MySQL 8.0)\nInnoDB Engine" as DB
 
-Admin -> UI : Completa datos de prenda (nombre, categoría, marca, precios)\ny selecciona matriz de tallas/colores
+Admin -> UI : Completa prenda (catálogos cerrados RF-74),\nfotos HD, variantes (talla/color) y stock inicial por local (RF-19)
 activate UI
 
-UI -> Middleware : POST /api/productos (Multipart Form Data)\nHeaders: { Authorization: Bearer <token> }
+UI -> Middleware : POST /api/v1/productos (Multipart Form Data)\nSanctum SPA Cookie / Bearer Token
 activate Middleware
 
-alt Token inválido o Rol != ADMINISTRADOR
-    Middleware --> UI : HTTP 403 Forbidden\nJSON: { error: "Acceso no autorizado" }
-    UI --> Admin : Muestra alerta de permisos insuficientes
-else Token Válido y Rol Verificado
-    Middleware -> Controller : Reenvía petición autenticada
+alt No autenticado o Rol != ADMINISTRADOR
+    Middleware --> UI : HTTP 403 Forbidden\nJSON: { data: null, message: "Acceso no autorizado" }
+    UI --> Admin : Alerta de permisos insuficientes
+else Rol ADMINISTRADOR Verificado
+    Middleware -> Controller : Reenvía petición autenticada (admin_id)
     deactivate Middleware
     activate Controller
 
-    Controller -> Controller : Validar campos obligatorios (FormRequest)
-    alt Datos inválidos (precios negativos, modelo duplicado)
-        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { errors: [ ... ] }
+    Controller -> Controller : Validar FormRequest (precios > 0, IDs maestros válidos, fotos <= 2MB)
+    alt Datos inválidos
+        Controller --> UI : HTTP 422 Unprocessable Entity\nJSON: { data: null, errors: [ ... ] }
         UI --> Admin : Muestra errores de validación en formulario
     else Datos válidos
-        Controller -> Storage : subirImagen(imagenFile)
+        Controller -> Storage : subirImagenes(imagenesFiles[])
         activate Storage
-        Storage --> Controller : imagenUrl
+        Storage --> Controller : urlsImagenes[]
         deactivate Storage
 
-        Controller -> Service : execute(RegistrarProductoCommand)
+        Controller -> Service : execute(RegistrarProductoConVariantesCommand)
         activate Service
 
         group Transacción Atómica de Registro [MySQL ACID]
             Service -> DB : START TRANSACTION
             activate DB
 
-            Service -> DB : INSERT INTO productos\n(categoria_id, marca_id, codigo_modelo, nombre, descripcion,\nprecio_compra, precio_venta, imagen_url, activo, created_at, updated_at)\nVALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
+            Service -> DB : INSERT INTO productos\n(categoria_id, marca_id, codigo_modelo, nombre, descripcion,\nprecio_compra, precio_venta, activo, created_at, updated_at)\nVALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
             DB --> Service : producto_id generado
 
-            loop Por cada combinación de (talla_id, color_id) seleccionada
-                Service -> Service : Generar SKU único (ej. POL-LEV-M-NEG-001)
+            loop Por cada imagen subida (orden = 0 es portada)
+                Service -> DB : INSERT INTO imagenes_producto\n(producto_id, url, orden, activo, created_at)\nVALUES (?, ?, ?, 1, NOW())
+                DB --> Service : OK
+            end
+
+            loop Por cada combinación (talla_id, color_id)
+                Service -> Service : Generar SKU único [CAT]-[MOD]-[COL]-[TAL]\n(ej. CAM-OXF-AZM-M)
                 Service -> DB : INSERT INTO variantes_producto\n(producto_id, talla_id, color_id, sku, codigo_barras, activo, created_at, updated_at)\nVALUES (?, ?, ?, ?, ?, 1, NOW(), NOW())
                 DB --> Service : variante_id generado
 
                 loop Para cada local físico (Local 1 y Local 2)
-                    Service -> DB : INSERT INTO inventario\n(local_id, variante_id, stock_actual, stock_minimo, updated_at)\nVALUES (?, ?, 0, 5, NOW())
+                    Service -> DB : INSERT INTO inventario\n(local_id, variante_id, stock_actual, stock_minimo, updated_at)\nVALUES (?, ?, ?, ?, NOW())
                     DB --> Service : OK
                 end
             end
 
-            alt Error en inserción o duplicidad de SKU
+            Service -> DB : INSERT INTO auditoria\n(usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'CREATE_PRODUCTO', 'productos', producto_id, json_detalle, ?, NOW())
+            DB --> Service : OK
+
+            alt Error de integridad o SKU duplicado
                 Service -> DB : ROLLBACK
                 DB --> Service : Transacción revertida
                 Service --> Controller : throw DatabaseException("Error al registrar variantes")
-                Controller --> UI : HTTP 500 Internal Server Error\nJSON: { error: "No se pudo registrar el producto" }
-                UI --> Admin : Mensaje de error de servidor
+                Controller --> UI : HTTP 409 Conflict / 500\nJSON: { data: null, message: "No se pudo registrar el producto" }
+                UI --> Admin : Mensaje de error
             else Registro Exitoso
                 Service -> DB : COMMIT
                 DB --> Service : Transacción confirmada
@@ -84,7 +92,7 @@ else Token Válido y Rol Verificado
                 Service --> Controller : ProductoCreadoDto(id, nombre, variantesCount)
                 deactivate Service
 
-                Controller --> UI : HTTP 201 Created\nJSON: { mensaje: "Producto registrado con éxito", id: producto_id }
+                Controller --> UI : HTTP 201 Created\nJSON: { data: { id: producto_id, variantes: N }, message: "Producto registrado" }
                 deactivate Controller
 
                 UI --> Admin : Notificación de éxito y actualización del inventario

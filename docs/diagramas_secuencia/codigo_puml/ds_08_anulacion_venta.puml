@@ -19,90 +19,97 @@ skinparam sequence {
 
 actor "Administrador" as Admin
 participant "Frontend (React)\nHistorialVentasView" as UI
+participant "Middleware Auth\nSanctum + CheckRole" as Middleware
 participant "Backend Controller\nVentaController" as Controller
-participant "Application Service\nAnularVentaCommandHandler" as Service
-participant "Domain Service\nInventarioService" as InventarioSvc
-database "Database (MySQL)\nventas / inventario" as DB
+participant "Application Service\nAnularVentaHandler" as Service
+database "Database (MySQL 8.0)\nInnoDB Engine" as DB
 
-' ─── Flujo Principal: Anular venta ───
-Admin -> UI : Navega al historial de ventas
+Admin -> UI : Consulta historial y selecciona venta (ej. TICK-L1-000145)
 activate UI
-UI -> Controller : GET /api/admin/ventas?estado=CONFIRMADA
+UI -> Middleware : GET /api/v1/ventas/{id}
+activate Middleware
+Middleware -> Controller : Verifica sesión válida
+deactivate Middleware
 activate Controller
-Controller --> UI : HTTP 200 OK — Lista de ventas activas
+Controller --> UI : HTTP 200 OK — Detalle completo de venta (estado: COMPLETADA)
 deactivate Controller
+UI --> Admin : Muestra detalle de prendas y botón "Anular Venta"
 
-Admin -> UI : Busca y selecciona la venta a anular\n(ej: ticket #TK-2024-0089)
-UI -> Controller : GET /api/admin/ventas/{venta_id}
-activate Controller
-Controller --> UI : HTTP 200 OK — Detalle de venta con ítems
-deactivate Controller
-UI --> Admin : Muestra detalle completo de la venta
+Admin -> UI : Ingresa motivo obligatorio y su contraseña de Administrador (RF-53, CU-12)
+UI -> Middleware : PATCH /api/v1/ventas/{id}/anular\nJSON: { motivo: "Devolución por talla errónea", password_confirmacion }
+activate Middleware
 
-Admin -> UI : Hace clic en "Anular Venta"\ne ingresa motivo: "Prenda defectuosa"
-UI --> Admin : Diálogo de confirmación:\n"¿Confirma la anulación? Esta acción revertirá\nel stock de todos los ítems de la venta."
-Admin -> UI : Confirma la anulación
+alt Rol != ADMINISTRADOR
+    Middleware --> UI : HTTP 403 Forbidden\nJSON: { data: null, message: "Solo el Administrador puede anular ventas" }
+    UI --> Admin : Acceso denegado
+else Rol ADMINISTRADOR Verificado
+    Middleware -> Controller : Reenvía petición autenticada (admin_id)
+    deactivate Middleware
+    activate Controller
 
-UI -> Controller : PATCH /api/admin/ventas/{venta_id}/anular\nJSON: { motivo: "Prenda defectuosa" }\nHeader: Authorization: Bearer <admin_token>
-activate Controller
+    Controller -> Service : execute(AnularVentaCommand{venta_id, motivo, password_confirmacion, admin_id})
+    activate Service
 
-' ─── Middleware de autorización ───
-note over Controller : Middleware CheckRole('ADMINISTRADOR')\ndevuelve HTTP 403 si el rol es VENDEDOR\n(RF-53, RF-08)
-
-Controller -> Service : execute(AnularVentaCommand{venta_id, motivo, admin_id})
-activate Service
-
-' ─── Validaciones previas ───
-Service -> DB : SELECT id, estado, local_id\nFROM ventas WHERE id = ?
-activate DB
-DB --> Service : { id, estado: "CONFIRMADA", local_id: 1 }
-deactivate DB
-
-alt Venta ya anulada
-    Service --> Controller : throw VentaYaAnuladaException
-    Controller --> UI : HTTP 409 Conflict\nJSON: { error: "La venta ya fue anulada previamente" }
-    UI --> Admin : Mensaje de error — no se puede anular dos veces
-else Venta válida para anular
-    Service -> DB : SELECT dv.variante_id, dv.cantidad\nFROM detalle_ventas dv\nWHERE dv.venta_id = ?
+    Service -> DB : SELECT password_hash FROM usuarios WHERE id = ? AND activo = 1
     activate DB
-    DB --> Service : Lista de ítems a revertir
+    DB --> Service : password_hash
     deactivate DB
 
-    ' ─── Transacción ACID ───
-    note over Service : BEGIN TRANSACTION (ACID)\nTodos los pasos siguientes son atómicos.
+    Service -> Service : Verificar password_verify(password_confirmacion, password_hash)
 
-    Service -> InventarioSvc : revertirStock(ítems[], local_id)
-    activate InventarioSvc
-    loop Para cada ítem en detalle_ventas
-        InventarioSvc -> DB : UPDATE inventario\nSET cantidad = cantidad + dv.cantidad\nWHERE variante_id = ? AND local_id = ?
-        activate DB
-        DB --> InventarioSvc : OK
-        deactivate DB
+    alt Contraseña de Administrador incorrecta
+        Service --> Controller : throw InvalidAdminCredentialsException
+        Controller --> UI : HTTP 401 Unauthorized\nJSON: { data: null, message: "Contraseña incorrecta. Anulación rechazada." }
+        UI --> Admin : Error de autorización — venta intacta
+    else Contraseña confirmada — Transacción ACID con Bloqueo Pesimista (Previene TOCTOU)
+        group Transacción Atómica de Anulación [MySQL ACID]
+            Service -> DB : START TRANSACTION
+            activate DB
+
+            Service -> DB : SELECT id, estado, local_id, numero_ticket\nFROM ventas WHERE id = ? FOR UPDATE
+            DB --> Service : { id, estado, local_id, numero_ticket }
+
+            alt estado == 'ANULADA'
+                Service -> DB : ROLLBACK
+                Service --> Controller : throw VentaYaAnuladaException
+                Controller --> UI : HTTP 409 Conflict\nJSON: { data: null, message: "La venta ya fue anulada previamente" }
+                UI --> Admin : Aviso de anulación duplicada
+            else estado == 'COMPLETADA'
+                Service -> DB : SELECT variante_id, cantidad\nFROM detalle_ventas WHERE venta_id = ?
+                DB --> Service : Lista de ítems vendidos
+
+                loop Para cada ítem vendido
+                    Service -> DB : SELECT stock_actual FROM inventario\nWHERE local_id = ? AND variante_id = ? FOR UPDATE
+                    DB --> Service : stock_anterior
+
+                    Service -> DB : UPDATE inventario\nSET stock_actual = stock_actual + ?, updated_at = NOW()\nWHERE local_id = ? AND variante_id = ?
+                    DB --> Service : OK
+
+                    Service -> DB : INSERT INTO ajustes_inventario\n(local_id, variante_id, usuario_id, tipo_ajuste, cantidad,\nstock_anterior, stock_resultante, motivo, fecha_ajuste)\nVALUES (?, ?, admin_id, 'ANULACION_VENTA', ?, stock_anterior, stock_anterior + ?, ?, NOW())
+                    DB --> Service : OK
+                end
+
+                Service -> DB : UPDATE ventas\nSET estado = 'ANULADA',\n    motivo_anulacion = ?,\n    anulado_por = ?,\n    anulado_en = NOW()\nWHERE id = ?
+                DB --> Service : OK
+
+                Service -> DB : INSERT INTO auditoria\n(usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen, created_at)\nVALUES (admin_id, 'ANULAR_VENTA', 'ventas', venta_id, json_detalle, ?, NOW())
+                DB --> Service : OK
+
+                Service -> DB : COMMIT
+                DB --> Service : Transacción confirmada
+                deactivate DB
+
+                Service --> Controller : VentaAnuladaDto{venta_id, numero_ticket, estado: "ANULADA"}
+                deactivate Service
+
+                Controller --> UI : HTTP 200 OK\nJSON: { data: { venta_id, estado: "ANULADA" }, message: "Venta anulada y stock restituido" }
+                deactivate Controller
+
+                UI --> Admin : Confirmación: "Ticket TICK-L1-000145 anulado y stock reintegrado"
+                deactivate UI
+            end
+        end
     end
-    InventarioSvc --> Service : Stock revertido correctamente
-    deactivate InventarioSvc
-
-    Service -> DB : UPDATE ventas\nSET estado = 'ANULADA',\n    motivo_anulacion = ?,\n    anulada_por_usuario_id = ?,\n    anulada_en = NOW()\nWHERE id = ?
-    activate DB
-    DB --> Service : OK
-    deactivate DB
-
-    Service -> DB : INSERT INTO auditoria\n(usuario_id, accion, entidad, entidad_id, detalle, created_at)\nVALUES (admin_id, 'ANULAR_VENTA', 'ventas', venta_id, json_detalle, NOW())
-    activate DB
-    DB --> Service : OK
-    deactivate DB
-
-    note over Service : COMMIT TRANSACTION
-
-    Service --> Controller : VentaAnuladaDto{venta_id, estado, motivo}
-    deactivate Service
-
-    Controller --> UI : HTTP 200 OK\nJSON: { venta_id, estado: "ANULADA", motivo, anulada_en }
-    deactivate Controller
-
-    UI --> Admin : Confirmación visual:\n"Venta #TK-2024-0089 anulada correctamente.\nStock de [N] ítems revertido al inventario de Local 1."
 end
-
-deactivate UI
 
 @enduml
