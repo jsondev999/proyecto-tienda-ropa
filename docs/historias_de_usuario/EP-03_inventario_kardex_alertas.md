@@ -76,7 +76,7 @@ Para mantener un historial de Kardex inmutable y garantizar que el stock nunca s
 #### Escenario 2: Transferencia atómica entre Local 1 y Local 2
 * **Dado** que el Administrador transfiere 5 unidades de Local 2 hacia Local 1,
 * **Cuando** confirma el traslado,
-* **Entonces** dentro de una sola transacción ACID se descuenta el origen (`TRANSFERENCIA_SALIDA`) y se incrementa el destino (`TRANSFERENCIA_ENTRADA`), rechazando con `HTTP 400` si el origen no posee stock suficiente.
+* **Entonces** dentro de una sola transacción ACID se descuenta el origen (`TRANSFERENCIA_SALIDA`) y se incrementa el destino (`TRANSFERENCIA_ENTRADA`), rechazando con `HTTP 409 Conflict` si el origen no posee stock suficiente.
 
 ### 3. Desglose Técnico (PHP 8.2 / Laravel — Clean Architecture + CQRS)
 * **Dominio:** Entidades `Inventario` (`stockActual >= 0`), `AjusteInventario`, `InventarioRepositoryInterface`.

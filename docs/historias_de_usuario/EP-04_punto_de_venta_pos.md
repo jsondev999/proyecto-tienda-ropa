@@ -37,7 +37,7 @@ Para completar cada transacción en menos de 1 minuto sin riesgos de sobreventa 
 #### Escenario 2: Descuento atómico y bloqueo de stock insuficiente (`RF-21`, `RF-47`)
 * **Dado** que una variante tiene 3 unidades en Local 1,
 * **Cuando** se intenta vender 4 unidades o dos terminales intentan vender la última unidad simultáneamente,
-* **Entonces** el bloqueo pesimista (`SELECT ... FOR UPDATE`) impide el saldo negativo y retorna `HTTP 400 Bad Request` con `ROLLBACK` íntegro.
+* **Entonces** el bloqueo pesimista (`SELECT ... FOR UPDATE`) impide el saldo negativo y retorna `HTTP 409 Conflict` con `ROLLBACK` íntegro.
 
 ### 3. Desglose Técnico (PHP 8.2 / Laravel — Clean Architecture + CQRS)
 * **Dominio:** Agregado `Venta`, `DetalleVenta`, Value Object `Dinero`, `VentaRepositoryInterface`.

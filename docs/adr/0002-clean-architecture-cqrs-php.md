@@ -24,3 +24,4 @@ Organizar `backend/app/` en cuatro capas estrictas:
 ## Consecuencias
 
 - **Positivas:** Las pruebas unitarias corren en milisegundos con Fakes en memoria y alcanzan > 85% de cobertura real verificada con `phpdbg`/PHPUnit, mientras que las pruebas de integración validan SQL y endpoints reales.
+- **Portabilidad al Stack Objetivo (Sprints 1–4):** El Slice Vertical MVP en `backend/` se implementa sobre PHP 8.2+ *framework-agnostic* (PSR-4 + PDO + `SanctumStyleTokenIssuer`) manteniendo `Domain/` y `Application/` 100 % desacoplados, listos para acoplarse a adaptadores Laravel 11 / Eloquent / Sanctum cuando se expandan los módulos restantes sin reescribir reglas de negocio.

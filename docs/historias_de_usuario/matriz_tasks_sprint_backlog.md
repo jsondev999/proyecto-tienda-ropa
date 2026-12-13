@@ -27,7 +27,8 @@
 
 ## ⚙️ SPRINT 0 (Milestone M0): Preparación, Wireframes Base y Entry Gate (3 Días — 0 SP)
 
-> Actividades previas de habilitación técnica (fuera de los 94 SP / 234 h de construcción funcional de Sprints 1–4) para garantizar el *Definition of Ready (DoR)* antes de codificar `HU-01`, alineando **Trunk-Based Development (TBD)**, **OpenAPI 3.1 + Redocly**, **TDD (`>= 80%`)**, **12-Factor Docker** y **Protocolo HRT** (**Slice Vertical MVP Unidad II**).
+> Actividades previas de habilitación técnica (fuera de los 94 SP / 234 h de construcción funcional de Sprints 1–4) para garantizar el *Definition of Ready (DoR)* antes de codificar `HU-01`, alineando **Trunk-Based Development (TBD)**, **OpenAPI 3.1 + Redocly**, **TDD (`>= 80%`)**, **12-Factor Docker** y **Protocolo HRT** (**Slice Vertical MVP Unidad II**).  
+> **Estado actual (`v0.1.0-mvp`):** `S0-01`, `S0-02` y `S0-03` **Completados**; `S0-04` y las tareas núcleo del Slice Vertical MVP (`TSK-01.1`, `TSK-01.3`, `TSK-09.2`, `TSK-15.1`) operativas en [`backend/`](../../backend/) con 15 tests TDD (94.19 % cobertura), listas para expansión completa Sprints 1–4.
 
 | Código Prep | Descripción de la Actividad de Entry Gate | Disciplina | Responsable | Depende de (Blocked By) | DoD Específico |
 |---|---|---|---|---|---|

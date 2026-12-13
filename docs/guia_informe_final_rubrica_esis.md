@@ -126,7 +126,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
    - *Software Engineering Management:* Planificación temporal, estimación con Planning Poker (Fibonacci) y gestión de riesgos.
    - *Software Engineering Process:* Mejora continua mediante Definition of Ready (DoR), Definition of Done (DoD) y retrospectivas.
 3. **2.3. Acuerdos de Trabajo del Equipo (Working Agreement):**
-   - Roles formales (PO, Tech Lead, UI/UX, QA), canales de comunicación oficial, políticas de ramas en Git (GitFlow) y resolución de conflictos.
+   - Roles formales (PO, Tech Lead, UI/UX, QA), canales de comunicación oficial, políticas de ramas en Git (Trunk-Based Development según `ADR-0001`) y resolución de conflictos.
 
 ---
 

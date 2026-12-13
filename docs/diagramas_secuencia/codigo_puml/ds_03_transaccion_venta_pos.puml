@@ -56,7 +56,7 @@ group Transacción Atómica ACID con Bloqueo Pesimista [Concurrencia Segura]
             Service -> DB : ROLLBACK
             DB --> Service : Transacción abortada
             Service --> Controller : throw StockInsuficienteException
-            Controller --> UI : HTTP 400 Bad Request\nJSON: { data: null, message: "Stock insuficiente en este local" }
+            Controller --> UI : HTTP 409 Conflict\nJSON: { request_id, data: null, message: "Stock insuficiente en este local" }
             UI --> Vendedor : Alerta de stock insuficiente
         end
     end

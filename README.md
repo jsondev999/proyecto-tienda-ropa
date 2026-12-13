@@ -4,7 +4,7 @@
 > **Cliente Comercial:** Tienda de indumentaria masculina *Machi's* (Tacna, Perú — 2 locales físicos).  
 > **Equipo de Ingeniería:** Pollitos Design — Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS), UNJBG  
 > **Metodología:** Enfoque Híbrido RUP + Scrum (Clean Architecture + CQRS)  
-> **Estado del Repositorio:** **Especificación Técnica, Diseño Arquitectónico, DDL MySQL 8.0, Plan QA y Documentación v2.2 Certificados** *(Fase de construcción de código `backend/` y `web/` planificada en Sprints 1–4)*.
+> **Estado del Repositorio:** **Especificación v2.2 Certificada + Slice Vertical Crítico MVP Operativo (`v0.1.0-mvp`)** *(Incluye API PHP 8.2+ Clean Architecture + CQRS framework-agnostic en [`backend/`](backend/), 15 pruebas TDD con 94.19 % cobertura, OpenAPI 3.1.0 certificado y maquetación interactiva [`maquetacion/`](maquetacion/); expansión completa Sprints 1–4 planificada en `backend/` Laravel 11 y `web/` React)*.
 
 ## 👥 Equipo de Desarrollo — Pollitos Design
 
@@ -71,7 +71,7 @@ Este repositorio representa la especificación formal **v2.2** del sistema. La v
 ## 🛠️ Stack Tecnológico Oficial
 
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS (PWA con IndexedDB para modo offline).
-- **Backend:** PHP 8.2+ con Laravel + Laravel Sanctum (API REST `/api/v1/` documentada en [`docs/api/openapi.yaml`](docs/api/openapi.yaml), Clean Architecture + CQRS).
+- **Backend:** PHP 8.2+ (Slice Vertical MVP implementado con Clean Architecture + CQRS *framework-agnostic*, PDO y tokens HMAC Sanctum-style; adaptable a Laravel 11 + Laravel Sanctum en Sprints 1–4 sin alterar `Domain/` ni `Application/`, contrato REST `/api/v1/` certificado en [`docs/api/openapi.yaml`](docs/api/openapi.yaml)).
 - **Base de Datos:** MySQL 8.0 (InnoDB, `utf8mb4_unicode_ci`, 17 tablas de dominio en 3FN; en runtime Laravel gestiona `personal_access_tokens` y migraciones).
 - **Alcance Operativo (Sin Pasarela de Pagos):** Sistema interno para el dueño enfocado en el control de mercadería, existencias por local, movimientos de entrada/salida (Kardex) y registro de ventas en mostrador con desglose declarativo de medios de pago (**no procesa pasarelas bancarias ni checkout e-commerce**).
 - **Infraestructura / CI:** Docker Compose y GitHub Actions ([`.github/workflows/docs-validation.yml`](.github/workflows/docs-validation.yml)).

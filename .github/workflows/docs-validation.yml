@@ -3,7 +3,7 @@ name: Docs, OpenAPI, TDD & Docker Strict CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'docs/**'
       - 'database/**'
@@ -19,7 +19,7 @@ on:
       - 'puppeteer-config.json'
       - '.github/workflows/docs-validation.yml'
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'docs/**'
       - 'database/**'

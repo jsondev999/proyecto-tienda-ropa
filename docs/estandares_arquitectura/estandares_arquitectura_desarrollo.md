@@ -188,7 +188,7 @@ proyecto-tienda-ropa/
 
 ### 8.2. Formato de Respuesta y CORS
 - Prefijo obligatorio: **`/api/v1/`**, recursos en **plural y español**.
-- Estructura estándar JSON: `{ "data": ..., "message": "...", "errors": null }`.
+- Estructura estándar JSON: `{ "request_id": "...", "data": ..., "message": "...", "errors": null }`.
 - **CORS y Autenticación:** Lista blanca de orígenes por entorno; autenticación obligatoria en todas las rutas **salvo** `/api/v1/auth/login` y los endpoints públicos de solo lectura `/api/v1/catalogo/*` (que nunca exponen `precio_compra` ni datos de usuarios).
 
 ---
