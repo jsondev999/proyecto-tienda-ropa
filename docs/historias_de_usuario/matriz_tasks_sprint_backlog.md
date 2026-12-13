@@ -5,10 +5,10 @@
 **Marco de Trabajo:** Híbrido RUP + Scrum | Clean Architecture + CQRS | PHP 8.2/Laravel + React 18/TS + MySQL 8.0  
 **Mapa de Dependencias y Ruta Crítica (CPM):** Ver análisis estricto y olas paralelas en [`ruta_critica_y_dependencias.md`](../sprints/ruta_critica_y_dependencias.md)  
 **Roles del Equipo:**
-- **Johan Mamani:** Líder / Jefe de Proyecto & Product Owner
-- **Luis Condori:** Diseñador UI/UX & Analista Funcional
-- **Aron Cachicatari:** Desarrollador Full-Stack & Líder Técnico
-- **Giorgini Disalvatore:** Analista de Calidad (QA) & Scrum Master
+- **Johan Mamani:** Product Owner / Jefe de Proyecto (PM / PO)
+- **Luis Condori:** Analista Funcional / Diseñador UI/UX
+- **Aron Cachicatari:** Líder Técnico (Tech Lead) / Desarrollador Full-Stack
+- **Giorgini Disalvatore:** Analista QA (QA Lead) / Scrum Master
 
 ---
 
@@ -27,14 +27,14 @@
 
 ## ⚙️ SPRINT 0 (Milestone M0): Preparación, Wireframes Base y Entry Gate (3 Días — 0 SP)
 
-> Actividades previas de habilitación técnica (fuera de los 94 SP / 234 h de construcción funcional de Sprints 1–4) para garantizar el *Definition of Ready (DoR)* antes de codificar `HU-01`.
+> Actividades previas de habilitación técnica (fuera de los 94 SP / 234 h de construcción funcional de Sprints 1–4) para garantizar el *Definition of Ready (DoR)* antes de codificar `HU-01`, alineando **Trunk-Based Development (TBD)**, **OpenAPI 3.1 + Redocly**, **TDD (`>= 80%`)**, **12-Factor Docker** y **Protocolo HRT** (**Slice Vertical MVP Unidad II**).
 
 | Código Prep | Descripción de la Actividad de Entry Gate | Disciplina | Responsable | Depende de (Blocked By) | DoD Específico |
 |---|---|---|---|---|---|
-| `S0-01` | Consolidar línea base v2.2 en `main`, abrir rama `develop` y habilitar protección de PRs. | Gobernanza Git | Aron C. / Giorgini D. | — | Ramas `main` y `develop` sincronizadas con CI verde. |
-| `S0-02` | Congelar contrato REST [`docs/api/openapi.yaml`](../api/openapi.yaml) y fronteras Sanctum (`personal_access_tokens`). | Arquitectura | Aron C. | — | 100 % de endpoints `/api/v1/` revisados sin ambigüedad. |
-| `S0-03` | Validar wireframes lo-fi/hi-fi de Login, Inventario/Kardex, POS y Catálogo Público. | UI/UX | Luis C. / Johan M. | — | Flujos críticos aprobados por Product Owner antes de Sprint 1. |
-| `S0-04` | Inicializar estructura base `backend/` (Laravel 11) + `web/` (React/Vite), definir `docker-compose.yml` multi-servicio y migraciones base Sanctum. | DevOps / Infra | Aron C. | `S0-01`, `S0-02` | Contenedores de desarrollo y migraciones base listos. |
+| `S0-01` | Consolidar línea base v2.2, adoptar **Trunk-Based Development (TBD)** (`main` protegida, ramas efímeras `< 24 h`), ADRs `0001..0004`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS` y plantilla PR (HUD TDD + HRT `OBS-01..N`). | Gobernanza Git / TBD | Aron C. / Giorgini D. | — | Gobernanza completa y CI estricto en verde. |
+| `S0-02` | Remediar contrato [`docs/api/openapi.yaml`](../api/openapi.yaml) a OpenAPI 3.1.0 estricto (0 `nullable`, `37 operationId`, `/health/live`, `/health/ready`, `409 Conflict`) y generar `api-reference.html`. | Arquitectura / API | Aron C. | — | `npx --no-install redocly lint docs/api/openapi.yaml` con 0 errores. |
+| `S0-03` | Validar wireframes lo-fi/hi-fi y maquetación fiel (`maquetacion/`) de Login, Inventario/Kardex, POS y Catálogo Público. | UI/UX | Luis C. / Johan M. | — | Flujos críticos aprobados por Product Owner antes de Sprint 1. |
+| `S0-04` | Inicializar estructura base `backend/` + `web/`, lockfiles (`package-lock.json`, `composer.lock`), `Dockerfile` multi-stage `no-root` (`SIGTERM`) y `docker-compose.yml` con `healthcheck` (sin `:latest`). | DevOps / 12-Factor | Aron C. | `S0-01`, `S0-02` | Contenedores reproducibles sin `:latest` y lockfiles listos. |
 
 ---
 
@@ -43,7 +43,7 @@
 ### HU-01: Autenticación Sanctum, Bloqueo al 3er Fallo y Logout (5 SP)
 | Código Task | Descripción de la Tarea Técnica | Capa / Disciplina | Responsable | Est. | Depende de (Blocked By) | DoD Específico |
 |---|---|---|---|:---:|---|---|
-| `TSK-01.1` | Configurar Clean Architecture + CQRS en `backend/` (CORS, Sanctum dual, Service Providers) y cliente HTTP tipado en `web/` con `.env`. | Arquitectura / Infra | Aron C. | 4h | `S0-04` | Capas Domain/Application/Infrastructure/Presentation operativas sin secretos hardcodeados. |
+| `TSK-01.1` | Configurar Clean Architecture + CQRS en `backend/` (`/health/live`, `/health/ready`, logs JSON 12-Factor `stdout` con `request_id` + `[REDACTED]`, `SIGTERM`) y cliente HTTP tipado en `web/`. | Arquitectura / 12-Factor | Aron C. | 4h | `S0-04` | Capas Domain/Application/Infrastructure/Presentation operativas, `RED → GREEN → REFACTOR` y 0 secretos en logs. |
 | `TSK-01.2` | Implementar entidad `Usuario`, `UsuarioRepositoryInterface` y migración `usuarios`/`locales`. | Backend — Dominio/BD | Aron C. | 3h | `S0-04` | Esquema 100% alineado a `schema.sql`. |
 | `TSK-01.3` | Implementar `LoginCommandHandler` (Bcrypt cost 12, bloqueo exacto al 3er fallo, Sanctum dual) y `LogoutCommand`. | Backend — Aplicación | Aron C. | 4h | `TSK-01.1`, `TSK-01.2` | Bloqueo verificado exactamente en el 3er intento (`DS-01`). |
 | `TSK-01.4` | Diseñar e implementar `LoginView.tsx` responsive y cliente HTTP con soporte Cookie/Bearer. | Frontend — UI/UX | Luis C. | 4h | `TSK-01.1`, `S0-03` | Enmascaramiento, validación obligatoria y mensajes genéricos. |
@@ -189,7 +189,7 @@
 ### Cierre Transversal: Hardening, Docker y UAT (Paquete EDT `1.3.3.8`)
 | Código Task | Descripción de la Tarea Técnica | Capa / Disciplina | Responsable | Est. | Depende de (Blocked By) | DoD Específico |
 |---|---|---|---|:---:|---|---|
-| `TSK-DP.1` | Preparar Dockerfiles multi-stage (PHP-FPM, Nginx, Node) y probar restauración de backup diario (`RNF-01`). | DevOps | Aron C. | 4h | `TSK-14.2`, `TSK-16.2`, `TSK-17.4` | Despliegue reproducible con HTTPS/HSTS y backup verificado. |
+| `TSK-DP.1` | Consolidar Dockerfiles multi-stage `no-root` (PHP/Nginx/Node), pipeline GHCR (`publish-image.yml` por SHA+digest en `main`), Matriz 12-Factor y restauración de backup diario (`RNF-01`). | DevOps / GHCR | Aron C. | 4h | `TSK-14.2`, `TSK-16.2`, `TSK-17.4` | Despliegue reproducible sin `:latest`, imagen publicada en GHCR y backup verificado. |
 | `TSK-DP.2` | Ejecutar suite completa Playwright E2E + OWASP (SQLi, XSS, IDOR) en staging. | QA & Seguridad | Giorgini D. | 4h | `TSK-DP.1` | 0 defectos Bloqueantes o Altos abiertos. |
 | `TSK-DP.3` | Conducir sesión formal UAT con *Machi's*, manual de usuario y firma de aceptación (Cierre Milestone M4 / `v2.0.0-release`). | PO & Gestión | Johan M. | 6h | `TSK-DP.2` | Acta de conformidad firmada. |
 
@@ -210,3 +210,4 @@ Dado que Aron C. concentra **106 h globales** (**36 h en Sprint 1** sobre la rut
 1. **Desacople temprano de scaffolding (`S0-04`):** El setup base de contenedores, Laravel y Vite sale de Sprint 1 hacia **Sprint 0**, liberando el arranque inmediato de `TSK-01.1` y `TSK-01.2`.
 2. **Co-desarrollo de catálogos (`TSK-03.1` / `TSK-03.2`) y contratos en paralelo:** Gracias a [`docs/api/openapi.yaml`](../api/openapi.yaml), Luis C. inicia todas las vistas Frontend (`TSK-01.4`, `TSK-02.3`, `TSK-03.3`) con *mocking* JSON sin esperar al backend; además, Giorgini D. apoya en las pruebas unitarias tempranas de repositorios y CRUD de catálogos (`TSK-03.1`).
 3. **Priorización estricta por holgura:** Ante cualquier desviación en Sprint 1, Aron C. atiende únicamente tareas con **Holgura = 0 h (`Ruta Crítica`)** antes de tomar ramas con holgura positiva (ej. `TSK-18.3` o `HU-15..16`).
+4. **Protocolo TDD y Code Review HRT en cada Task:** Toda tarea de implementación en `backend/` aplica ciclo `RED → GREEN → REFACTOR` (estructura AAA con Fakes en memoria, cobertura `>= 80%`) y se integra mediante PR efímero `< 24 h` con revisión cruzada HRT (`OBS-01..N`, cierre `LGTM`). Para demostración temprana de Unidad II (Semanas 11–16), el equipo ejecuta además el **Slice Vertical Crítico MVP** (`Health` + `HU-01` Login `RF-06` + `HU-15` Catálogo Público sin `precio_compra` + `HU-09` Venta POS ACID `FOR UPDATE`).

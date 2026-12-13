@@ -43,8 +43,11 @@ informe/*.fls
 informe/*.fdb_latexmk
 informe/*.synctex.gz
 
-# Builds y Cobertura
+# Builds, Cobertura y Material Docente Local
 dist/
 build/
 coverage/
 .nyc_output/
+backend/vendor/
+backend/coverage.xml
+guias/

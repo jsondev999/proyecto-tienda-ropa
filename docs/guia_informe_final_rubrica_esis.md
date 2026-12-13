@@ -6,10 +6,10 @@
 **Escuela Profesional:** Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS)  
 **Universidad:** Universidad Nacional Jorge Basadre Grohmann (UNJBG)  
 **Equipo de Desarrollo:** Pollitos Design  
-- **Johan Mamani:** Product Owner / Jefe de Proyecto  
-- **Aron Cachicatari:** Tech Lead / Arquitecto de Software  
-- **Luis Condori:** Diseñador UI/UX / Analista de Sistemas  
-- **Giorgini Disalvatore:** QA Lead / Scrum Master  
+- **Johan Mamani:** Product Owner / Jefe de Proyecto (PM / PO)  
+- **Aron Cachicatari:** Líder Técnico (Tech Lead) / Desarrollador Full-Stack  
+- **Luis Condori:** Analista Funcional / Diseñador UI/UX  
+- **Giorgini Disalvatore:** Analista QA (QA Lead) / Scrum Master  
 
 ---
 

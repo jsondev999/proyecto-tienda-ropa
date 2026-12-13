@@ -8,12 +8,12 @@
 
 ## 👥 Equipo de Desarrollo — Pollitos Design
 
-| Integrante | Rol |
-|---|---|
-| Luis Fernando Condori Caljaro | 🔍 Analista |
-| Aron Rene Cachicatari Quito | 💻 Desarrollador (Developer) |
-| Giorgini Disalvatore Pacci Perez | 🧪 QA (Quality Assurance) |
-| Johan Anibal Mamani Catacora | 🛡️ Tech Lead (Integrador / Revisor de código) |
+| Integrante | Rol Oficial | Responsabilidades Clave |
+|---|---|---|
+| Johan Anibal Mamani Catacora | 🎯 Product Owner / Jefe de Proyecto (PM / PO) | Gestión del alcance, priorización del backlog, interlocución con *Machi's* y aprobación final (`A`). |
+| Aron Rene Cachicatari Quito | 🛡️ Líder Técnico (Tech Lead) / Desarrollador Full-Stack | Clean Architecture + CQRS, API Laravel, React/TS, modelo MySQL 8.0, Code Review técnico (`A / R`) y DevOps Docker. |
+| Luis Fernando Condori Caljaro | 🎨 Analista Funcional / Diseñador UI/UX | Levantamiento de requisitos, modelado UML/DFD, prototipado responsive y experiencia POS. |
+| Giorgini Disalvatore Pacci Perez | 🧪 Analista QA (QA Lead) / Scrum Master | Ceremonias Scrum, remoción de impedimentos, suite IEEE 829, TDD/E2E y verificación estricta DoR/DoD. |
 
 ---
 
@@ -62,7 +62,9 @@ Este repositorio representa la especificación formal **v2.2** del sistema. La v
 - 📋 [Product Backlog (`docs/product_backlog/product_backlog.md`)](docs/product_backlog/product_backlog.md), [Planificación de Sprints (`docs/sprints/planificacion_sprints.md`)](docs/sprints/planificacion_sprints.md) y [Ruta Crítica CPM (`docs/sprints/ruta_critica_y_dependencias.md`)](docs/sprints/ruta_critica_y_dependencias.md) — 94 SP en 4 Sprints semanales (`24 + 23 + 23 + 24`), ruta crítica `60 SP / 94 h` y grafo estricto de dependencias.
 - 🎨 [Guía UI/UX y Wireframes (`docs/ui_ux/guia_diseno_y_wireframes.md`)](docs/ui_ux/guia_diseno_y_wireframes.md) y [Maquetación Interactiva Fiel (`maquetacion/index.html`)](maquetacion/index.html) — Design System WCAG 2.1 AA, flujos reales sin simulación y vitrina pública.
 - 🏗️ [Análisis y Propuesta EDT/WBS (`docs/analisis_edt/propuesta_edt_optimizada.md`)](docs/analisis_edt/propuesta_edt_optimizada.md) — Cuenta de control `1.3.3` en 8 paquetes.
-- 🤝 [Acuerdo de Trabajo (`docs/acuerdos/acuerdo_trabajo_equipo.md`)](docs/acuerdos/acuerdo_trabajo_equipo.md) — Gobernanza RUP + Scrum y Matriz RACI.
+- 🤝 [Acuerdo de Trabajo (`docs/acuerdos/acuerdo_trabajo_equipo.md`)](docs/acuerdos/acuerdo_trabajo_equipo.md) — Gobernanza RUP + Scrum, Trunk-Based Development (TBD), Protocolo HRT y Matriz RACI.
+- 🏛️ [Decisiones Arquitectónicas (`docs/adr/README.md`)](docs/adr/README.md), [Auditoría 12-Factor (`docs/arquitectura_12_factor.md`)](docs/arquitectura_12_factor.md) y [Matriz Code Review HRT (`docs/code_review_matriz_hrt.md`)](docs/code_review_matriz_hrt.md) — Trazabilidad arquitectónica, observabilidad y revisión cruzada.
+- ✅ [Rúbrica de Certificación Unidad II (`docs/rubrica_verificacion_unidad2.md`)](docs/rubrica_verificacion_unidad2.md) y Gobernanza GitHub: [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) y [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 

@@ -3,7 +3,9 @@
 **Proyecto:** SYSELL Web v2.0 — Sistema de Gestión Comercial para Tienda de Ropa para Varón (*Machi's*)  
 **Revisión Documental:** v2.2  
 **Fuente de Tareas e Issues:** [`matriz_tasks_sprint_backlog.md`](../historias_de_usuario/matriz_tasks_sprint_backlog.md) (`4` actividades Sprint 0 + `65` tareas técnicas Sprints 1–4 = `234 h` / `94 SP`)  
-**Regla de Oro de Desarrollo:** **Ninguna issue/task pasa a estado *In Progress* si al menos una de sus issues predecesoras (`Blocked By`) no está en estado *Done (PR mergeado en `develop`)*.**
+**Regla de Oro de Desarrollo:** **Ninguna issue/task pasa a estado *In Progress* si al menos una de sus issues predecesoras (`Blocked By`) no está en estado *Done (PR revisado bajo protocolo HRT con `LGTM` y CI verde en `main` bajo Trunk-Based Development)*.**
+
+> **Slice Vertical Crítico MVP (Unidad II — Semanas 11–16):** Sin esperar al cierre secuencial completo de los Sprints 2–4, los pilares de demostración continua (`Health` + `HU-01` Auth `RF-06` + `HU-15` Catálogo Público sin `precio_compra` + `HU-09` Venta POS ACID) se implementan incrementalmente mediante TDD (`>= 80%`), OpenAPI 3.1.0 certificado y Docker Cloud-Ready 12-Factor.
 
 ---
 
