@@ -9,14 +9,21 @@ use Sysell\Application\Auth\LogoutCommandHandler;
 use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
+use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
 use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
 use Sysell\Infrastructure\Persistence\PdoAuditoriaRepository;
 use Sysell\Infrastructure\Persistence\PdoCatalogoPublicoRepository;
+use Sysell\Infrastructure\Persistence\PdoCategoriaRepository;
+use Sysell\Infrastructure\Persistence\PdoColorRepository;
 use Sysell\Infrastructure\Persistence\PdoConnectionFactory;
 use Sysell\Infrastructure\Persistence\PdoHealthChecker;
+use Sysell\Infrastructure\Persistence\PdoLocalRepository;
+use Sysell\Infrastructure\Persistence\PdoMarcaRepository;
+use Sysell\Infrastructure\Persistence\PdoMetodoPagoRepository;
+use Sysell\Infrastructure\Persistence\PdoTallaRepository;
 use Sysell\Infrastructure\Persistence\PdoUsuarioRepository;
 use Sysell\Infrastructure\Persistence\PdoVentaRepository;
 use Sysell\Infrastructure\Persistence\SqliteSmokeBootstrapper;
@@ -38,6 +45,12 @@ if ($driver === 'memory' || $driver === 'sqlite') {
 }
 
 $usuarios = new PdoUsuarioRepository($pdo);
+$locales = new PdoLocalRepository($pdo);
+$categorias = new PdoCategoriaRepository($pdo);
+$marcas = new PdoMarcaRepository($pdo);
+$tallas = new PdoTallaRepository($pdo);
+$colores = new PdoColorRepository($pdo);
+$metodosPago = new PdoMetodoPagoRepository($pdo);
 $catalogo = new PdoCatalogoPublicoRepository($pdo);
 $ventas = new PdoVentaRepository($pdo);
 $auditoria = new PdoAuditoriaRepository($pdo);
@@ -57,6 +70,15 @@ $router = new Router(
     $tokens,
     static fn (): bool => $healthChecker->check(),
     $logger,
+    new GestionCatalogosMaestrosHandler(
+        $categorias,
+        $marcas,
+        $tallas,
+        $colores,
+        $metodosPago,
+        $locales,
+        $auditoria
+    ),
     new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
 );
 

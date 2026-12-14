@@ -58,7 +58,7 @@ final class UsuariosHttpIntegrationTest extends TestCase
             $tokens,
             static fn (): bool => $health->check(),
             $logger,
-            new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
+            usuariosHandler: new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
         );
     }
 
