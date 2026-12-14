@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel de Control | SYSELL Web — Machi's</title>
+  <title>Catálogo Digital | Machi's Indumentaria Masculina</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@
           <span class="brand-mark">Machi's</span>
           <h2 id="mobile-nav-title" class="drawer-subtitle">SYSELL Web</h2>
         </div>
-        <button type="button" class="btn btn-ghost btn-icon" command="close" commandfor="mobile-nav-dialog" data-close-dialog="mobile-nav-dialog" aria-label="Cerrar menú">
+        <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="mobile-nav-dialog" aria-label="Cerrar menú">
           ✕
         </button>
       </div>
@@ -226,6 +226,21 @@
       <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="public-detail-dialog" aria-label="Cerrar">✕</button>
     </div>
     <div class="modal-body" id="public-detail-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close-dialog="public-detail-dialog">Cerrar ficha</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: Vista Previa de Reporte Ejecutivo -->
+  <dialog id="report-preview-dialog" class="modal-dialog modal-lg" closedby="any" aria-labelledby="report-preview-title">
+    <div class="modal-header">
+      <h1 id="report-preview-title">Vista Previa — Reporte Ejecutivo de Ventas</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="report-preview-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="report-preview-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close-dialog="report-preview-dialog">Cerrar vista previa</button>
+    </div>
   </dialog>
 
   <!-- Modal: Nuevo Valor de Catálogo Maestro -->
@@ -285,13 +300,38 @@
         </div>
         <div class="field">
           <label for="usr-pwd">Contraseña Inicial (mín. 8 caracteres)</label>
-          <input id="usr-pwd" name="password" type="password" required minlength="8" value="Vendedor1234!">
+          <input id="usr-pwd" name="password" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
         </div>
       </div>
       <p id="user-form-error" class="form-error" role="alert" hidden></p>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-close-dialog="user-dialog">Cancelar</button>
         <button type="submit" class="btn btn-primary">Crear Cuenta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Resetear Contraseña (RF-73) -->
+  <dialog id="reset-pwd-dialog" class="modal-dialog" closedby="any" aria-labelledby="reset-pwd-dialog-title">
+    <div class="modal-header">
+      <h1 id="reset-pwd-dialog-title">Restablecer Contraseña de Usuario</h1>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog="reset-pwd-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="reset-pwd-form" class="modal-body" novalidate>
+      <input type="hidden" id="rpwd-user-id">
+      <p id="rpwd-user-summary" class="text-muted"></p>
+      <div class="field">
+        <label for="rpwd-new">Nueva Contraseña (mínimo 8 caracteres)</label>
+        <input id="rpwd-new" name="new_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Ingresa la nueva clave">
+      </div>
+      <div class="field">
+        <label for="rpwd-confirm">Confirmar Nueva Contraseña</label>
+        <input id="rpwd-confirm" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Repite la nueva clave">
+      </div>
+      <p id="rpwd-form-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="reset-pwd-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Actualizar Contraseña</button>
       </div>
     </form>
   </dialog>

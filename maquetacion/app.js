@@ -1,4 +1,4 @@
-// SYSELL Web v2.0 — Machi's (Maquetación Interactiva Fiel sin Botones de Simulación)
+// SYSELL Web v2.0 — Machi's (Maquetación Interactiva Fiel sin Botones de Simulación ni Salidas Externas)
 // Datos y reglas alineadas a database/schema.sql, database/seeds.sql y docs/api/openapi.yaml
 
 const state = {
@@ -9,14 +9,19 @@ const state = {
   selectedPresetId: null,
   cart: [],
   posDiscount: 0,
+  posCat: '',
   invFilters: { q: '', cat: '', marca: '', talla: '', color: '', estado: '', min: '', max: '' },
-  kdxFilters: { local: '', tipo: '' },
+  kdxFilters: { local: '', tipo: '', q: '' },
+  salesFilters: { q: '', estado: '', local: '' },
+  repFilters: { local: '', cat: '' },
+  audFilters: { q: '', accion: '' },
   posQuery: '',
   pubFilters: { q: '', cat: '', talla: '', color: '' },
+  publicCardColors: {},
 
   locales: [
-    { id: 1, nombre: 'Local 1 — Av. San Martín 450', short: 'Local 1 (San Martín)', direccion: 'Av. San Martín N° 450, Tacna', telefono: '052-412345' },
-    { id: 2, nombre: 'Local 2 — Av. Bolognesi 820', short: 'Local 2 (Bolognesi)', direccion: 'Av. Bolognesi N° 820, Tacna', telefono: '052-429876' },
+    { id: 1, nombre: 'Local 1 — Av. San Martín 450', short: 'Local 1 (San Martín)', direccion: 'Av. San Martín N° 450, Tacna', horario: 'Lun–Sáb 9:30 a. m. – 8:30 p. m.', telefono: '052-412345' },
+    { id: 2, nombre: 'Local 2 — Av. Bolognesi 820', short: 'Local 2 (Bolognesi)', direccion: 'Av. Bolognesi N° 820, Tacna', horario: 'Lun–Dom 10:00 a. m. – 9:00 p. m.', telefono: '052-429876' },
   ],
   categorias: [
     { id: 1, nombre: 'Camisas', abbr: 'CAM', silueta: 'shirt' },
@@ -62,7 +67,7 @@ const state = {
     { id: 3, local_id: 2, nombre_completo: 'Vendedor Sucursal Mall', documento_identidad: '42334455', username: 'vendedor2', pwd: 'Vendedor1234!', rol: 'VENDEDOR', intentos_fallidos: 0, bloqueado: false, activo: true },
   ],
   productos: [
-    { id: 1, categoria_id: 1, marca_id: 1, codigo_modelo: 'OXF01', nombre: 'Camisa Oxford Slim Fit', descripcion: 'Algodón peinado 100%, cuello clásico abotonado y puño ajustable.', precio_compra: 48.00, precio_venta: 95.00, activo: true },
+    { id: 1, categoria_id: 1, marca_id: 1, codigo_modelo: 'OXF01', nombre: 'Camisa Oxford Slim Fit', descripcion: 'Algodón peinado 100 %, cuello clásico abotonado y puño ajustable.', precio_compra: 48.00, precio_venta: 95.00, activo: true },
     { id: 2, categoria_id: 2, marca_id: 2, codigo_modelo: 'CHI02', nombre: 'Pantalón Chino Stretch', descripcion: 'Gabardina elástica de corte recto ideal para oficina o uso casual.', precio_compra: 72.00, precio_venta: 139.00, activo: true },
     { id: 3, categoria_id: 3, marca_id: 4, codigo_modelo: 'PIM03', nombre: 'Polo Pima Cuello Camisero', descripcion: 'Algodón Pima peruano de fibra extralarga y cuello tejido.', precio_compra: 34.00, precio_venta: 79.00, activo: true },
     { id: 4, categoria_id: 4, marca_id: 6, codigo_modelo: 'BOM04', nombre: 'Casaca Bomber Impermeable', descripcion: 'Tejido repelente al agua con forro interior respirable.', precio_compra: 115.00, precio_venta: 219.00, activo: true },
@@ -112,8 +117,10 @@ const state = {
     },
   ],
   presets: [
-    { id: 1, nombre_reporte: 'Comparativo Diario Ambas Sedes', filtros_json: { local: 'Todos', estado: 'COMPLETADA', rango: 'Hoy' } },
-    { id: 2, nombre_reporte: 'Ranking Mensual Camisas y Polos', filtros_json: { categoria: 'Camisas/Polos', rango: 'Últimos 30 días' } },
+    { id: 1, nombre_reporte: 'Comparativo Diario Ambas Sedes', filtros_json: { local: '', cat: '', etiqueta: 'Ambas sedes · Todas' } },
+    { id: 2, nombre_reporte: 'Desempeño Local 1 — Av. San Martín', filtros_json: { local: '1', cat: '', etiqueta: 'Solo Local 1' } },
+    { id: 3, nombre_reporte: 'Desempeño Local 2 — Av. Bolognesi', filtros_json: { local: '2', cat: '', etiqueta: 'Solo Local 2' } },
+    { id: 4, nombre_reporte: 'Camisas de Vestir (Ambas Sedes)', filtros_json: { local: '', cat: '1', etiqueta: 'Cat. Camisas' } },
   ],
   auditoria: [
     { id: 501, fecha: '2026-12-07 09:00', usuario: 'admin', accion: 'LOGIN_SUCCESS', entidad: 'usuarios', entidad_id: 1, detalle: 'Inicio de sesión SPA Sanctum desde mostrador gerencia', ip: '192.168.1.10' },
@@ -125,6 +132,13 @@ const state = {
 // Helpers
 const $ = (id) => document.getElementById(id);
 const money = (n) => `S/ ${Number(n).toFixed(2)}`;
+const escapeHtml = (val) => String(val ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
 const nowStamp = () => {
   const d = new Date();
   const pad = (x) => String(x).padStart(2, '0');
@@ -152,9 +166,9 @@ function variantDetails(v) {
 }
 
 function statusBadge(estado) {
-  if (estado === 'Agotado' || estado === 'ANULADA' || estado === 'Bloqueado') return `<span class="badge badge-danger">${estado}</span>`;
-  if (estado === 'Stock Bajo') return `<span class="badge badge-warn">${estado}</span>`;
-  return `<span class="badge badge-ok">${estado}</span>`;
+  if (estado === 'Agotado' || estado === 'ANULADA' || estado === 'Bloqueado') return `<span class="badge badge-danger">${escapeHtml(estado)}</span>`;
+  if (estado === 'Stock Bajo') return `<span class="badge badge-warn">${escapeHtml(estado)}</span>`;
+  return `<span class="badge badge-ok">${escapeHtml(estado)}</span>`;
 }
 
 function announce(msg) {
@@ -180,18 +194,54 @@ function addAudit(accion, entidad, entidad_id, detalle) {
   });
 }
 
+function bindLiveInput(id, setter) {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', (e) => {
+    const start = e.target.selectionStart;
+    const end = e.target.selectionEnd;
+    setter(e.target.value);
+    render();
+    const fresh = $(id);
+    if (fresh) {
+      fresh.focus();
+      if (typeof start === 'number' && typeof end === 'number' && fresh.type !== 'number') {
+        try { fresh.setSelectionRange(start, end); } catch (_) {}
+      }
+    }
+  });
+}
+
+function navIcon(id) {
+  const icons = {
+    dashboard: '<path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>',
+    pos: '<path d="M4 5h16a1 1 0 0 1 1 1v4H3V6a1 1 0 0 1 1-1zm-1 7h18v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6zm3 3v2h4v-2H6z"/>',
+    inventario: '<path d="M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4m-18 5l9 4 9-4"/>',
+    kardex: '<path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>',
+    ventas: '<path d="M9 5H7a2 2 0 0 0-2 2v12l3-2 2 2 2-2 2 2 3-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/>',
+    catalogos: '<path d="M4 6h16M4 12h10M4 18h16M18 10l2 2-2 2"/>',
+    reportes: '<path d="M4 19h16M7 16V9m5 7V5m5 11v-5"/>',
+    auditoria: '<path d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4zm-2 9l2 2 4-4"/>',
+    usuarios: '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m7-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm11 9v-1a3 3 0 0 0-2.5-2.96M16 3.13a3.5 3.5 0 0 1 0 6.74"/>',
+  };
+  const body = icons[id] || icons.dashboard;
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
 function garmentSvg(silueta, hex) {
   const fill = hex || '#0F3D5E';
-  const stroke = fill.toLowerCase() === '#f9fafb' || fill.toLowerCase() === '#decdb0' ? '#9CA3AF' : '#1F2937';
+  const light = ['#f9fafb', '#decdb0', '#7db5dc'].includes(fill.toLowerCase());
+  const stroke = light ? '#64748B' : '#111827';
+  const accent = light ? 'rgba(15, 61, 94, 0.28)' : 'rgba(255, 255, 255, 0.22)';
   const paths = {
-    shirt: `<path d="M24 12 L34 10 L40 16 L46 10 L56 12 L72 28 L64 38 L58 32 L58 70 L22 70 L22 32 L16 38 L8 28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M34 10 L40 22 L46 10 M40 22 L40 70" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
-    pants: `<path d="M24 10 L56 10 L60 72 L45 72 L40 34 L35 72 L20 72 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
-    polo: `<path d="M24 12 L34 12 L40 18 L46 12 L56 12 L70 26 L61 36 L56 30 L56 70 L24 70 L24 30 L19 36 L10 26 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M33 12 L40 24 L47 12" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
-    jacket: `<path d="M22 12 L35 10 L40 15 L45 10 L58 12 L72 30 L64 42 L58 34 L58 70 L22 70 L22 34 L16 42 L8 30 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><line x1="40" y1="15" x2="40" y2="70" stroke="${stroke}" stroke-width="2"/>`,
-    shorts: `<path d="M22 14 L58 14 L62 52 L45 52 L40 32 L35 52 L18 52 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
-    blazer: `<path d="M22 12 L34 10 L40 26 L46 10 L58 12 L72 32 L63 42 L58 35 L58 70 L22 70 L22 35 L17 42 L8 32 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M34 10 L40 32 L46 10" fill="none" stroke="${stroke}" stroke-width="1.8"/>`,
+    shirt: `<path d="M24 12 L34 10 L40 16 L46 10 L56 12 L72 28 L64 38 L58 32 L58 70 L22 70 L22 32 L16 38 L8 28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><path d="M34 10 L40 22 L46 10 M40 22 L40 70" fill="none" stroke="${stroke}" stroke-width="1.5"/><path d="M46 28 h7 v8 h-7 z" fill="none" stroke="${accent}" stroke-width="1.3"/>`,
+    pants: `<path d="M24 10 L56 10 L60 72 L45 72 L40 34 L35 72 L20 72 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><line x1="25" y1="16" x2="55" y2="16" stroke="${accent}" stroke-width="1.5"/>`,
+    polo: `<path d="M24 12 L34 12 L40 18 L46 12 L56 12 L70 26 L61 36 L56 30 L56 70 L24 70 L24 30 L19 36 L10 26 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><path d="M33 12 L40 24 L47 12" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
+    jacket: `<path d="M22 12 L35 10 L40 15 L45 10 L58 12 L72 30 L64 42 L58 34 L58 70 L22 70 L22 34 L16 42 L8 30 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><line x1="40" y1="15" x2="40" y2="70" stroke="${stroke}" stroke-width="2"/><line x1="27" y1="45" x2="34" y2="52" stroke="${accent}" stroke-width="1.6"/><line x1="53" y1="45" x2="46" y2="52" stroke="${accent}" stroke-width="1.6"/>`,
+    shorts: `<path d="M22 14 L58 14 L62 52 L45 52 L40 32 L35 52 L18 52 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><line x1="23" y1="20" x2="57" y2="20" stroke="${accent}" stroke-width="1.4"/>`,
+    blazer: `<path d="M22 12 L34 10 L40 28 L46 10 L58 12 L72 32 L63 42 L58 35 L58 70 L22 70 L22 35 L17 42 L8 32 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><path d="M34 10 L40 34 L46 10" fill="none" stroke="${stroke}" stroke-width="1.8"/><circle cx="40" cy="43" r="1.8" fill="${accent}"/><circle cx="40" cy="54" r="1.8" fill="${accent}"/>`,
   };
-  return `<svg role="img" aria-label="Ilustración referencial de prenda" viewBox="0 0 80 80" width="92" height="92">${paths[silueta] || paths.shirt}</svg>`;
+  return `<svg role="img" aria-label="Ilustración referencial de prenda" viewBox="0 0 80 80" width="96" height="96">${paths[silueta] || paths.shirt}</svg>`;
 }
 
 // Safari / legacy pointer-outside fallback for <dialog closedby="any">
@@ -278,6 +328,7 @@ function render() {
 
   const navHtml = navItems.map((i) => `
     <button type="button" class="nav-item" data-nav="${i.id}" ${state.route === i.id ? 'aria-current="page"' : ''}>
+      ${navIcon(i.id)}
       <span>${i.label}</span>
     </button>
   `).join('');
@@ -293,7 +344,7 @@ function render() {
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand-box">
-          <span class="brand-mark">Machi's</span>
+          <span class="brand-mark"><span class="brand-crest" aria-hidden="true">M</span> Machi's</span>
           <span class="brand-sub">SYSELL Web — Gestión Comercial</span>
         </div>
         <nav aria-label="Navegación principal" class="nav-list">${navHtml}</nav>
@@ -305,15 +356,18 @@ function render() {
       <div class="main-column">
         <header class="topbar">
           <div class="topbar-left">
-            <button type="button" class="btn btn-secondary btn-sm menu-toggle" id="open-mobile-nav" aria-label="Abrir menú de navegación">☰ Menú</button>
+            <button type="button" class="btn btn-secondary btn-sm menu-toggle" id="open-mobile-nav" aria-label="Abrir menú de navegación">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              <span>Menú</span>
+            </button>
             <div class="topbar-meta">
               <span class="badge badge-brand">${user.rol}</span>
-              <span class="text-muted">${user.nombre_completo} (${user.username})</span>
+              <span class="text-muted">${escapeHtml(user.nombre_completo)} (${escapeHtml(user.username)})</span>
               ${user.rol === 'VENDEDOR'
-                ? `<span class="badge badge-neutral">${byId(state.locales, user.local_id).short}</span>`
+                ? `<span class="badge badge-neutral">${escapeHtml(byId(state.locales, user.local_id).short)}</span>`
                 : `<label class="visually-hidden" for="topbar-local-select">Local activo</label>
                    <select id="topbar-local-select" class="btn btn-secondary btn-sm" aria-label="Local activo de trabajo">
-                     ${state.locales.map((l) => `<option value="${l.id}" ${l.id === state.activeLocalId ? 'selected' : ''}>${l.short}</option>`).join('')}
+                     ${state.locales.map((l) => `<option value="${l.id}" ${l.id === state.activeLocalId ? 'selected' : ''}>${escapeHtml(l.short)}</option>`).join('')}
                    </select>`
               }
             </div>
@@ -353,6 +407,7 @@ function renderDashboardView() {
   const totalUnits = details.reduce((s, d) => s + d.total, 0);
   const l1Units = details.reduce((s, d) => s + d.l1, 0);
   const l2Units = details.reduce((s, d) => s + d.l2, 0);
+  const maxStoreUnits = Math.max(l1Units, l2Units, 1);
   const alerts = details.filter((d) => d.estado !== 'Óptimo');
   const validSales = state.ventas.filter((v) => v.estado === 'COMPLETADA');
   const totalRevenue = validSales.reduce((s, v) => s + v.total, 0);
@@ -376,20 +431,37 @@ function renderDashboardView() {
         <strong class="kpi-value">${totalUnits} u.</strong>
         <span class="kpi-sub">Local 1: ${l1Units} u. · Local 2: ${l2Units} u.</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card kpi-warn">
         <span class="kpi-label">Prendas con Alerta de Stock</span>
         <strong class="kpi-value">${alerts.length}</strong>
         <span class="kpi-sub">${details.filter((d) => d.estado === 'Agotado').length} agotadas · ${details.filter((d) => d.estado === 'Stock Bajo').length} por reponer</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card kpi-ok">
         <span class="kpi-label">Ingresos Registrados Hoy</span>
         <strong class="kpi-value mono">${money(totalRevenue)}</strong>
         <span class="kpi-sub">${validSales.length} tickets completados (excl. anuladas)</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card kpi-bronze">
         <span class="kpi-label">Movimientos en Kardex</span>
         <strong class="kpi-value">${movesToday}</strong>
         <span class="kpi-sub">Entradas, mermas y traslados auditados</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="stock-balance-h">
+      <div class="page-header" style="margin-bottom:10px;">
+        <h2 id="stock-balance-h">Distribución Física por Sucursal (Tacna)</h2>
+        <span class="badge badge-neutral tabular">${totalUnits} prendas totales</span>
+      </div>
+      <div class="split-2">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;"><strong>Local 1 — Av. San Martín</strong><span class="mono">${l1Units} u. (${Math.round((l1Units / Math.max(totalUnits, 1)) * 100)} %)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(l1Units / maxStoreUnits) * 100}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;"><strong>Local 2 — Av. Bolognesi</strong><span class="mono">${l2Units} u. (${Math.round((l2Units / Math.max(totalUnits, 1)) * 100)} %)</span></div>
+          <div class="bar-track"><div class="bar-fill bar-fill-bronze" style="width:${(l2Units / maxStoreUnits) * 100}%"></div></div>
+        </div>
       </div>
     </section>
 
@@ -406,10 +478,10 @@ function renderDashboardView() {
             return `
               <div class="alert-row">
                 <div>
-                  <strong>${d.p.nombre} (${d.talla.nombre} · ${d.color.nombre})</strong>
-                  <div class="text-muted mono" style="font-size:0.8rem;">${d.v.sku} — L1: ${d.l1} u. | L2: ${d.l2} u.</div>
+                  <strong>${escapeHtml(d.p.nombre)} (${escapeHtml(d.talla.nombre)} · ${escapeHtml(d.color.nombre)})</strong>
+                  <div class="text-muted mono" style="font-size:0.8rem;">${escapeHtml(d.v.sku)} — L1: ${d.l1} u. | L2: ${d.l2} u.</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   ${statusBadge(d.estado)}
                   ${canTransfer2to1 ? `<button type="button" class="btn btn-secondary btn-sm" data-transfer-var="${d.v.id}" data-from="2" data-to="1">Trasladar L2 → L1</button>` : ''}
                   ${canTransfer1to2 ? `<button type="button" class="btn btn-secondary btn-sm" data-transfer-var="${d.v.id}" data-from="1" data-to="2">Trasladar L1 → L2</button>` : ''}
@@ -433,11 +505,11 @@ function renderDashboardView() {
             return `
               <div class="alert-row">
                 <div>
-                  <strong>${det.p.nombre} (${det.talla.nombre})</strong>
-                  <div class="text-muted" style="font-size:0.8rem;">${loc.short} · ${k.motivo}</div>
+                  <strong>${escapeHtml(det.p.nombre)} (${escapeHtml(det.talla.nombre)})</strong>
+                  <div class="text-muted" style="font-size:0.8rem;">${escapeHtml(loc.short)} · ${escapeHtml(k.motivo)}</div>
                 </div>
                 <div style="text-align:right;">
-                  <span class="badge ${k.cantidad >= 0 ? 'badge-ok' : 'badge-warn'}">${k.tipo_ajuste} (${sign})</span>
+                  <span class="badge ${k.cantidad >= 0 ? 'badge-ok' : 'badge-warn'}">${escapeHtml(k.tipo_ajuste)} (${sign})</span>
                   <div class="text-muted mono" style="font-size:0.76rem;margin-top:3px;">${k.stock_anterior} → ${k.stock_resultante} u.</div>
                 </div>
               </div>
@@ -453,8 +525,9 @@ function renderDashboardView() {
 function renderInventarioView(user) {
   const isAdmin = user.rol === 'ADMINISTRADOR';
   const f = state.invFilters;
+  const hasFilters = Boolean(f.q || f.cat || f.marca || f.talla || f.color || f.estado || f.min || f.max);
   const rows = state.variantes.map(variantDetails).filter((d) => {
-    if (f.q && !(`${d.v.sku} ${d.p.nombre} ${d.p.codigo_modelo}`.toLowerCase().includes(f.q.toLowerCase()))) return false;
+    if (f.q && !(`${d.v.sku} ${d.p.nombre} ${d.p.codigo_modelo} ${d.marca.nombre}`.toLowerCase().includes(f.q.toLowerCase()))) return false;
     if (f.cat && String(d.p.categoria_id) !== f.cat) return false;
     if (f.marca && String(d.p.marca_id) !== f.marca) return false;
     if (f.talla && String(d.v.talla_id) !== f.talla) return false;
@@ -481,20 +554,24 @@ function renderInventarioView(user) {
     <div class="card">
       <div class="filter-bar">
         <div class="field">
-          <label for="inv-q">Buscar prenda o SKU</label>
-          <input id="inv-q" type="search" value="${f.q}" placeholder="Ej. OXF01, Camisa, CAM-...">
+          <label for="inv-q">Buscar prenda, marca o SKU</label>
+          <input id="inv-q" type="search" value="${escapeHtml(f.q)}" placeholder="Ej. OXF01, Camisa, CAM-…">
         </div>
         <div class="field">
           <label for="inv-cat">Categoría</label>
-          <select id="inv-cat"><option value="">Todas</option>${state.categorias.map((c) => `<option value="${c.id}" ${f.cat === String(c.id) ? 'selected' : ''}>${c.nombre}</option>`).join('')}</select>
+          <select id="inv-cat"><option value="">Todas</option>${state.categorias.map((c) => `<option value="${c.id}" ${f.cat === String(c.id) ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="inv-marca">Marca</label>
+          <select id="inv-marca"><option value="">Todas</option>${state.marcas.map((m) => `<option value="${m.id}" ${f.marca === String(m.id) ? 'selected' : ''}>${escapeHtml(m.nombre)}</option>`).join('')}</select>
         </div>
         <div class="field">
           <label for="inv-talla">Talla</label>
-          <select id="inv-talla"><option value="">Todas</option>${state.tallas.map((t) => `<option value="${t.id}" ${f.talla === String(t.id) ? 'selected' : ''}>${t.nombre}</option>`).join('')}</select>
+          <select id="inv-talla"><option value="">Todas</option>${state.tallas.map((t) => `<option value="${t.id}" ${f.talla === String(t.id) ? 'selected' : ''}>${escapeHtml(t.nombre)}</option>`).join('')}</select>
         </div>
         <div class="field">
           <label for="inv-color">Color</label>
-          <select id="inv-color"><option value="">Todos</option>${state.colores.map((c) => `<option value="${c.id}" ${f.color === String(c.id) ? 'selected' : ''}>${c.nombre}</option>`).join('')}</select>
+          <select id="inv-color"><option value="">Todos</option>${state.colores.map((c) => `<option value="${c.id}" ${f.color === String(c.id) ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`).join('')}</select>
         </div>
         <div class="field">
           <label for="inv-estado">Estado</label>
@@ -507,62 +584,70 @@ function renderInventarioView(user) {
         </div>
         <div class="field">
           <label for="inv-min">Precio mín. (S/)</label>
-          <input id="inv-min" type="number" min="0" value="${f.min}" placeholder="0">
+          <input id="inv-min" type="number" min="0" value="${escapeHtml(f.min)}" placeholder="0">
         </div>
         <div class="field">
           <label for="inv-max">Precio máx. (S/)</label>
-          <input id="inv-max" type="number" min="0" value="${f.max}" placeholder="500">
+          <input id="inv-max" type="number" min="0" value="${escapeHtml(f.max)}" placeholder="500">
         </div>
       </div>
+      ${hasFilters ? `<div class="filter-actions"><button type="button" class="btn btn-ghost btn-sm" id="inv-clear-filters">Limpiar filtros (${rows.length} resultados)</button></div>` : ''}
     </div>
 
-    <div tabindex="0" role="region" aria-labelledby="inv-table-cap" class="table-wrapper">
-      <table class="data-table">
-        <caption id="inv-table-cap">Variantes de prendas registradas (${rows.length})</caption>
-        <thead>
-          <tr>
-            <th scope="col">Prenda / Marca</th>
-            <th scope="col">SKU</th>
-            <th scope="col">Talla / Color</th>
-            <th scope="col" class="num-col">Local 1</th>
-            <th scope="col" class="num-col">Local 2</th>
-            <th scope="col" class="num-col">Total</th>
-            ${isAdmin ? '<th scope="col" class="num-col">P. Compra</th>' : ''}
-            <th scope="col" class="num-col">P. Venta</th>
-            <th scope="col">Estado</th>
-            ${isAdmin ? '<th scope="col">Acciones</th>' : ''}
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map((d) => `
+    ${rows.length === 0 ? `
+      <div class="empty-panel">
+        <strong>Ninguna variante coincide con los filtros seleccionados.</strong>
+        <button type="button" class="btn btn-secondary btn-sm" id="inv-clear-empty">Mostrar todo el inventario</button>
+      </div>
+    ` : `
+      <div tabindex="0" role="region" aria-labelledby="inv-table-cap" class="table-wrapper">
+        <table class="data-table">
+          <caption id="inv-table-cap">Variantes de prendas registradas (${rows.length})</caption>
+          <thead>
             <tr>
-              <th scope="row">${d.p.nombre}<br><span class="text-muted" style="font-weight:400;font-size:0.8rem;">${d.marca.nombre} · ${d.cat.nombre}</span></th>
-              <td data-label="SKU" class="mono">${d.v.sku}</td>
-              <td data-label="Talla / Color">
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                  <span class="swatch" style="background:${d.color.hex}"></span>
-                  ${d.talla.nombre} · ${d.color.nombre}
-                </span>
-              </td>
-              <td data-label="Local 1" class="num-col">${d.l1}</td>
-              <td data-label="Local 2" class="num-col">${d.l2}</td>
-              <td data-label="Total" class="num-col"><strong>${d.total}</strong></td>
-              ${isAdmin ? `<td data-label="P. Compra" class="num-col mono">${money(d.p.precio_compra)}</td>` : ''}
-              <td data-label="P. Venta" class="num-col mono">${money(d.p.precio_venta)}</td>
-              <td data-label="Estado">${statusBadge(d.estado)}</td>
-              ${isAdmin ? `
-                <td data-label="Acciones">
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${d.p.id}">Editar</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-adjust-var="${d.v.id}">Ajustar</button>
-                  </div>
-                </td>
-              ` : ''}
+              <th scope="col">Prenda / Marca</th>
+              <th scope="col">SKU</th>
+              <th scope="col">Talla / Color</th>
+              <th scope="col" class="num-col">Local 1</th>
+              <th scope="col" class="num-col">Local 2</th>
+              <th scope="col" class="num-col">Total</th>
+              ${isAdmin ? '<th scope="col" class="num-col">P. Compra</th>' : ''}
+              <th scope="col" class="num-col">P. Venta</th>
+              <th scope="col">Estado</th>
+              ${isAdmin ? '<th scope="col">Acciones</th>' : ''}
             </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            ${rows.map((d) => `
+              <tr>
+                <th scope="row">${escapeHtml(d.p.nombre)}<br><span class="text-muted" style="font-weight:400;font-size:0.8rem;">${escapeHtml(d.marca.nombre)} · ${escapeHtml(d.cat.nombre)}</span></th>
+                <td data-label="SKU" class="mono">${escapeHtml(d.v.sku)}</td>
+                <td data-label="Talla / Color">
+                  <span style="display:inline-flex;align-items:center;gap:6px;">
+                    <span class="swatch" style="background:${d.color.hex}"></span>
+                    ${escapeHtml(d.talla.nombre)} · ${escapeHtml(d.color.nombre)}
+                  </span>
+                </td>
+                <td data-label="Local 1" class="num-col">${d.l1}</td>
+                <td data-label="Local 2" class="num-col">${d.l2}</td>
+                <td data-label="Total" class="num-col"><strong>${d.total}</strong></td>
+                ${isAdmin ? `<td data-label="P. Compra" class="num-col mono">${money(d.p.precio_compra)}</td>` : ''}
+                <td data-label="P. Venta" class="num-col mono">${money(d.p.precio_venta)}</td>
+                <td data-label="Estado">${statusBadge(d.estado)}</td>
+                ${isAdmin ? `
+                  <td data-label="Acciones">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${d.p.id}">Editar</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-adjust-var="${d.v.id}">Ajustar</button>
+                    </div>
+                  </td>
+                ` : ''}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
   `;
 }
 
@@ -570,8 +655,10 @@ function renderInventarioView(user) {
 function renderKardexView() {
   const kf = state.kdxFilters;
   const rows = state.kardex.filter((k) => {
+    const det = variantDetails(byId(state.variantes, k.variante_id));
     if (kf.local && String(k.local_id) !== kf.local) return false;
     if (kf.tipo && k.tipo_ajuste !== kf.tipo) return false;
+    if (kf.q && !(`${det.p.nombre} ${det.v.sku} ${k.motivo} ${k.usuario}`.toLowerCase().includes(kf.q.toLowerCase()))) return false;
     return true;
   });
   return `
@@ -588,8 +675,12 @@ function renderKardexView() {
     <div class="card">
       <div class="filter-bar">
         <div class="field">
+          <label for="kdx-filter-q">Buscar por SKU, prenda o motivo</label>
+          <input id="kdx-filter-q" type="search" value="${escapeHtml(kf.q)}" placeholder="Ej. PAN-CHI02, guía interna…">
+        </div>
+        <div class="field">
           <label for="kdx-filter-local">Filtrar por Local</label>
-          <select id="kdx-filter-local"><option value="">Todos los locales</option>${state.locales.map((l) => `<option value="${l.id}" ${kf.local === String(l.id) ? 'selected' : ''}>${l.short}</option>`).join('')}</select>
+          <select id="kdx-filter-local"><option value="">Todos los locales</option>${state.locales.map((l) => `<option value="${l.id}" ${kf.local === String(l.id) ? 'selected' : ''}>${escapeHtml(l.short)}</option>`).join('')}</select>
         </div>
         <div class="field">
           <label for="kdx-filter-tipo">Tipo de Movimiento</label>
@@ -618,21 +709,21 @@ function renderKardexView() {
           </tr>
         </thead>
         <tbody>
-          ${rows.map((k) => {
+          ${rows.length === 0 ? `<tr><td colspan="9" class="text-muted">No hay movimientos de Kardex que coincidan con el filtro.</td></tr>` : rows.map((k) => {
             const det = variantDetails(byId(state.variantes, k.variante_id));
             const loc = byId(state.locales, k.local_id);
             const sign = k.cantidad > 0 ? `+${k.cantidad}` : `${k.cantidad}`;
             return `
               <tr>
-                <th scope="row" class="mono">${k.fecha}</th>
-                <td data-label="Prenda">${det.p.nombre} <span class="mono text-muted">(${det.v.sku})</span></td>
-                <td data-label="Local">${loc.short}</td>
-                <td data-label="Tipo"><span class="badge ${k.cantidad >= 0 ? 'badge-ok' : 'badge-warn'}">${k.tipo_ajuste}</span></td>
+                <th scope="row" class="mono">${escapeHtml(k.fecha)}</th>
+                <td data-label="Prenda">${escapeHtml(det.p.nombre)} <span class="mono text-muted">(${escapeHtml(det.v.sku)})</span></td>
+                <td data-label="Local">${escapeHtml(loc.short)}</td>
+                <td data-label="Tipo"><span class="badge ${k.cantidad >= 0 ? 'badge-ok' : 'badge-warn'}">${escapeHtml(k.tipo_ajuste)}</span></td>
                 <td data-label="Anterior" class="num-col">${k.stock_anterior}</td>
                 <td data-label="Variación" class="num-col"><strong>${sign}</strong></td>
                 <td data-label="Resultante" class="num-col">${k.stock_resultante}</td>
-                <td data-label="Motivo">${k.motivo}</td>
-                <td data-label="Usuario" class="mono">${k.usuario}</td>
+                <td data-label="Motivo">${escapeHtml(k.motivo)}</td>
+                <td data-label="Usuario" class="mono">${escapeHtml(k.usuario)}</td>
               </tr>
             `;
           }).join('')}
@@ -647,6 +738,7 @@ function renderPosView(user) {
   const local = byId(state.locales, state.activeLocalId);
   const query = state.posQuery.toLowerCase();
   const items = state.variantes.map(variantDetails).filter((d) => {
+    if (state.posCat && String(d.p.categoria_id) !== state.posCat) return false;
     if (!query) return true;
     return `${d.v.sku} ${d.p.nombre} ${d.color.nombre} ${d.talla.nombre}`.toLowerCase().includes(query);
   });
@@ -658,7 +750,7 @@ function renderPosView(user) {
   return `
     <div class="page-header">
       <div>
-        <h1>Mostrador POS — ${local.short}</h1>
+        <h1>Mostrador POS — ${escapeHtml(local.short)}</h1>
         <p class="text-muted">Registro ágil de salida por venta en tienda con cálculo en servidor y cobro declarativo (sin pasarela online).</p>
       </div>
     </div>
@@ -667,7 +759,13 @@ function renderPosView(user) {
       <section class="card" aria-labelledby="pos-catalog-h">
         <div class="field">
           <label for="pos-search" id="pos-catalog-h">Buscar prenda por SKU, nombre o talla</label>
-          <input id="pos-search" type="search" value="${state.posQuery}" placeholder="Escanea o escribe SKU (ej. CAM-OXF01-BCO-M)...">
+          <input id="pos-search" type="search" value="${escapeHtml(state.posQuery)}" placeholder="Escanea o escribe SKU (ej. CAM-OXF01-BCO-M)…">
+        </div>
+        <div class="chip-bar" role="group" aria-label="Filtrar prendas del mostrador por categoría">
+          <button type="button" class="chip-btn" data-pos-cat="" aria-pressed="${state.posCat === ''}">Todas</button>
+          ${state.categorias.map((c) => `
+            <button type="button" class="chip-btn" data-pos-cat="${c.id}" aria-pressed="${state.posCat === String(c.id)}">${escapeHtml(c.nombre)}</button>
+          `).join('')}
         </div>
         <div class="pos-catalog-grid">
           ${items.map((d) => {
@@ -677,13 +775,13 @@ function renderPosView(user) {
             return `
               <button type="button" class="pos-item-card" data-add-cart="${d.v.id}" ${remaining <= 0 ? 'disabled' : ''}>
                 <div class="pos-item-top">
-                  <span class="mono" style="font-size:0.75rem;color:var(--ink-secondary);">${d.v.sku}</span>
+                  <span class="mono" style="font-size:0.75rem;color:var(--ink-secondary);">${escapeHtml(d.v.sku)}</span>
                   <span class="badge ${remaining > 0 ? 'badge-ok' : 'badge-danger'}">${remaining} disp.</span>
                 </div>
-                <strong style="font-size:0.94rem;">${d.p.nombre}</strong>
+                <strong style="font-size:0.94rem;">${escapeHtml(d.p.nombre)}</strong>
                 <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--ink-secondary);">
                   <span class="swatch" style="background:${d.color.hex}"></span>
-                  <span>Talla ${d.talla.nombre} · ${d.color.nombre}</span>
+                  <span>Talla ${escapeHtml(d.talla.nombre)} · ${escapeHtml(d.color.nombre)}</span>
                 </div>
                 <strong class="mono" style="margin-top:auto;color:var(--brand-primary);font-size:1.05rem;">${money(d.p.precio_venta)}</strong>
               </button>
@@ -695,7 +793,7 @@ function renderPosView(user) {
       <aside class="pos-ticket-card" aria-labelledby="pos-ticket-h">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <h2 id="pos-ticket-h">Detalle de Venta</h2>
-          <span class="badge badge-neutral">${user.username}</span>
+          <span class="badge badge-neutral">${escapeHtml(user.username)}</span>
         </div>
         <div class="cart-list">
           ${state.cart.length === 0 ? '<p class="text-muted">Selecciona prendas del listado para iniciar una venta.</p>' : state.cart.map((c) => {
@@ -703,8 +801,8 @@ function renderPosView(user) {
             return `
               <div class="cart-row">
                 <div>
-                  <strong style="font-size:0.88rem;">${det.p.nombre}</strong>
-                  <div class="text-muted mono" style="font-size:0.76rem;">${det.talla.nombre} · ${money(c.precio)} c/u</div>
+                  <strong style="font-size:0.88rem;">${escapeHtml(det.p.nombre)}</strong>
+                  <div class="text-muted mono" style="font-size:0.76rem;">${escapeHtml(det.talla.nombre)} · ${money(c.precio)} c/u</div>
                 </div>
                 <div class="qty-control">
                   <button type="button" data-cart-dec="${c.variante_id}" aria-label="Disminuir cantidad">−</button>
@@ -739,13 +837,43 @@ function renderPosView(user) {
 // 5. Historial de Ventas
 function renderVentasView(user) {
   const isAdmin = user.rol === 'ADMINISTRADOR';
-  const rows = state.ventas.filter((v) => isAdmin || v.local_id === user.local_id);
+  const sf = state.salesFilters;
+  const rows = state.ventas.filter((v) => {
+    if (!isAdmin && v.local_id !== user.local_id) return false;
+    if (isAdmin && sf.local && String(v.local_id) !== sf.local) return false;
+    if (sf.estado && v.estado !== sf.estado) return false;
+    if (sf.q && !v.numero_ticket.toLowerCase().includes(sf.q.toLowerCase())) return false;
+    return true;
+  });
 
   return `
     <div class="page-header">
       <div>
         <h1>Historial de Ventas Internas</h1>
-        <p class="text-muted">${isAdmin ? 'Consolidado de tickets de ambos locales con opción de anulación supervisada.' : `Tickets emitidos en ${byId(state.locales, user.local_id).short}.`}</p>
+        <p class="text-muted">${isAdmin ? 'Consolidado de tickets de ambos locales con opción de anulación supervisada.' : `Tickets emitidos en ${escapeHtml(byId(state.locales, user.local_id).short)}.`}</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <div class="field">
+          <label for="sales-q">Buscar por N° de ticket</label>
+          <input id="sales-q" type="search" value="${escapeHtml(sf.q)}" placeholder="Ej. TICK-L1-000145…">
+        </div>
+        ${isAdmin ? `
+          <div class="field">
+            <label for="sales-local">Local</label>
+            <select id="sales-local"><option value="">Todos</option>${state.locales.map((l) => `<option value="${l.id}" ${sf.local === String(l.id) ? 'selected' : ''}>${escapeHtml(l.short)}</option>`).join('')}</select>
+          </div>
+        ` : ''}
+        <div class="field">
+          <label for="sales-estado">Estado</label>
+          <select id="sales-estado">
+            <option value="">Todos</option>
+            <option value="COMPLETADA" ${sf.estado === 'COMPLETADA' ? 'selected' : ''}>COMPLETADA</option>
+            <option value="ANULADA" ${sf.estado === 'ANULADA' ? 'selected' : ''}>ANULADA</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -765,17 +893,17 @@ function renderVentasView(user) {
           </tr>
         </thead>
         <tbody>
-          ${rows.map((s) => {
+          ${rows.length === 0 ? `<tr><td colspan="8" class="text-muted">No hay ventas que coincidan con el filtro.</td></tr>` : rows.map((s) => {
             const loc = byId(state.locales, s.local_id);
             const usr = byId(state.usuarios, s.usuario_id);
             const payTxt = s.pagos.map((p) => `${byId(state.metodosPago, p.metodo_pago_id).nombre}: ${money(p.monto)}`).join(' + ');
             return `
               <tr>
-                <th scope="row" class="mono">${s.numero_ticket}</th>
-                <td data-label="Fecha" class="mono">${s.fecha_venta}</td>
-                <td data-label="Local">${loc.short}</td>
-                <td data-label="Vendedor">${usr ? usr.username : '—'}</td>
-                <td data-label="Medios">${payTxt}</td>
+                <th scope="row" class="mono">${escapeHtml(s.numero_ticket)}</th>
+                <td data-label="Fecha" class="mono">${escapeHtml(s.fecha_venta)}</td>
+                <td data-label="Local">${escapeHtml(loc.short)}</td>
+                <td data-label="Vendedor">${usr ? escapeHtml(usr.username) : '—'}</td>
+                <td data-label="Medios">${escapeHtml(payTxt)}</td>
                 <td data-label="Total" class="num-col mono"><strong>${money(s.total)}</strong></td>
                 <td data-label="Estado">${statusBadge(s.estado)}</td>
                 <td data-label="Acciones">
@@ -844,8 +972,8 @@ function renderCatalogosView() {
                 return `
                   <tr>
                     <th scope="row" class="mono">#${item.id}</th>
-                    <td data-label="Nombre"><strong>${item.nombre}</strong></td>
-                    ${active === 'colores' ? `<td data-label="HEX"><span style="display:inline-flex;align-items:center;gap:8px;" class="mono"><span class="swatch" style="background:${item.hex}"></span>${item.hex}</span></td>` : ''}
+                    <td data-label="Nombre"><strong>${escapeHtml(item.nombre)}</strong></td>
+                    ${active === 'colores' ? `<td data-label="HEX"><span style="display:inline-flex;align-items:center;gap:8px;" class="mono"><span class="swatch" style="background:${item.hex}"></span>${escapeHtml(item.hex)}</span></td>` : ''}
                     <td data-label="Uso">${active === 'metodosPago' ? '<span class="badge badge-ok">Activo (Declarativo)</span>' : refs > 0 ? `<span class="badge badge-brand">${refs} registros (Protegido RF-28)</span>` : '<span class="badge badge-neutral">Sin uso directo</span>'}</td>
                   </tr>
                 `;
@@ -858,16 +986,53 @@ function renderCatalogosView() {
   `;
 }
 
+// Calculador compartido para Reportes y Vista Previa
+function computeReportStats() {
+  const rf = state.repFilters;
+  const validSales = state.ventas.filter((v) => {
+    if (v.estado !== 'COMPLETADA') return false;
+    if (rf.local && String(v.local_id) !== rf.local) return false;
+    return true;
+  });
+
+  let revL1 = 0;
+  let revL2 = 0;
+  let totalRevenue = 0;
+  let totalCost = 0;
+  let totalUnits = 0;
+  const countsByVar = {};
+
+  validSales.forEach((v) => {
+    let saleFilteredSubtotal = 0;
+    v.items.forEach((it) => {
+      const det = variantDetails(byId(state.variantes, it.variante_id));
+      if (rf.cat && String(det.p.categoria_id) !== rf.cat) return;
+      const lineTotal = it.subtotal;
+      saleFilteredSubtotal += lineTotal;
+      totalCost += (it.costo_unitario || 0) * it.cantidad;
+      totalUnits += it.cantidad;
+      countsByVar[it.variante_id] = (countsByVar[it.variante_id] || 0) + it.cantidad;
+    });
+    const ratio = v.subtotal > 0 ? saleFilteredSubtotal / v.subtotal : 0;
+    const netSale = Number((v.total * ratio).toFixed(2));
+    totalRevenue += netSale;
+    if (v.local_id === 1) revL1 += netSale;
+    if (v.local_id === 2) revL2 += netSale;
+  });
+
+  const maxRev = Math.max(revL1, revL2, 1);
+  const margin = totalRevenue - totalCost;
+  const ranking = Object.entries(countsByVar)
+    .map(([vid, qty]) => ({ det: variantDetails(byId(state.variantes, vid)), qty }))
+    .sort((a, b) => b.qty - a.qty);
+
+  return { validSalesCount: validSales.length, revL1, revL2, maxRev, totalRevenue, margin, totalUnits, ranking };
+}
+
 // 7. Reportes e Ingresos
 function renderReportesView() {
-  const valid = state.ventas.filter((v) => v.estado === 'COMPLETADA');
-  const revL1 = valid.filter((v) => v.local_id === 1).reduce((s, v) => s + v.total, 0);
-  const revL2 = valid.filter((v) => v.local_id === 2).reduce((s, v) => s + v.total, 0);
-  const maxRev = Math.max(revL1, revL2, 1);
-
-  const countsByVar = {};
-  valid.forEach((v) => v.items.forEach((it) => { countsByVar[it.variante_id] = (countsByVar[it.variante_id] || 0) + it.cantidad; }));
-  const ranking = Object.entries(countsByVar).map(([vid, qty]) => ({ det: variantDetails(byId(state.variantes, vid)), qty })).sort((a, b) => b.qty - a.qty);
+  const rf = state.repFilters;
+  const st = computeReportStats();
 
   return `
     <div class="page-header">
@@ -876,37 +1041,72 @@ function renderReportesView() {
         <p class="text-muted">Cálculo automático excluyendo tickets anulados (<code>estado = 'COMPLETADA'</code>).</p>
       </div>
       <div class="page-header-actions">
-        <button type="button" class="btn btn-secondary" id="rep-export-csv">Exportar CSV / Excel</button>
-        <button type="button" class="btn btn-primary" id="rep-print-pdf">Imprimir Reporte PDF</button>
+        <button type="button" class="btn btn-primary" id="rep-preview-btn">Vista Previa de Reporte Ejecutivo</button>
       </div>
     </div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <div class="field">
+          <label for="rep-local">Filtrar por Local</label>
+          <select id="rep-local"><option value="">Ambos locales (Consolidado)</option>${state.locales.map((l) => `<option value="${l.id}" ${rf.local === String(l.id) ? 'selected' : ''}>${escapeHtml(l.short)}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="rep-cat">Filtrar por Categoría</label>
+          <select id="rep-cat"><option value="">Todas las categorías</option>${state.categorias.map((c) => `<option value="${c.id}" ${rf.cat === String(c.id) ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`).join('')}</select>
+        </div>
+      </div>
+    </div>
+
+    <section class="kpi-grid" aria-label="Totales del reporte filtrado">
+      <div class="kpi-card">
+        <span class="kpi-label">Ingresos Netos</span>
+        <strong class="kpi-value mono">${money(st.totalRevenue)}</strong>
+        <span class="kpi-sub">${st.validSalesCount} tickets completados</span>
+      </div>
+      <div class="kpi-card kpi-ok">
+        <span class="kpi-label">Margen Bruto Estimado</span>
+        <strong class="kpi-value mono">${money(st.margin)}</strong>
+        <span class="kpi-sub">Uso exclusivo de Administrador</span>
+      </div>
+      <div class="kpi-card kpi-bronze">
+        <span class="kpi-label">Unidades Vendidas</span>
+        <strong class="kpi-value">${st.totalUnits} u.</strong>
+        <span class="kpi-sub">Despacho efectivo en mostrador</span>
+      </div>
+    </section>
 
     <div class="split-2">
       <section class="card">
         <h2>Comparativo entre Locales (Ingresos Netos)</h2>
         <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">
           <div>
-            <div style="display:flex;justify-content:space-between;"><strong>Local 1 — Av. San Martín</strong><span class="mono">${money(revL1)}</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${(revL1 / maxRev) * 100}%"></div></div>
+            <div style="display:flex;justify-content:space-between;"><strong>Local 1 — Av. San Martín</strong><span class="mono">${money(st.revL1)}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(st.revL1 / st.maxRev) * 100}%"></div></div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;"><strong>Local 2 — Av. Bolognesi</strong><span class="mono">${money(revL2)}</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${(revL2 / maxRev) * 100}%"></div></div>
+            <div style="display:flex;justify-content:space-between;"><strong>Local 2 — Av. Bolognesi</strong><span class="mono">${money(st.revL2)}</span></div>
+            <div class="bar-track"><div class="bar-fill bar-fill-bronze" style="width:${(st.revL2 / st.maxRev) * 100}%"></div></div>
           </div>
         </div>
         <hr style="border:0;border-top:1px solid var(--border-subtle);margin:16px 0;">
         <h2 style="margin-bottom:8px;">Presets de Filtros Guardados (RF-62)</h2>
         <div class="alert-list">
-          ${state.presets.map((pr) => `<div class="alert-row"><span>${pr.nombre_reporte}</span><span class="badge badge-neutral">${pr.filtros_json.rango}</span></div>`).join('')}
+          ${state.presets.map((pr) => `
+            <button type="button" class="alert-row preset-btn" data-apply-preset="${pr.id}" aria-pressed="${state.selectedPresetId === pr.id}">
+              <span>${escapeHtml(pr.nombre_reporte)}</span>
+              <span class="badge badge-neutral">${escapeHtml(pr.filtros_json.etiqueta)}</span>
+            </button>
+          `).join('')}
         </div>
       </section>
 
       <section class="card">
         <h2>Ranking de Prendas Vendidas</h2>
         <div class="alert-list" style="margin-top:14px;">
-          ${ranking.length === 0 ? '<p class="text-muted">Sin ventas completadas aún.</p>' : ranking.map((r, idx) => `
+          ${st.ranking.length === 0 ? '<p class="text-muted">Sin ventas completadas para el filtro actual.</p>' : st.ranking.map((r, idx) => `
             <div class="alert-row">
-              <div><strong>#${idx + 1} ${r.det.p.nombre}</strong><div class="text-muted mono" style="font-size:0.78rem;">${r.det.v.sku}</div></div>
+              <div><strong>#${idx + 1} ${escapeHtml(r.det.p.nombre)}</strong><div class="text-muted mono" style="font-size:0.78rem;">${escapeHtml(r.det.v.sku)}</div></div>
               <span class="badge badge-brand">${r.qty} u. vendidas</span>
             </div>
           `).join('')}
@@ -918,6 +1118,14 @@ function renderReportesView() {
 
 // 8. Auditoría Inmutable (INSERT ONLY)
 function renderAuditoriaView() {
+  const af = state.audFilters;
+  const actions = Array.from(new Set(state.auditoria.map((a) => a.accion)));
+  const rows = state.auditoria.filter((a) => {
+    if (af.accion && a.accion !== af.accion) return false;
+    if (af.q && !(`${a.usuario} ${a.accion} ${a.entidad} ${a.detalle}`.toLowerCase().includes(af.q.toLowerCase()))) return false;
+    return true;
+  });
+
   return `
     <div class="page-header">
       <div>
@@ -926,9 +1134,25 @@ function renderAuditoriaView() {
       </div>
     </div>
 
+    <div class="card">
+      <div class="filter-bar">
+        <div class="field">
+          <label for="aud-q">Buscar por usuario, entidad o detalle</label>
+          <input id="aud-q" type="search" value="${escapeHtml(af.q)}" placeholder="Ej. admin, TICK-L1, Kardex…">
+        </div>
+        <div class="field">
+          <label for="aud-accion">Tipo de Acción</label>
+          <select id="aud-accion">
+            <option value="">Todas las acciones</option>
+            ${actions.map((act) => `<option value="${escapeHtml(act)}" ${af.accion === act ? 'selected' : ''}>${escapeHtml(act)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+
     <div tabindex="0" role="region" aria-labelledby="aud-table-cap" class="table-wrapper">
       <table class="data-table">
-        <caption id="aud-table-cap">Eventos auditados (${state.auditoria.length})</caption>
+        <caption id="aud-table-cap">Eventos auditados (${rows.length})</caption>
         <thead>
           <tr>
             <th scope="col">Fecha</th>
@@ -940,14 +1164,14 @@ function renderAuditoriaView() {
           </tr>
         </thead>
         <tbody>
-          ${state.auditoria.map((a) => `
+          ${rows.length === 0 ? `<tr><td colspan="6" class="text-muted">No hay registros de auditoría para el filtro aplicado.</td></tr>` : rows.map((a) => `
             <tr>
-              <th scope="row" class="mono">${a.fecha}</th>
-              <td data-label="Usuario" class="mono">${a.usuario}</td>
-              <td data-label="Acción"><span class="badge ${a.accion.includes('FAILED') || a.accion.includes('ANULAR') ? 'badge-danger' : 'badge-neutral'}">${a.accion}</span></td>
-              <td data-label="Entidad" class="mono">${a.entidad} #${a.entidad_id}</td>
-              <td data-label="Detalle">${a.detalle}</td>
-              <td data-label="IP" class="mono">${a.ip}</td>
+              <th scope="row" class="mono">${escapeHtml(a.fecha)}</th>
+              <td data-label="Usuario" class="mono">${escapeHtml(a.usuario)}</td>
+              <td data-label="Acción"><span class="badge ${a.accion.includes('FAILED') || a.accion.includes('ANULAR') || a.accion.includes('BLOCKED') ? 'badge-danger' : 'badge-neutral'}">${escapeHtml(a.accion)}</span></td>
+              <td data-label="Entidad" class="mono">${escapeHtml(a.entidad)} #${a.entidad_id}</td>
+              <td data-label="Detalle">${escapeHtml(a.detalle)}</td>
+              <td data-label="IP" class="mono">${escapeHtml(a.ip)}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -962,7 +1186,7 @@ function renderUsuariosView() {
     <div class="page-header">
       <div>
         <h1>Administración de Usuarios y Roles (RBAC)</h1>
-        <p class="text-muted">Control de cuentas, asignaciones de tienda y desbloqueo tras 3 intentos fallidos (RF-06, RF-10..14).</p>
+        <p class="text-muted">Control de cuentas, asignaciones de tienda, reseteo de clave y desbloqueo tras 3 intentos fallidos (RF-06, RF-10..14, RF-73).</p>
       </div>
       <div class="page-header-actions">
         <button type="button" class="btn btn-primary" id="usr-new-btn">+ Nuevo Usuario</button>
@@ -986,20 +1210,20 @@ function renderUsuariosView() {
         <tbody>
           ${state.usuarios.map((u) => {
             const loc = u.local_id ? byId(state.locales, u.local_id).short : 'Todos (Global)';
-            const est = u.bloqueado ? 'Bloqueado' : (u.activo ? 'Óptimo' : 'ANULADA');
             const label = u.bloqueado ? 'Bloqueado' : (u.activo ? 'Activo' : 'Inactivo');
             return `
               <tr>
-                <th scope="row">${u.nombre_completo}</th>
-                <td data-label="Usuario" class="mono">${u.username}</td>
-                <td data-label="DNI" class="mono">${u.documento_identidad}</td>
-                <td data-label="Rol"><span class="badge badge-brand">${u.rol}</span></td>
-                <td data-label="Local">${loc}</td>
+                <th scope="row">${escapeHtml(u.nombre_completo)}</th>
+                <td data-label="Usuario" class="mono">${escapeHtml(u.username)}</td>
+                <td data-label="DNI" class="mono">${escapeHtml(u.documento_identidad)}</td>
+                <td data-label="Rol"><span class="badge badge-brand">${escapeHtml(u.rol)}</span></td>
+                <td data-label="Local">${escapeHtml(loc)}</td>
                 <td data-label="Estado"><span class="badge ${u.bloqueado || !u.activo ? 'badge-danger' : 'badge-ok'}">${label}</span></td>
                 <td data-label="Acciones">
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     ${u.bloqueado ? `<button type="button" class="btn btn-secondary btn-sm" data-unlock-user="${u.id}">Desbloquear</button>` : ''}
-                    ${u.id !== state.currentUserId ? `<button type="button" class="btn btn-ghost btn-sm" data-toggle-user="${u.id}">${u.activo ? 'Desactivar' : 'Reactivar'}</button>` : '<span class="text-muted" style="font-size:0.8rem;">Sesión actual</span>'}
+                    <button type="button" class="btn btn-secondary btn-sm" data-reset-pwd="${u.id}">Resetear Clave</button>
+                    ${u.id !== state.currentUserId ? `<button type="button" class="btn btn-ghost btn-sm" data-toggle-user="${u.id}">${u.activo ? 'Desactivar' : 'Reactivar'}</button>` : '<span class="text-muted" style="font-size:0.8rem;align-self:center;">Sesión actual</span>'}
                   </div>
                 </td>
               </tr>
@@ -1011,17 +1235,25 @@ function renderUsuariosView() {
   `;
 }
 
-// 10. Catálogo Digital Público (Sin login, sin precio_compra, sin pasarela de pago)
+// 10. Catálogo Digital Público (Sin login, sin precio_compra, sin pasarela de pago ni salidas externas)
 function renderPublicCatalogView() {
   const pf = state.pubFilters;
   const user = currentUser();
+  const hasPubFilters = Boolean(pf.q || pf.cat || pf.talla || pf.color);
   const cards = state.productos.filter((p) => p.activo).map((p) => {
     const vars = state.variantes.filter((v) => v.producto_id === p.id).map(variantDetails);
     const cat = byId(state.categorias, p.categoria_id);
     const marca = byId(state.marcas, p.marca_id);
     const l1 = vars.reduce((s, d) => s + d.l1, 0);
     const l2 = vars.reduce((s, d) => s + d.l2, 0);
-    return { p, vars, cat, marca, l1, l2, mainVar: vars[0] };
+    const selectedColorId = state.publicCardColors[p.id] || vars[0]?.color.id;
+    const activeVar = vars.find((v) => v.color.id === selectedColorId) || vars[0];
+    const uniqueColors = [];
+    vars.forEach((v) => {
+      if (!uniqueColors.some((c) => c.id === v.color.id)) uniqueColors.push(v.color);
+    });
+    const uniqueSizes = Array.from(new Set(vars.map((v) => v.talla.nombre)));
+    return { p, vars, cat, marca, l1, l2, activeVar, uniqueColors, uniqueSizes };
   }).filter((item) => {
     if (pf.q && !(`${item.p.nombre} ${item.p.descripcion} ${item.marca.nombre}`.toLowerCase().includes(pf.q.toLowerCase()))) return false;
     if (pf.cat && String(item.p.categoria_id) !== pf.cat) return false;
@@ -1033,25 +1265,33 @@ function renderPublicCatalogView() {
   return `
     <header class="public-header">
       <div>
-        <span class="brand-mark">Machi's</span>
+        <span class="brand-mark"><span class="brand-crest" aria-hidden="true">M</span> Machi's</span>
         <span class="brand-sub">Indumentaria Masculina — Tacna, Perú</span>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;">
+      <nav aria-label="Navegación pública" class="public-nav">
+        <a href="#public-branches" class="btn btn-ghost btn-sm">Sucursales en Tacna</a>
         <button type="button" class="btn btn-primary btn-sm" id="pub-staff-btn">
           ${user ? 'Volver al Panel Interno' : 'Acceso Personal'}
         </button>
-      </div>
+      </nav>
     </header>
 
     <main id="main-content" class="page-content" tabindex="-1">
       <section class="public-hero">
         <div>
-          <h1>Catálogo Oficial de Tienda</h1>
-          <p>Explora nuestras prendas vigentes y consulta la disponibilidad física en tiempo real en nuestras dos sucursales de Tacna. Atención directa en tienda o por WhatsApp.</p>
+          <span class="public-kicker">Colección Permanente · Stock Verificado</span>
+          <h1>Vitrina Digital de Indumentaria Masculina</h1>
+          <p>Explora nuestras prendas vigentes, previsualiza cada tono disponible y verifica en tiempo real la existencia física en nuestras dos tiendas de Tacna.</p>
         </div>
-        <div style="font-size:0.85rem;color:#DCE8F2;">
-          <div><strong>Local 1:</strong> Av. San Martín N° 450</div>
-          <div><strong>Local 2:</strong> Av. Bolognesi N° 820</div>
+        <div class="hero-stores-card">
+          <div class="hero-store-item">
+            <strong>Local 1 — Centro Histórico</strong><br>
+            <span>Av. San Martín N° 450 · Tel. 052-412345</span>
+          </div>
+          <div class="hero-store-item">
+            <strong>Local 2 — Zona Comercial</strong><br>
+            <span>Av. Bolognesi N° 820 · Tel. 052-429876</span>
+          </div>
         </div>
       </section>
 
@@ -1059,46 +1299,91 @@ function renderPublicCatalogView() {
         <div class="filter-bar">
           <div class="field">
             <label for="pub-q">Buscar prenda o estilo</label>
-            <input id="pub-q" type="search" value="${pf.q}" placeholder="Ej. Camisa Oxford, Polo Pima, Jeans...">
+            <input id="pub-q" type="search" value="${escapeHtml(pf.q)}" placeholder="Ej. Camisa Oxford, Polo Pima, Jeans…">
           </div>
           <div class="field">
             <label for="pub-cat">Categoría</label>
-            <select id="pub-cat"><option value="">Todas</option>${state.categorias.map((c) => `<option value="${c.id}" ${pf.cat === String(c.id) ? 'selected' : ''}>${c.nombre}</option>`).join('')}</select>
+            <select id="pub-cat"><option value="">Todas</option>${state.categorias.map((c) => `<option value="${c.id}" ${pf.cat === String(c.id) ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`).join('')}</select>
           </div>
           <div class="field">
             <label for="pub-talla">Talla</label>
-            <select id="pub-talla"><option value="">Todas</option>${state.tallas.map((t) => `<option value="${t.id}" ${pf.talla === String(t.id) ? 'selected' : ''}>${t.nombre}</option>`).join('')}</select>
+            <select id="pub-talla"><option value="">Todas</option>${state.tallas.map((t) => `<option value="${t.id}" ${pf.talla === String(t.id) ? 'selected' : ''}>${escapeHtml(t.nombre)}</option>`).join('')}</select>
           </div>
           <div class="field">
             <label for="pub-color">Color</label>
-            <select id="pub-color"><option value="">Todos</option>${state.colores.map((c) => `<option value="${c.id}" ${pf.color === String(c.id) ? 'selected' : ''}>${c.nombre}</option>`).join('')}</select>
+            <select id="pub-color"><option value="">Todos</option>${state.colores.map((c) => `<option value="${c.id}" ${pf.color === String(c.id) ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`).join('')}</select>
           </div>
         </div>
+        ${hasPubFilters ? `<div class="filter-actions"><button type="button" class="btn btn-ghost btn-sm" id="pub-clear-filters">Limpiar filtros (${cards.length} prendas)</button></div>` : ''}
       </section>
 
-      <section class="catalog-grid" aria-label="Prendas disponibles">
-        ${cards.map((c) => `
-          <article class="product-card">
-            <div class="garment-visual">
-              ${garmentSvg(c.cat.silueta, c.mainVar ? c.mainVar.color.hex : '#0F3D5E')}
-              <span class="badge ${c.l1 + c.l2 > 0 ? 'badge-ok' : 'badge-danger'}" style="position:absolute;top:10px;right:10px;">
-                ${c.l1 + c.l2 > 0 ? 'Disponible' : 'Temporalmente Agotado'}
-              </span>
-            </div>
-            <div class="product-card-body">
-              <span class="text-muted" style="font-size:0.78rem;">${c.marca.nombre} · ${c.cat.nombre}</span>
-              <h2>${c.p.nombre}</h2>
-              <p class="price-tag">${money(c.p.precio_venta)}</p>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:0.78rem;">
-                <span class="badge ${c.l1 > 0 ? 'badge-neutral' : 'badge-danger'}">San Martín: ${c.l1 > 0 ? `${c.l1} u.` : 'Agotado'}</span>
-                <span class="badge ${c.l2 > 0 ? 'badge-neutral' : 'badge-danger'}">Bolognesi: ${c.l2 > 0 ? `${c.l2} u.` : 'Agotado'}</span>
+      ${cards.length === 0 ? `
+        <div class="empty-panel">
+          <strong>No encontramos prendas con esa combinación de filtros.</strong>
+          <button type="button" class="btn btn-secondary btn-sm" id="pub-clear-empty">Ver toda la colección</button>
+        </div>
+      ` : `
+        <section class="catalog-grid" aria-label="Prendas disponibles">
+          ${cards.map((c) => `
+            <article class="product-card">
+              <div class="garment-visual">
+                ${garmentSvg(c.cat.silueta, c.activeVar ? c.activeVar.color.hex : '#0F3D5E')}
+                <span class="badge ${c.l1 + c.l2 > 0 ? 'badge-ok' : 'badge-danger'}" style="position:absolute;top:12px;right:12px;">
+                  ${c.l1 + c.l2 > 0 ? 'Disponible' : 'Temporalmente Agotado'}
+                </span>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" style="margin-top:auto;" data-public-detail="${c.p.id}">Ver Tallas y Consultar</button>
-            </div>
-          </article>
-        `).join('')}
-      </section>
+              <div class="product-card-body">
+                <div class="variant-meta-strip">
+                  <span class="text-muted" style="font-size:0.78rem;">${escapeHtml(c.marca.nombre)} · ${escapeHtml(c.cat.nombre)}</span>
+                  <div style="display:flex;gap:4px;" aria-label="Colores disponibles">
+                    ${c.uniqueColors.map((col) => `
+                      <button type="button" class="swatch-btn" data-card-prod="${c.p.id}" data-card-color="${col.id}" aria-pressed="${c.activeVar?.color.id === col.id}" title="Ver en ${escapeHtml(col.nombre)}" aria-label="Previsualizar ${escapeHtml(c.p.nombre)} en ${escapeHtml(col.nombre)}">
+                        <span style="background:${col.hex}"></span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                <h2>${escapeHtml(c.p.nombre)}</h2>
+                <div class="variant-meta-strip">
+                  <p class="price-tag">${money(c.p.precio_venta)}</p>
+                  <div class="size-pills" aria-label="Tallas disponibles">
+                    ${c.uniqueSizes.map((sz) => `<span class="size-pill">${escapeHtml(sz)}</span>`).join('')}
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:0.78rem;">
+                  <span class="badge ${c.l1 > 0 ? 'badge-neutral' : 'badge-danger'}">San Martín: ${c.l1 > 0 ? `${c.l1} u.` : 'Agotado'}</span>
+                  <span class="badge ${c.l2 > 0 ? 'badge-neutral' : 'badge-danger'}">Bolognesi: ${c.l2 > 0 ? `${c.l2} u.` : 'Agotado'}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:auto;" data-public-detail="${c.p.id}">Ver tallas y disponibilidad</button>
+              </div>
+            </article>
+          `).join('')}
+        </section>
+      `}
     </main>
+
+    <footer id="public-branches" class="public-footer">
+      <div class="public-footer-inner">
+        <div>
+          <span class="brand-mark"><span class="brand-crest" aria-hidden="true">M</span> Machi's</span>
+          <p class="text-muted" style="margin-top:8px;">Catálogo informativo oficial de stock físico en Tacna. Atención presencial y reserva directa en mostrador.</p>
+        </div>
+        ${state.locales.map((loc) => `
+          <div>
+            <strong>${escapeHtml(loc.short)}</strong>
+            <p class="text-muted" style="margin-top:4px;">${escapeHtml(loc.direccion)}</p>
+            <p class="text-muted">${escapeHtml(loc.horario)}</p>
+            <p class="text-muted mono" style="font-size:0.82rem;">Tel. ${escapeHtml(loc.telefono)}</p>
+          </div>
+        `).join('')}
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+          <strong>Personal de Tienda</strong>
+          <button type="button" class="btn btn-secondary btn-sm" id="pub-footer-login">
+            ${user ? 'Ir al Panel de Gestión' : 'Iniciar Sesión de Personal'}
+          </button>
+        </div>
+      </div>
+    </footer>
   `;
 }
 
@@ -1106,36 +1391,56 @@ function renderPublicCatalogView() {
 function renderLoginView() {
   return `
     <main id="main-content" class="login-shell">
-      <section class="login-card" aria-labelledby="login-title">
+      <section class="login-editorial" aria-label="Identidad del sistema">
         <div>
-          <span class="brand-mark">Machi's</span>
-          <h1 id="login-title" style="margin-top:8px;">Acceso al Sistema</h1>
-          <p class="text-muted">Control de inventario, Kardex y mostrador POS.</p>
-        </div>
-
-        <form id="login-form" novalidate style="display:flex;flex-direction:column;gap:14px;">
-          <div class="field">
-            <label for="login-username">Usuario</label>
-            <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="Ingresa tu usuario">
+          <span class="brand-mark" style="color:#FFFFFF;"><span class="brand-crest" aria-hidden="true">M</span> Machi's</span>
+          <h2 style="margin-top:26px;">SYSELL Web v2.0 — Control Integral de Tiendas</h2>
+          <p>Plataforma interna de gestión para indumentaria masculina en Tacna, sincronizando existencias y operaciones en dos sucursales.</p>
+          <div class="login-pillars">
+            <div class="login-pillar"><strong>Inventario Multilocal &amp; Kardex:</strong> Trazabilidad auditada de ingresos, mermas y traslados entre San Martín y Bolognesi.</div>
+            <div class="login-pillar"><strong>Mostrador POS Ágil:</strong> Registro de salidas en menos de 1 minuto con medios de pago declarativos y ticket interno RF-76.</div>
+            <div class="login-pillar"><strong>Seguridad RBAC (RF-06):</strong> Protección activa de sesión y bloqueo automático al tercer intento fallido consecutivo.</div>
           </div>
-          <div class="field">
-            <label for="login-password">Contraseña</label>
-            <div class="password-wrap">
-              <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingresa tu contraseña">
-              <button type="button" class="btn btn-secondary btn-sm" id="toggle-pwd-btn" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+        </div>
+        <div style="font-size:0.82rem;color:#C2D2E0;">
+          Machi's Indumentaria Masculina · Tacna, Perú
+        </div>
+      </section>
+
+      <section class="login-form-pane">
+        <div class="login-card" aria-labelledby="login-title">
+          <div>
+            <h1 id="login-title">Acceso al Sistema</h1>
+            <p class="text-muted">Ingresa tus credenciales asignadas por administración.</p>
+          </div>
+
+          <form id="login-form" novalidate style="display:flex;flex-direction:column;gap:14px;">
+            <div class="field">
+              <label for="login-username">Usuario</label>
+              <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="Ingresa tu usuario">
             </div>
-          </div>
-          <p id="login-error" class="form-error" role="alert" hidden></p>
-          <button type="submit" class="btn btn-primary btn-lg">Iniciar Sesión</button>
-        </form>
+            <div class="field">
+              <label for="login-password">Contraseña</label>
+              <div class="password-wrap">
+                <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingresa tu contraseña">
+                <button type="button" class="btn btn-secondary btn-sm" id="toggle-pwd-btn" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+              </div>
+            </div>
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-lg">Iniciar Sesión</button>
+          </form>
 
-        <div class="login-creds-box">
-          <strong>Cuentas de prueba configuradas (seeds.sql):</strong><br>
-          Admin: <code class="mono">admin</code> / <code class="mono">Admin1234!</code><br>
-          Vendedor L1: <code class="mono">vendedor1</code> / <code class="mono">Vendedor1234!</code>
+          <details class="login-help-details">
+            <summary>¿Cuentas de demostración del prototipo?</summary>
+            <div class="login-help-body">
+              <div>Administrador: <code class="mono">admin</code> / <code class="mono">Admin1234!</code></div>
+              <div>Vendedor Local 1: <code class="mono">vendedor1</code> / <code class="mono">Vendedor1234!</code></div>
+              <div>Vendedor Local 2: <code class="mono">vendedor2</code> / <code class="mono">Vendedor1234!</code></div>
+            </div>
+          </details>
+
+          <button type="button" class="btn btn-ghost btn-sm" id="login-to-public">← Volver al Catálogo Digital Público</button>
         </div>
-
-        <button type="button" class="btn btn-ghost btn-sm" id="login-to-public">← Volver al Catálogo Digital Público</button>
       </section>
     </main>
   `;
@@ -1180,27 +1485,36 @@ function bindShellEvents() {
   });
 
   // Inventario filters & buttons
-  const bindInv = (id, key) => $(id)?.addEventListener('input', (e) => { state.invFilters[key] = e.target.value; render(); });
-  bindInv('inv-q', 'q');
-  bindInv('inv-min', 'min');
-  bindInv('inv-max', 'max');
-  ['inv-cat', 'inv-talla', 'inv-color', 'inv-estado'].forEach((id) => {
-    const map = { 'inv-cat': 'cat', 'inv-talla': 'talla', 'inv-color': 'color', 'inv-estado': 'estado' };
+  bindLiveInput('inv-q', (v) => { state.invFilters.q = v; });
+  bindLiveInput('inv-min', (v) => { state.invFilters.min = v; });
+  bindLiveInput('inv-max', (v) => { state.invFilters.max = v; });
+  ['inv-cat', 'inv-marca', 'inv-talla', 'inv-color', 'inv-estado'].forEach((id) => {
+    const map = { 'inv-cat': 'cat', 'inv-marca': 'marca', 'inv-talla': 'talla', 'inv-color': 'color', 'inv-estado': 'estado' };
     $(id)?.addEventListener('change', (e) => { state.invFilters[map[id]] = e.target.value; render(); });
   });
+  const clearInvFilters = () => {
+    state.invFilters = { q: '', cat: '', marca: '', talla: '', color: '', estado: '', min: '', max: '' };
+    render();
+  };
+  $('inv-clear-filters')?.addEventListener('click', clearInvFilters);
+  $('inv-clear-empty')?.addEventListener('click', clearInvFilters);
   $('inv-new-product')?.addEventListener('click', () => openProductModal(null));
   $('inv-open-kardex')?.addEventListener('click', () => openKardexModal());
   document.querySelectorAll('[data-edit-prod]').forEach((b) => b.addEventListener('click', () => openProductModal(Number(b.dataset.editProd))));
   document.querySelectorAll('[data-adjust-var]').forEach((b) => b.addEventListener('click', () => openKardexModal({ variante_id: b.dataset.adjustVar })));
 
   // Kardex filters & button
+  bindLiveInput('kdx-filter-q', (v) => { state.kdxFilters.q = v; });
   $('kdx-filter-local')?.addEventListener('change', (e) => { state.kdxFilters.local = e.target.value; render(); });
   $('kdx-filter-tipo')?.addEventListener('change', (e) => { state.kdxFilters.tipo = e.target.value; render(); });
   $('kdx-new-btn')?.addEventListener('click', () => openKardexModal());
 
   // POS
-  $('pos-search')?.addEventListener('input', (e) => { state.posQuery = e.target.value; render(); const inp = $('pos-search'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
-  $('pos-discount')?.addEventListener('input', (e) => { state.posDiscount = Number(e.target.value) || 0; render(); });
+  bindLiveInput('pos-search', (v) => { state.posQuery = v; });
+  bindLiveInput('pos-discount', (v) => { state.posDiscount = Number(v) || 0; });
+  document.querySelectorAll('[data-pos-cat]').forEach((b) => {
+    b.addEventListener('click', () => { state.posCat = b.dataset.posCat; render(); });
+  });
   document.querySelectorAll('[data-add-cart]').forEach((b) => {
     b.addEventListener('click', () => {
       const vid = Number(b.dataset.addCart);
@@ -1239,6 +1553,9 @@ function bindShellEvents() {
   $('pos-open-checkout')?.addEventListener('click', openCheckoutModal);
 
   // Ventas
+  bindLiveInput('sales-q', (v) => { state.salesFilters.q = v; });
+  $('sales-local')?.addEventListener('change', (e) => { state.salesFilters.local = e.target.value; render(); });
+  $('sales-estado')?.addEventListener('change', (e) => { state.salesFilters.estado = e.target.value; render(); });
   document.querySelectorAll('[data-view-ticket]').forEach((b) => b.addEventListener('click', () => openTicketModal(Number(b.dataset.viewTicket))));
   document.querySelectorAll('[data-void-sale]').forEach((b) => b.addEventListener('click', () => openVoidModal(Number(b.dataset.voidSale))));
 
@@ -1253,25 +1570,33 @@ function bindShellEvents() {
   });
 
   // Reportes
-  $('rep-export-csv')?.addEventListener('click', () => {
-    const csvRows = [['Ticket', 'Fecha', 'Local', 'Subtotal', 'Descuento', 'Total', 'Estado']];
-    state.ventas.filter((v) => v.estado === 'COMPLETADA').forEach((v) => {
-      csvRows.push([v.numero_ticket, v.fecha_venta, byId(state.locales, v.local_id).short, v.subtotal.toFixed(2), v.descuento.toFixed(2), v.total.toFixed(2), v.estado]);
+  $('rep-local')?.addEventListener('change', (e) => { state.repFilters.local = e.target.value; state.selectedPresetId = null; render(); });
+  $('rep-cat')?.addEventListener('change', (e) => { state.repFilters.cat = e.target.value; state.selectedPresetId = null; render(); });
+  document.querySelectorAll('[data-apply-preset]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const pr = byId(state.presets, b.dataset.applyPreset);
+      if (!pr) return;
+      state.selectedPresetId = pr.id;
+      state.repFilters.local = pr.filtros_json.local || '';
+      state.repFilters.cat = pr.filtros_json.cat || '';
+      announce(`Preset "${pr.nombre_reporte}" aplicado`);
+      render();
     });
-    const blob = new Blob([csvRows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'reporte_ventas_machis.csv';
-    a.click();
-    announce('Reporte CSV descargado');
   });
-  $('rep-print-pdf')?.addEventListener('click', () => window.print());
+  $('rep-preview-btn')?.addEventListener('click', openReportPreviewModal);
+
+  // Auditoría
+  bindLiveInput('aud-q', (v) => { state.audFilters.q = v; });
+  $('aud-accion')?.addEventListener('change', (e) => { state.audFilters.accion = e.target.value; render(); });
 
   // Usuarios
   $('usr-new-btn')?.addEventListener('click', () => {
-    $('usr-local').innerHTML = `<option value="">Global (Administrador)</option>${state.locales.map((l) => `<option value="${l.id}">${l.short}</option>`).join('')}`;
+    $('usr-local').innerHTML = `<option value="">Global (Administrador)</option>${state.locales.map((l) => `<option value="${l.id}">${escapeHtml(l.short)}</option>`).join('')}`;
     $('user-form-error').hidden = true;
     $('user-dialog').showModal();
+  });
+  document.querySelectorAll('[data-reset-pwd]').forEach((b) => {
+    b.addEventListener('click', () => openResetPwdModal(Number(b.dataset.resetPwd)));
   });
   document.querySelectorAll('[data-unlock-user]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -1295,11 +1620,25 @@ function bindShellEvents() {
 }
 
 function bindPublicEvents() {
-  $('pub-staff-btn').addEventListener('click', () => navigate(currentUser() ? 'dashboard' : 'login'));
-  $('pub-q').addEventListener('input', (e) => { state.pubFilters.q = e.target.value; render(); const inp = $('pub-q'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
+  const goStaff = () => navigate(currentUser() ? 'dashboard' : 'login');
+  $('pub-staff-btn')?.addEventListener('click', goStaff);
+  $('pub-footer-login')?.addEventListener('click', goStaff);
+  bindLiveInput('pub-q', (v) => { state.pubFilters.q = v; });
   ['pub-cat', 'pub-talla', 'pub-color'].forEach((id) => {
     const key = { 'pub-cat': 'cat', 'pub-talla': 'talla', 'pub-color': 'color' }[id];
-    $(id).addEventListener('change', (e) => { state.pubFilters[key] = e.target.value; render(); });
+    $(id)?.addEventListener('change', (e) => { state.pubFilters[key] = e.target.value; render(); });
+  });
+  const clearPub = () => {
+    state.pubFilters = { q: '', cat: '', talla: '', color: '' };
+    render();
+  };
+  $('pub-clear-filters')?.addEventListener('click', clearPub);
+  $('pub-clear-empty')?.addEventListener('click', clearPub);
+  document.querySelectorAll('[data-card-prod]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.publicCardColors[Number(b.dataset.cardProd)] = Number(b.dataset.cardColor);
+      render();
+    });
   });
   document.querySelectorAll('[data-public-detail]').forEach((b) => {
     b.addEventListener('click', () => openPublicDetailModal(Number(b.dataset.publicDetail)));
@@ -1354,10 +1693,10 @@ function openProductModal(productId) {
   const isEdit = Boolean(productId);
   $('product-dialog-title').textContent = isEdit ? 'Editar Prenda Base' : 'Registrar Nueva Prenda';
   $('prod-edit-id').value = productId || '';
-  $('prod-categoria').innerHTML = state.categorias.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
-  $('prod-marca').innerHTML = state.marcas.map((m) => `<option value="${m.id}">${m.nombre}</option>`).join('');
-  $('prod-talla').innerHTML = state.tallas.map((t) => `<option value="${t.id}">${t.nombre}</option>`).join('');
-  $('prod-color').innerHTML = state.colores.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
+  $('prod-categoria').innerHTML = state.categorias.map((c) => `<option value="${c.id}">${escapeHtml(c.nombre)}</option>`).join('');
+  $('prod-marca').innerHTML = state.marcas.map((m) => `<option value="${m.id}">${escapeHtml(m.nombre)}</option>`).join('');
+  $('prod-talla').innerHTML = state.tallas.map((t) => `<option value="${t.id}">${escapeHtml(t.nombre)}</option>`).join('');
+  $('prod-color').innerHTML = state.colores.map((c) => `<option value="${c.id}">${escapeHtml(c.nombre)}</option>`).join('');
 
   const fs = $('prod-variant-fieldset');
   fs.hidden = isEdit;
@@ -1393,10 +1732,10 @@ function updateSkuPreview() {
 function openKardexModal(prefill = {}) {
   $('kdx-variante').innerHTML = state.variantes.map((v) => {
     const d = variantDetails(v);
-    return `<option value="${v.id}">${d.p.nombre} — ${d.talla.nombre} ${d.color.nombre} (${d.v.sku}) [L1:${d.l1} | L2:${d.l2}]</option>`;
+    return `<option value="${v.id}">${escapeHtml(d.p.nombre)} — ${escapeHtml(d.talla.nombre)} ${escapeHtml(d.color.nombre)} (${escapeHtml(d.v.sku)}) [L1:${d.l1} | L2:${d.l2}]</option>`;
   }).join('');
-  $('kdx-local').innerHTML = state.locales.map((l) => `<option value="${l.id}">${l.short}</option>`).join('');
-  $('kdx-local-destino').innerHTML = state.locales.map((l) => `<option value="${l.id}">${l.short}</option>`).join('');
+  $('kdx-local').innerHTML = state.locales.map((l) => `<option value="${l.id}">${escapeHtml(l.short)}</option>`).join('');
+  $('kdx-local-destino').innerHTML = state.locales.map((l) => `<option value="${l.id}">${escapeHtml(l.short)}</option>`).join('');
 
   if (prefill.variante_id) $('kdx-variante').value = prefill.variante_id;
   if (prefill.tipo) $('kdx-tipo').value = prefill.tipo;
@@ -1437,7 +1776,7 @@ function renderPaymentRows(total) {
       <div class="field">
         <label for="pm-type-${idx}">Medio</label>
         <select id="pm-type-${idx}" data-pm-idx="${idx}" data-pm-field="metodo_pago_id">
-          ${state.metodosPago.map((m) => `<option value="${m.id}" ${m.id === p.metodo_pago_id ? 'selected' : ''}>${m.nombre}</option>`).join('')}
+          ${state.metodosPago.map((m) => `<option value="${m.id}" ${m.id === p.metodo_pago_id ? 'selected' : ''}>${escapeHtml(m.nombre)}</option>`).join('')}
         </select>
       </div>
       <div class="field">
@@ -1448,7 +1787,7 @@ function renderPaymentRows(total) {
         <label for="pm-extra-${idx}">${p.metodo_pago_id === 1 ? 'Efectivo recibido (S/)' : 'N° operación / ref.'}</label>
         ${p.metodo_pago_id === 1
           ? `<input id="pm-extra-${idx}" type="number" step="0.01" min="0" value="${p.monto_recibido ?? p.monto}" data-pm-idx="${idx}" data-pm-field="monto_recibido">`
-          : `<input id="pm-extra-${idx}" type="text" value="${p.referencia || ''}" placeholder="Ej. 482910" data-pm-idx="${idx}" data-pm-field="referencia">`
+          : `<input id="pm-extra-${idx}" type="text" value="${escapeHtml(p.referencia || '')}" placeholder="Ej. 482910" data-pm-idx="${idx}" data-pm-field="referencia">`
         }
       </div>
       ${checkoutPayments.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-pm-del="${idx}" aria-label="Quitar medio">✕</button>` : '<span></span>'}
@@ -1489,29 +1828,26 @@ function openTicketModal(saleId) {
     <div class="receipt-paper">
       <div class="receipt-center">
         <strong>MACHI'S — INDUMENTARIA MASCULINA</strong><br>
-        <span>${loc.nombre}</span><br>
-        <span>Ticket Interno: <strong>${s.numero_ticket}</strong></span><br>
-        <span>${s.fecha_venta} · Estado: ${s.estado}</span>
+        <span>${escapeHtml(loc.nombre)}</span><br>
+        <span>Ticket Interno: <strong>${escapeHtml(s.numero_ticket)}</strong></span><br>
+        <span>${escapeHtml(s.fecha_venta)} · Estado: ${escapeHtml(s.estado)}</span>
       </div>
       <div class="receipt-divider"></div>
       ${s.items.map((it) => {
         const det = variantDetails(byId(state.variantes, it.variante_id));
-        return `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${it.cantidad}x ${det.p.nombre} (${det.talla.nombre})</span><span>${money(it.subtotal)}</span></div>`;
+        return `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${it.cantidad}x ${escapeHtml(det.p.nombre)} (${escapeHtml(det.talla.nombre)})</span><span>${money(it.subtotal)}</span></div>`;
       }).join('')}
       <div class="receipt-divider"></div>
       <div style="display:flex;justify-content:space-between;"><span>Subtotal:</span><span>${money(s.subtotal)}</span></div>
       <div style="display:flex;justify-content:space-between;"><span>Descuento:</span><span>- ${money(s.descuento)}</span></div>
       <div style="display:flex;justify-content:space-between;font-weight:700;"><span>TOTAL:</span><span>${money(s.total)}</span></div>
       <div class="receipt-divider"></div>
-      <div><strong>Pagos declarados:</strong> ${s.pagos.map((p) => `${byId(state.metodosPago, p.metodo_pago_id).nombre} ${money(p.monto)}${p.vuelto > 0 ? ` (Vuelto ${money(p.vuelto)})` : ''}`).join(' | ')}</div>
-      ${s.motivo_anulacion ? `<div style="color:#991B1B;"><strong>Motivo anulación:</strong> ${s.motivo_anulacion}</div>` : ''}
+      <div><strong>Pagos declarados:</strong> ${s.pagos.map((p) => `${escapeHtml(byId(state.metodosPago, p.metodo_pago_id).nombre)} ${money(p.monto)}${p.vuelto > 0 ? ` (Vuelto ${money(p.vuelto)})` : ''}`).join(' | ')}</div>
+      ${s.motivo_anulacion ? `<div style="color:#991B1B;"><strong>Motivo anulación:</strong> ${escapeHtml(s.motivo_anulacion)}</div>` : ''}
       <div class="receipt-legal">Comprobante de control interno — Sin validez tributaria ante SUNAT (RF-76)</div>
     </div>
   `;
-  const waText = encodeURIComponent(`Hola, adjuntamos tu comprobante interno ${s.numero_ticket} de Machi's por ${money(s.total)}. ¡Gracias por tu preferencia!`);
   $('ticket-dialog-footer').innerHTML = `
-    <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://wa.me/?text=${waText}">Enviar por WhatsApp</a>
-    <button type="button" class="btn btn-secondary" onclick="window.print()">Imprimir 80mm / PDF</button>
     <button type="button" class="btn btn-primary" data-close-dialog="ticket-dialog">Listo</button>
   `;
   $('ticket-dialog-footer').querySelector('[data-close-dialog]').addEventListener('click', () => $('ticket-dialog').close());
@@ -1528,21 +1864,111 @@ function openVoidModal(saleId) {
   $('void-dialog').showModal();
 }
 
-function openPublicDetailModal(productId) {
+function openResetPwdModal(userId) {
+  const u = byId(state.usuarios, userId);
+  $('rpwd-user-id').value = userId;
+  $('rpwd-user-summary').textContent = `Cuenta seleccionada: ${u.nombre_completo} (${u.username}) — Rol ${u.rol}.`;
+  $('rpwd-new').value = '';
+  $('rpwd-confirm').value = '';
+  $('rpwd-form-error').hidden = true;
+  $('reset-pwd-dialog').showModal();
+}
+
+function openReportPreviewModal() {
+  const rf = state.repFilters;
+  const st = computeReportStats();
+  const localLabel = rf.local ? byId(state.locales, rf.local).nombre : 'Ambas Sucursales (Local 1 y Local 2)';
+  const catLabel = rf.cat ? byId(state.categorias, rf.cat).nombre : 'Todas las categorías';
+
+  $('report-preview-body').innerHTML = `
+    <div class="report-sheet">
+      <div class="report-sheet-head">
+        <div>
+          <span class="badge badge-bronze">Reporte Interno de Gerencia</span>
+          <h2 style="margin-top:6px;">Machi's — Indumentaria Masculina</h2>
+          <p class="text-muted">Sedes: ${escapeHtml(localLabel)} · Categoría: ${escapeHtml(catLabel)}</p>
+        </div>
+        <div class="mono text-muted" style="font-size:0.8rem;text-align:right;">
+          Emitido: ${escapeHtml(nowStamp())}<br>
+          Criterio: Tickets COMPLETADA
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Ingresos Netos</span>
+          <strong class="kpi-value mono">${money(st.totalRevenue)}</strong>
+        </div>
+        <div class="kpi-card kpi-ok">
+          <span class="kpi-label">Margen Bruto</span>
+          <strong class="kpi-value mono">${money(st.margin)}</strong>
+        </div>
+        <div class="kpi-card kpi-bronze">
+          <span class="kpi-label">Unidades</span>
+          <strong class="kpi-value">${st.totalUnits} u.</strong>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-label="Resumen por tienda" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr><th scope="col">Sucursal</th><th scope="col" class="num-col">Ingresos Netos</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Local 1 — Av. San Martín 450</th><td data-label="Ingresos" class="num-col mono">${money(st.revL1)}</td></tr>
+            <tr><th scope="row">Local 2 — Av. Bolognesi 820</th><td data-label="Ingresos" class="num-col mono">${money(st.revL2)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:8px;">Top Prendas Vendidas en el Periodo</h3>
+        ${st.ranking.length === 0 ? '<p class="text-muted">Sin ventas completadas para mostrar.</p>' : `
+          <div class="alert-list">
+            ${st.ranking.map((r, i) => `
+              <div class="alert-row">
+                <span><strong>#${i + 1} ${escapeHtml(r.det.p.nombre)}</strong> <span class="mono text-muted">(${escapeHtml(r.det.v.sku)})</span></span>
+                <span class="badge badge-brand">${r.qty} u.</span>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+  $('report-preview-dialog').showModal();
+}
+
+function openPublicDetailModal(productId, selectedColorId = null) {
   const p = byId(state.productos, productId);
   const cat = byId(state.categorias, p.categoria_id);
   const marca = byId(state.marcas, p.marca_id);
   const vars = state.variantes.filter((v) => v.producto_id === p.id).map(variantDetails);
-  const waMsg = encodeURIComponent(`Hola Machi's, consulto disponibilidad de "${p.nombre}" (${money(p.precio_venta)}).`);
+  const activeColorId = selectedColorId || state.publicCardColors[p.id] || vars[0]?.color.id;
+  const activeColor = byId(state.colores, activeColorId) || vars[0]?.color;
+  const uniqueColors = [];
+  vars.forEach((v) => {
+    if (!uniqueColors.some((c) => c.id === v.color.id)) uniqueColors.push(v.color);
+  });
+
   $('public-detail-title').textContent = p.nombre;
   $('public-detail-body').innerHTML = `
     <div class="form-grid-2" style="align-items:center;">
-      <div class="garment-visual" style="border-radius:var(--radius-sm);">${garmentSvg(cat.silueta, vars[0]?.color.hex)}</div>
+      <div class="garment-visual" style="border-radius:var(--radius-sm);">${garmentSvg(cat.silueta, activeColor?.hex)}</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <span class="text-muted">${marca.nombre} · ${cat.nombre}</span>
-        <strong class="price-tag" style="font-size:1.5rem;">${money(p.precio_venta)}</strong>
-        <p>${p.descripcion}</p>
-        <div class="callout-info">Consulta de disponibilidad física en tienda (catálogo informativo, sin venta online).</div>
+        <span class="text-muted">${escapeHtml(marca.nombre)} · ${escapeHtml(cat.nombre)}</span>
+        <strong class="price-tag" style="font-size:1.55rem;">${money(p.precio_venta)}</strong>
+        <p>${escapeHtml(p.descripcion)}</p>
+        <div>
+          <span class="text-muted" style="font-size:0.8rem;display:block;margin-bottom:6px;">Previsualizar color: <strong>${escapeHtml(activeColor?.nombre || 'Original')}</strong></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${uniqueColors.map((col) => `
+              <button type="button" class="swatch-btn" data-detail-color="${col.id}" aria-pressed="${col.id === activeColor?.id}" title="${escapeHtml(col.nombre)}" aria-label="Seleccionar color ${escapeHtml(col.nombre)}">
+                <span style="background:${col.hex}"></span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
       </div>
     </div>
     <div tabindex="0" role="region" aria-label="Stock físico por variante y tienda" class="table-wrapper">
@@ -1552,9 +1978,9 @@ function openPublicDetailModal(productId) {
         </thead>
         <tbody>
           ${vars.map((d) => `
-            <tr>
-              <th scope="row">${d.talla.nombre}</th>
-              <td data-label="Color"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="swatch" style="background:${d.color.hex}"></span>${d.color.nombre}</span></td>
+            <tr class="${d.color.id === activeColor?.id ? 'is-highlighted' : ''}">
+              <th scope="row">${escapeHtml(d.talla.nombre)}</th>
+              <td data-label="Color"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="swatch" style="background:${d.color.hex}"></span>${escapeHtml(d.color.nombre)}</span></td>
               <td data-label="San Martín" class="num-col">${d.l1 > 0 ? `<span class="badge badge-ok">${d.l1} disp.</span>` : '<span class="badge badge-danger">Agotado</span>'}</td>
               <td data-label="Bolognesi" class="num-col">${d.l2 > 0 ? `<span class="badge badge-ok">${d.l2} disp.</span>` : '<span class="badge badge-danger">Agotado</span>'}</td>
             </tr>
@@ -1562,11 +1988,20 @@ function openPublicDetailModal(productId) {
         </tbody>
       </table>
     </div>
-    <div class="modal-footer" style="padding:8px 0 0;">
-      <a class="btn btn-primary" target="_blank" rel="noopener" href="https://wa.me/51952000000?text=${waMsg}">Consultar por WhatsApp</a>
+    <div class="callout-info">
+      <strong>Disponibilidad presencial en Tacna:</strong> Acércate a Av. San Martín N° 450 (Tel. 052-412345) o Av. Bolognesi N° 820 (Tel. 052-429876) indicando el código o talla de tu preferencia.
     </div>
   `;
-  $('public-detail-dialog').showModal();
+
+  $('public-detail-body').querySelectorAll('[data-detail-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cid = Number(btn.dataset.detailColor);
+      state.publicCardColors[productId] = cid;
+      openPublicDetailModal(productId, cid);
+    });
+  });
+
+  if (!$('public-detail-dialog').open) $('public-detail-dialog').showModal();
 }
 
 // Persistent Dialog Form Listeners
@@ -1702,7 +2137,6 @@ function bindStaticModals() {
       err.hidden = false;
       return;
     }
-    // Check stock and deduct atomically
     for (const c of state.cart) {
       const v = byId(state.variantes, c.variante_id);
       if ((v.stock[state.activeLocalId] || 0) < c.qty) {
@@ -1822,6 +2256,32 @@ function bindStaticModals() {
     addAudit('CREATE_USUARIO', 'usuarios', newId, `Nueva cuenta ${username} (${rol})`);
     $('user-dialog').close();
     announce(`Usuario ${username} registrado`);
+    render();
+  });
+
+  $('reset-pwd-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const err = $('rpwd-form-error');
+    const uid = Number($('rpwd-user-id').value);
+    const p1 = $('rpwd-new').value;
+    const p2 = $('rpwd-confirm').value;
+    if (p1.length < 8) {
+      err.textContent = 'La nueva contraseña debe tener al menos 8 caracteres.';
+      err.hidden = false;
+      return;
+    }
+    if (p1 !== p2) {
+      err.textContent = 'Las contraseñas ingresadas no coinciden.';
+      err.hidden = false;
+      return;
+    }
+    const u = byId(state.usuarios, uid);
+    u.pwd = p1;
+    u.intentos_fallidos = 0;
+    u.bloqueado = false;
+    addAudit('RESET_PASSWORD', 'usuarios', u.id, `Contraseña restablecida para ${u.username} (RF-73)`);
+    $('reset-pwd-dialog').close();
+    announce(`Contraseña de ${u.username} actualizada`);
     render();
   });
 }
