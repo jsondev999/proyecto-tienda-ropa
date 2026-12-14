@@ -148,21 +148,25 @@ final class Router
     private function handleLogout(RequestContext $req): JsonResponse
     {
         $rid = $req->requestId;
-        $token = $this->extractBearerToken($req);
-        $claims = $token !== null ? $this->tokenIssuer->verificar($token) : null;
-        if ($token === null || $claims === null) {
+        $auth = $this->extractAuthToken($req);
+        $claims = $auth !== null ? $this->tokenIssuer->verificar($auth['token']) : null;
+        if ($auth === null || $claims === null) {
             return JsonResponse::standard(401, $rid, null, 'No autenticado.');
         }
 
-        $this->logoutHandler->handle(new LogoutCommand($token, (int) $claims['sub'], $req->ipOrigen));
-        return JsonResponse::standard(200, $rid, null, 'Sesión cerrada y token revocado.');
+        $this->logoutHandler->handle(new LogoutCommand($auth['token'], (int) $claims['sub'], $req->ipOrigen));
+        $headers = [];
+        if ($auth['source'] === 'cookie') {
+            $headers['Set-Cookie'] = 'laravel_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
+        }
+        return JsonResponse::standard(200, $rid, null, 'Sesión cerrada y token revocado.', null, null, $headers);
     }
 
     private function handleCrearVenta(RequestContext $req): JsonResponse
     {
         $rid = $req->requestId;
-        $token = $this->extractBearerToken($req);
-        $claims = $token !== null ? $this->tokenIssuer->verificar($token) : null;
+        $auth = $this->extractAuthToken($req);
+        $claims = $auth !== null ? $this->tokenIssuer->verificar($auth['token']) : null;
         if ($claims === null) {
             return JsonResponse::standard(401, $rid, null, 'Token inválido o ausente.');
         }
@@ -225,12 +229,26 @@ final class Router
         }
     }
 
-    private function extractBearerToken(RequestContext $req): ?string
+    /**
+     * Extrae el token Sanctum desde Authorization: Bearer o Cookie laravel_session.
+     *
+     * @return array{token: string, source: 'bearer'|'cookie'}|null
+     */
+    private function extractAuthToken(RequestContext $req): ?array
     {
         $auth = $req->header('authorization');
         if ($auth !== null && preg_match('/^Bearer\s+(.+)$/i', trim($auth), $m) === 1) {
-            return trim($m[1]);
+            return ['token' => trim($m[1]), 'source' => 'bearer'];
         }
+
+        $cookieHeader = $req->header('cookie');
+        if ($cookieHeader !== null && preg_match('/(?:^|;\s*)laravel_session=([^;]+)/', $cookieHeader, $m) === 1) {
+            $cookieToken = urldecode(trim($m[1]));
+            if ($cookieToken !== '') {
+                return ['token' => $cookieToken, 'source' => 'cookie'];
+            }
+        }
+
         return null;
     }
 }

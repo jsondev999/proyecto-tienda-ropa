@@ -145,4 +145,91 @@ final class LoginCommandHandlerTest extends TestCase
         // Assert
         $this->assertNull($this->tokens->verificar($token));
     }
+
+    public function testBcryptHasherUsaCosto12YDetectaNecesidadDeRehash(): void
+    {
+        // Arrange
+        $hashCost12 = $this->hasher->hash('ClaveSegura123!');
+        $hashCost10 = password_hash('ClaveSegura123!', PASSWORD_BCRYPT, ['cost' => 10]);
+
+        // Act
+        $info = password_get_info($hashCost12);
+
+        // Assert
+        $this->assertSame(12, $info['options']['cost'] ?? null);
+        $this->assertFalse($this->hasher->needsRehash($hashCost12));
+        $this->assertTrue($this->hasher->needsRehash($hashCost10));
+    }
+
+    public function testLoginExitosoAntesDelTercerFalloReiniciaContadorDeIntentos(): void
+    {
+        // Arrange
+        $cmdFail = new LoginCommand('vendedor1', 'ClaveIncorrecta', 'pos_token', '10.0.0.15');
+        $cmdOk = new LoginCommand('vendedor1', 'Vendedor1234!', 'pos_token', '10.0.0.15');
+
+        // Act: 2 fallos seguidos de 1 acceso exitoso
+        try {
+            $this->handler->handle($cmdFail);
+        } catch (CredencialesInvalidasException) {
+        }
+        try {
+            $this->handler->handle($cmdFail);
+        } catch (CredencialesInvalidasException) {
+        }
+        $loginOk = $this->handler->handle($cmdOk);
+        $despuesExito = $this->usuarios->buscarPorUsername('vendedor1');
+
+        // Assert tras login exitoso antes del siguiente fallo
+        $this->assertNotNull($loginOk['token']);
+        $this->assertNotNull($despuesExito);
+        $this->assertSame(0, $despuesExito->intentosFallidos());
+        $this->assertFalse($despuesExito->estaBloqueado());
+
+        // Nuevo fallo posterior debe contar como intento 1 (no bloquear)
+        try {
+            $this->handler->handle($cmdFail);
+        } catch (CredencialesInvalidasException) {
+        }
+        $trasNuevoFallo = $this->usuarios->buscarPorUsername('vendedor1');
+
+        // Assert
+        $this->assertNotNull($trasNuevoFallo);
+        $this->assertSame(1, $trasNuevoFallo->intentosFallidos());
+        $this->assertFalse($trasNuevoFallo->estaBloqueado());
+    }
+
+    public function testLoginCommandValidaClientModeYNormalizaUsername(): void
+    {
+        // Arrange & Act
+        $cmd = new LoginCommand('  admin  ', 'Admin1234!', 'spa_cookie');
+
+        // Assert
+        $this->assertSame('admin', $cmd->username);
+        $this->assertSame('spa_cookie', $cmd->clientMode);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new LoginCommand('admin', 'Admin1234!', 'invalid_mode');
+    }
+
+    public function testSanctumIssuerEmiteTokensDistintosConJtiYRechazaManipulados(): void
+    {
+        // Arrange
+        $usuario = $this->usuarios->buscarPorUsername('admin');
+        $this->assertNotNull($usuario);
+
+        // Act
+        $tokenA = $this->tokens->emitir($usuario, 'pos_token');
+        $tokenB = $this->tokens->emitir($usuario, 'pos_token');
+        $claimsA = $this->tokens->verificar($tokenA);
+        $this->tokens->revocar($tokenA);
+
+        // Assert
+        $this->assertNotSame($tokenA, $tokenB);
+        $this->assertNotNull($claimsA);
+        $this->assertNotEmpty($claimsA['jti'] ?? null);
+        $this->assertNull($this->tokens->verificar($tokenA));
+        $this->assertNotNull($this->tokens->verificar($tokenB));
+        $this->assertNull($this->tokens->verificar('token_malformado'));
+        $this->assertNull($this->tokens->verificar($tokenB . 'x'));
+    }
 }
