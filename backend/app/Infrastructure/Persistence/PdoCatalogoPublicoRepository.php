@@ -24,9 +24,11 @@ final class PdoCatalogoPublicoRepository implements CatalogoPublicoRepositoryInt
         int $pageSize,
         ?string $categoria = null,
         ?string $talla = null,
-        ?string $color = null
+        ?string $color = null,
+        ?float $precioMin = null,
+        ?float $precioMax = null
     ): array {
-        $productos = $this->cargarProductosActivos();
+        $productos = $this->cargarProductosActivos($precioMin, $precioMax);
         $filtrados = array_values(array_filter(
             $productos,
             static function (PrendaPublica $p) use ($categoria, $talla, $color): bool {
@@ -96,18 +98,30 @@ final class PdoCatalogoPublicoRepository implements CatalogoPublicoRepositoryInt
     /**
      * @return PrendaPublica[]
      */
-    private function cargarProductosActivos(): array
+    private function cargarProductosActivos(?float $precioMin = null, ?float $precioMax = null): array
     {
-        $stmt = $this->pdo->query(
+        $clauses = ['p.activo = 1'];
+        $params = [];
+        if ($precioMin !== null) {
+            $clauses[] = 'p.precio_venta >= :precio_min';
+            $params['precio_min'] = $precioMin;
+        }
+        if ($precioMax !== null) {
+            $clauses[] = 'p.precio_venta <= :precio_max';
+            $params['precio_max'] = $precioMax;
+        }
+
+        $stmt = $this->pdo->prepare(
             'SELECT p.id, p.codigo_modelo, p.nombre, p.descripcion,
                     c.nombre AS categoria, m.nombre AS marca, p.precio_venta
              FROM productos p
              INNER JOIN categorias c ON c.id = p.categoria_id
              INNER JOIN marcas m ON m.id = p.marca_id
-             WHERE p.activo = 1
+             WHERE ' . implode(' AND ', $clauses) . '
              ORDER BY p.id ASC'
         );
-        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $result = [];
 
         foreach ($rows as $row) {

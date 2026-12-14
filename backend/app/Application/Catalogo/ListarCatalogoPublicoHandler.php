@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sysell\Application\Catalogo;
 
+use InvalidArgumentException;
 use Sysell\Domain\Catalogo\CatalogoPublicoRepositoryInterface;
 use Sysell\Domain\Catalogo\PrendaPublica;
 
@@ -19,6 +20,20 @@ final class ListarCatalogoPublicoHandler
      */
     public function handle(ListarCatalogoPublicoQuery $query): array
     {
+        if ($query->precioMin !== null && $query->precioMin < 0) {
+            throw new InvalidArgumentException('El precio mínimo no puede ser negativo.');
+        }
+        if ($query->precioMax !== null && $query->precioMax < 0) {
+            throw new InvalidArgumentException('El precio máximo no puede ser negativo.');
+        }
+        if (
+            $query->precioMin !== null
+            && $query->precioMax !== null
+            && $query->precioMin > $query->precioMax
+        ) {
+            throw new InvalidArgumentException('El precio mínimo no puede ser mayor al precio máximo.');
+        }
+
         $page = max(1, $query->page);
         $pageSize = max(1, min(100, $query->pageSize));
         $result = $this->catalogo->listarPaginado(
@@ -26,7 +41,9 @@ final class ListarCatalogoPublicoHandler
             $pageSize,
             $query->categoria,
             $query->talla,
-            $query->color
+            $query->color,
+            $query->precioMin,
+            $query->precioMax
         );
 
         $total = $result['total'];

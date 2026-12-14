@@ -14,7 +14,9 @@ interface CatalogoPublicoRepositoryInterface
         int $pageSize,
         ?string $categoria = null,
         ?string $talla = null,
-        ?string $color = null
+        ?string $color = null,
+        ?float $precioMin = null,
+        ?float $precioMax = null
     ): array;
 
     /**
