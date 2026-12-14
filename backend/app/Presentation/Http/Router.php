@@ -16,12 +16,16 @@ use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoQuery;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaQuery;
+use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
 use Sysell\Application\Ventas\RegistrarVentaCommand;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Domain\Auth\CredencialesInvalidasException;
 use Sysell\Domain\Auth\CuentaBloqueadaException;
 use Sysell\Domain\Auth\TokenIssuerInterface;
 use Sysell\Domain\Auth\Usuario;
+use Sysell\Domain\Catalogos\CatalogoDuplicadoException;
+use Sysell\Domain\Catalogos\CatalogoEnUsoException;
+use Sysell\Domain\Catalogos\CatalogoNoEncontradoException;
 use Sysell\Domain\Ventas\ItemVentaInput;
 use Sysell\Domain\Ventas\PagoDeclarativoInput;
 use Sysell\Domain\Ventas\PagoInconsistenteException;
@@ -58,7 +62,8 @@ final class Router
         private readonly RegistrarVentaHandler $registrarVentaHandler,
         private readonly TokenIssuerInterface $tokenIssuer,
         private readonly Closure $readinessCheck,
-        private readonly StructuredJsonLogger $logger
+        private readonly StructuredJsonLogger $logger,
+        private readonly ?GestionCatalogosMaestrosHandler $catalogosHandler = null
     ) {
         $this->authMiddleware = new AuthTokenMiddleware($this->tokenIssuer);
         $this->checkRole = new CheckRoleMiddleware($this->logger);
@@ -131,6 +136,14 @@ final class Router
 
         if ($method === 'POST' && $path === '/api/v1/ventas') {
             return $this->handleCrearVenta($req);
+        }
+
+        if ($this->catalogosHandler !== null && $method === 'GET' && $path === '/api/v1/locales') {
+            return $this->handleListarLocales($req);
+        }
+
+        if ($this->catalogosHandler !== null && ($path === '/api/v1/catalogos' || str_starts_with($path, '/api/v1/catalogos/'))) {
+            return $this->handleCatalogosMaestros($req, $method, $path);
         }
 
         if ($this->isAdminProtectedPath($path)) {
@@ -265,6 +278,74 @@ final class Router
         } catch (PagoInconsistenteException | InvalidArgumentException $e) {
             return JsonResponse::standard(422, $rid, null, $e->getMessage());
         }
+    }
+
+    private function handleListarLocales(RequestContext $req): JsonResponse
+    {
+        $rid = $req->requestId;
+        try {
+            $actor = $this->authMiddleware->authenticate($req);
+            $this->checkRole->requireRoles($actor, [Usuario::ROL_ADMINISTRADOR, Usuario::ROL_VENDEDOR], $rid, $req->path);
+        } catch (UnauthenticatedException $e) {
+            return JsonResponse::standard(401, $rid, null, $e->getMessage());
+        } catch (ForbiddenException $e) {
+            return JsonResponse::standard(403, $rid, null, $e->getMessage());
+        }
+
+        $locales = $this->catalogosHandler?->listarLocales() ?? [];
+        return JsonResponse::standard(200, $rid, $locales, 'Locales activos listados.');
+    }
+
+    private function handleCatalogosMaestros(RequestContext $req, string $method, string $path): JsonResponse
+    {
+        $rid = $req->requestId;
+        if ($this->catalogosHandler === null) {
+            return JsonResponse::standard(404, $rid, null, 'Módulo de catálogos no habilitado.');
+        }
+
+        try {
+            $actor = $this->authMiddleware->authenticate($req);
+            if ($method === 'GET') {
+                $this->checkRole->requireRoles($actor, [Usuario::ROL_ADMINISTRADOR, Usuario::ROL_VENDEDOR], $rid, $path);
+            } else {
+                $this->checkRole->requireAdmin($actor, $rid, $path);
+            }
+        } catch (UnauthenticatedException $e) {
+            return JsonResponse::standard(401, $rid, null, $e->getMessage());
+        } catch (ForbiddenException $e) {
+            return JsonResponse::standard(403, $rid, null, $e->getMessage());
+        }
+
+        try {
+            if ($method === 'GET' && preg_match('#^/api/v1/catalogos/([a-z-]+)$#', $path, $m) === 1) {
+                $soloActivos = filter_var($req->query['solo_activos'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+                $items = $this->catalogosHandler->listar($m[1], $soloActivos);
+                return JsonResponse::standard(200, $rid, $items, 'Catálogo maestro obtenido.');
+            }
+
+            if ($method === 'POST' && preg_match('#^/api/v1/catalogos/([a-z-]+)$#', $path, $m) === 1) {
+                $creado = $this->catalogosHandler->crear($m[1], $req->body, $actor->usuarioId, $req->ipOrigen);
+                return JsonResponse::standard(201, $rid, $creado, 'Elemento de catálogo creado.');
+            }
+
+            if ($method === 'PUT' && preg_match('#^/api/v1/catalogos/([a-z-]+)/(\d+)$#', $path, $m) === 1) {
+                $actualizado = $this->catalogosHandler->actualizar($m[1], (int) $m[2], $req->body, $actor->usuarioId, $req->ipOrigen);
+                return JsonResponse::standard(200, $rid, $actualizado, 'Elemento de catálogo actualizado.');
+            }
+
+            if ($method === 'DELETE' && preg_match('#^/api/v1/catalogos/([a-z-]+)/(\d+)$#', $path, $m) === 1) {
+                $this->catalogosHandler->eliminar($m[1], (int) $m[2], $actor->usuarioId, $req->ipOrigen);
+                return JsonResponse::standard(200, $rid, null, 'Elemento de catálogo eliminado.');
+            }
+        } catch (CatalogoNoEncontradoException $e) {
+            return JsonResponse::standard(404, $rid, null, $e->getMessage());
+        } catch (CatalogoDuplicadoException | CatalogoEnUsoException $e) {
+            return JsonResponse::standard(409, $rid, null, $e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            return JsonResponse::standard(422, $rid, null, $e->getMessage());
+        }
+
+        return JsonResponse::standard(404, $rid, null, 'Recurso de catálogo no encontrado.');
     }
 
     private function isAdminProtectedPath(string $path): bool
