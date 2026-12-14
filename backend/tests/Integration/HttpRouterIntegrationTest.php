@@ -194,4 +194,60 @@ final class HttpRouterIntegrationTest extends TestCase
         $logs = (string) file_get_contents($this->logFile);
         $this->assertStringContainsString('SIGNAL_RECEIVED_GRACEFUL_SHUTDOWN', $logs);
     }
+
+    public function testSanctumDualSpaCookieLoginVentaYLogoutLimpiaCookie(): void
+    {
+        // Arrange & Act: Login SPA con cookie HttpOnly
+        $login = $this->router->dispatch(new RequestContext(
+            'rid-spa-1',
+            'POST',
+            '/api/v1/auth/login',
+            [],
+            ['username' => 'vendedor2', 'password' => 'Vendedor1234!', 'client_mode' => 'spa_cookie']
+        ));
+        $setCookie = $login->headers['Set-Cookie'] ?? '';
+        preg_match('/laravel_session=([^;]+)/', $setCookie, $matches);
+        $cookieToken = $matches[1] ?? '';
+
+        // Act: Venta autenticada vía Cookie Sanctum (spa_cookie)
+        $venta = $this->router->dispatch(new RequestContext(
+            'rid-spa-2',
+            'POST',
+            '/api/v1/ventas',
+            [],
+            [
+                'items' => [['variante_id' => 1, 'cantidad' => 1]],
+                'pagos' => [['metodo_pago_id' => 1, 'monto' => 129.90, 'monto_recibido' => 130.00]],
+            ],
+            ['cookie' => 'laravel_session=' . $cookieToken]
+        ));
+
+        // Act: Logout usando Cookie Sanctum -> limpia cookie y revoca token
+        $logout = $this->router->dispatch(new RequestContext(
+            'rid-spa-3',
+            'POST',
+            '/api/v1/auth/logout',
+            [],
+            [],
+            ['cookie' => 'laravel_session=' . $cookieToken]
+        ));
+        $logoutReintento = $this->router->dispatch(new RequestContext(
+            'rid-spa-4',
+            'POST',
+            '/api/v1/auth/logout',
+            [],
+            [],
+            ['cookie' => 'laravel_session=' . $cookieToken]
+        ));
+
+        // Assert
+        $this->assertSame(200, $login->statusCode);
+        $this->assertNull($login->payload['data']['token']);
+        $this->assertNotSame('', $cookieToken);
+        $this->assertStringContainsString('HttpOnly', $setCookie);
+        $this->assertSame(201, $venta->statusCode);
+        $this->assertSame(200, $logout->statusCode);
+        $this->assertStringContainsString('Max-Age=0', $logout->headers['Set-Cookie'] ?? '');
+        $this->assertSame(401, $logoutReintento->statusCode);
+    }
 }
