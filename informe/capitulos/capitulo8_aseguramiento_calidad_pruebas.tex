@@ -93,7 +93,7 @@ CP-76 & RF-76: Tickets sin SUNAT & Legal / Negocio & Inspección de ticket emiti
 \section{Pruebas No Funcionales, Concurrencia y Seguridad OWASP (\texttt{CP-NF-01} a \texttt{CP-NF-14})}
 La suite incluye 14 pruebas específicas para certificar atributos de calidad y mitigaciones OWASP Top 10:
 \begin{itemize}
-    \item \textbf{Concurrencia ACID (\texttt{CP-NF-08}):} Dos terminales intentando vender la última unidad simultáneamente; \texttt{SELECT ... FOR UPDATE} garantiza exactamente 1 venta exitosa y 1 rechazo HTTP 400 (cero stock negativo).
+    \item \textbf{Concurrencia ACID (\texttt{CP-NF-08}):} Dos terminales intentando vender la última unidad simultáneamente; \texttt{SELECT ... FOR UPDATE} garantiza exactamente 1 venta exitosa y 1 rechazo HTTP 409 Conflict (cero stock negativo).
     \item \textbf{Manipulación de Precios y Fuga de Costos (\texttt{CP-NF-14}, OWASP API3):} Rechazo de \texttt{precio\_unitario} enviado por cliente en \texttt{POST /api/v1/ventas} y verificación de que \texttt{GET /api/v1/catalogo} nunca expone \texttt{precio\_compra}.
     \item \textbf{Inyección SQL y XSS (\texttt{CP-NF-13}, OWASP A03):} Pruebas con payloads maliciosos validando Prepared Statements (Eloquent/PDO) y escape automático en React (sin \texttt{dangerouslySetInnerHTML}).
     \item \textbf{IDOR / BOLA (\texttt{CP-NF-02}, OWASP A01):} Verificación de que un Vendedor de Local 1 no puede acceder a ventas de Local 2 ni anular transacciones.

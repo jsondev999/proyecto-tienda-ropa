@@ -1,0 +1,47 @@
+name: "Tarea Técnica (Sprint Task)"
+description: "Registrar o dar seguimiento a una tarea técnica de los Milestones M0–M4 (S0-01..04, TSK-XX.Y)."
+title: "[TSK-XX.Y] "
+labels: ["task"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: "Código de Task / HU / RF"
+      placeholder: "Ej. TSK-01.3 | HU-01 | RF-06"
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: "Milestone"
+      options:
+        - "M0 — Entry Gate (Sprint 0)"
+        - "M1 — Base & Catálogo (Sprint 1)"
+        - "M2 — Inventario & Kardex (Sprint 2)"
+        - "M3 — POS & Tickets (Sprint 3)"
+        - "M4 — Offline, Web & Cierre (Sprint 4)"
+    validations:
+      required: true
+  - type: input
+    id: blocked_by
+    attributes:
+      label: "Dependencias estrictas (Blocked By)"
+      placeholder: "Ej. #12, #13 (o Ninguna)"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objetivo técnico y alcance"
+      description: "Describe qué componente Clean Architecture / React se construye y qué contrato OpenAPI implementa."
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: "Criterios de Aceptación / DoD"
+      options:
+        - label: "Pruebas escritas primero bajo ciclo TDD (RED → GREEN → REFACTOR) y cobertura >= 80%"
+          required: true
+        - label: "Rama efímera TBD (< 24 h) integrada vía PR con protocolo HRT y LGTM"
+          required: true

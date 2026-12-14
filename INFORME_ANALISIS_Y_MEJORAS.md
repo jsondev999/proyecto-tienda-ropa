@@ -36,8 +36,8 @@ Se ejecutó una **remediación secuencial de 8 fases** siguiendo el ciclo histó
 
 Para mantener rigor honesto (sin inflar calificaciones), se deja constancia de que los **18 diagramas PNG oficiales** (`6 CU` + `8 DS` + `3 DFD` + `1 ERD`) fueron regenerados vía Docker y automatizados en `scripts/render_diagrams.sh`, el esquema SQL + `CHECK` fue validado en motor `mysql:8.0` real, y se depuró todo archivo temporal o volcado basura del repositorio. Únicamente permanecen pendientes los 2 ítems propios de la siguiente fase:
 
-1. **Construcción del código fuente (`backend/` y `web/`):** El repositorio corresponde actualmente a la fase de **Especificación, Diseño Arquitectónico y Persistencia DDL**. Los 91 casos de prueba (`CP-01..77`, `CP-NF-01..14`) permanecen en estado `⏳ Pendiente` hasta iniciar la codificación del Sprint 1.
-2. **Disciplina Git a partir de Construcción:** Todo desarrollo futuro debe realizarse en ramas `feature/*` sobre `develop` integrando vía Pull Request (erradicando los pushes directos históricos a `main`).
+1. **Expansión integral de código (`backend/` Laravel + `web/` React):** La fase documental v2.2 fue superada con el **Slice Vertical Crítico MVP (`v0.1.0-mvp`)** operativo en `backend/` (Clean Arch + CQRS, 15 tests TDD / 94.19 % cobertura) y maquetación interactiva en `maquetacion/`; restan completar las vistas React en `web/` y los módulos restantes de Sprints 1–4 (`22` casos críticos ya automatizados).
+2. **Disciplina Git Trunk-Based Development (TBD):** Todo desarrollo de Unidad II adopta **Trunk-Based Development (`ADR-0001`)** con ramas efímeras `< 24 h`, HUD TDD y revisión cruzada HRT (`OBS-01..N`) vía Pull Request hacia el tronco oficial (`main`).
 
 ---
 

@@ -183,10 +183,12 @@ proyecto-tienda-ropa/
 | **M5 Público** | `GET` | `/api/v1/catalogo` | **Público sin autenticación (`RF-67`, solo informativo)** |
 | **M5 Público** | `GET` | `/api/v1/catalogo/{producto_id}` | **Público sin autenticación (`RF-69`, `RF-70`)** |
 | **M5 Público** | `GET` | `/api/v1/catalogo/buscar` | **Público sin autenticación (`RF-68`)** |
+| **Salud / 12-Factor** | `GET` | `/api/v1/health/live` | **Público (Liveness probe Cloud-Ready)** |
+| **Salud / 12-Factor** | `GET` | `/api/v1/health/ready` | **Público (Readiness probe BD / dependencias)** |
 
 ### 8.2. Formato de Respuesta y CORS
 - Prefijo obligatorio: **`/api/v1/`**, recursos en **plural y español**.
-- Estructura estándar JSON: `{ "data": ..., "message": "...", "errors": null }`.
+- Estructura estándar JSON: `{ "request_id": "...", "data": ..., "message": "...", "errors": null }`.
 - **CORS y Autenticación:** Lista blanca de orígenes por entorno; autenticación obligatoria en todas las rutas **salvo** `/api/v1/auth/login` y los endpoints públicos de solo lectura `/api/v1/catalogo/*` (que nunca exponen `precio_compra` ni datos de usuarios).
 
 ---
@@ -202,22 +204,23 @@ proyecto-tienda-ropa/
 | **Contraseñas (`RNF-03`)** | Hash `Bcrypt` (coste ≥ 12) o `Argon2id` con salt único por usuario; nunca en texto plano, logs ni respuestas API. |
 | **Inyección SQL / XSS** | Consultas parametrizadas (Eloquent / Query Builder); escape por defecto de React; encabezados `CSP`, `HSTS` y `X-Content-Type-Options`. |
 | **Respaldos y Secretos (`RNF-01`)** | Backup **diario** automático en nube + archivo mensual con pruebas de restauración; credenciales exclusivamente en `.env` (nunca hardcodeadas). |
+| **Observabilidad 12-Factor** | Logs JSON estructurados por línea a `stdout` con `request_id` único y enmascaramiento automático `[REDACTED]` de contraseñas/tokens; manejo limpio de `SIGTERM`. |
 
 ---
 
 ## 10. Control de Versiones, CI/CD y Pruebas
 
-### 10.1. GitFlow y Conventional Commits
-- Ramas oficiales: `main` (producción/entregas estables), `develop` (integración), `feature/<modulo>-<descripcion>`, `fix/<descripcion>`, `release/<version>`.
-- **Prohibido** hacer push directo a `main` o `develop`; toda integración requiere Pull Request con al menos 1 revisión cruzada y CI en verde.
+### 10.1. Trunk-Based Development (TBD) y Conventional Commits
+- Política oficial (ver [`docs/adr/0001-trunk-based-development.md`](../adr/0001-trunk-based-development.md)): **Trunk-Based Development (TBD)** sobre `main` protegida (siempre desplegable, con tags SemVer `vX.Y.Z`) y ramas efímeras de vida corta (< 24 h): `feature/<modulo>-<descripcion>` y `fix/<descripcion>`. *(Las ramas históricas `develop` y `release/*` corresponden a la etapa documental v2.2 previa).*
+- **Prohibido** hacer push directo a `main`; toda integración requiere Pull Request revisado con Protocolo HRT (`[Bloqueante]`, `[Importante]`, `[Nit]`, `[Pregunta]`, `P0–P3`, cierre `LGTM`) y CI en verde.
 - Commits en formato **Conventional Commits en español** (`feat(ventas): ...`, `fix(auth): ...`, `docs(bd): ...`, `test(pos): ...`).
 
-### 10.2. Estrategia de Pruebas (IEEE 829 / ISTQB)
+### 10.2. Estrategia de Pruebas (TDD + IEEE 829 / ISTQB)
 
 | Tipo de Prueba | Alcance | Herramienta | Meta |
 |---|---|---|---|
-| **Unitarias Backend** | Entidades de Dominio y Handlers CQRS | PHPUnit | ≥ 80% en Dominio y Aplicación |
+| **Unitarias Backend (TDD)** | Ciclo estricto `RED → GREEN → REFACTOR`, AAA y Fakes en memoria sobre Dominio y Aplicación | PHPUnit + `phpdbg`/`pcov` | **≥ 80 %** (gate bloqueante CI) |
 | **Unitarias Frontend** | Hooks, validadores y componentes React | Vitest + Testing Library | ≥ 70% en lógica cliente |
-| **Integración API / BD** | Endpoints `/api/v1/*` y transacciones ACID MySQL | PHPUnit Feature Tests | 100% de endpoints críticos |
-| **E2E y Aceptación** | Flujos `CU-01` a `CU-15` y `CP-01` a `CP-77` + `CP-NF-01..14` | Playwright | 100% flujos críticos en verde |
-| **Validación Documental CI** | Markdown, enlaces/anclas, PlantUML (CU y DS), Mermaid (ERD y DFD) y sintaxis DDL SQL | GitHub Actions (`docs-validation.yml`) | 0 errores bloqueantes (sin `|| true`) |
+| **Integración API / BD** | Endpoints `/api/v1/*`, contrato OpenAPI 3.1 y transacciones ACID MySQL | PHPUnit + `@redocly/cli lint` | 100% de endpoints críticos |
+| **E2E y Aceptación** | Flujos `CU-01` a `CU-15` y `CP-01` a `CP-77` + `CP-NF-01..14` | Playwright / Smoke HTTP | 100% flujos críticos en verde |
+| **Validación Documental CI & GHCR** | Markdown, enlaces, PlantUML, Mermaid, DDL MySQL 8.0, Redocly, Docker `no-root` y publish GHCR | GitHub Actions (`docs-validation.yml`, `publish-image.yml`) | 0 errores bloqueantes (sin `|| true`) |

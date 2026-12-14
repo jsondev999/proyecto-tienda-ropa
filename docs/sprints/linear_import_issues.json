@@ -1,0 +1,2286 @@
+{
+  "project": "SYSELL Web v2.0",
+  "total_issues": 69,
+  "issues": [
+    {
+      "cpm_order": 1,
+      "id": "S0-01",
+      "github_issue": 3,
+      "milestone": "M0 — Entry Gate (Sprint 0)",
+      "title": "[S0-01] Consolidar línea base v2.2, adoptar **Trunk-Based Development (TBD)** (`main` protegida, ramas efímeras `< 24 h`), ADRs `0001..0004`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS` y plantilla PR (HUD TDD + HRT `OBS-01..N`).",
+      "priority": "Urgent",
+      "estimate_hours": 0,
+      "assignee_name": "Aron C. / Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M0-entry-gate",
+        "devops"
+      ],
+      "blocked_by_ids": [],
+      "blocked_by_github": [],
+      "cpm": {
+        "es": 0,
+        "ef": 0,
+        "ls": 0,
+        "lf": 0,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Done",
+      "dod": "Gobernanza completa y CI estricto en verde."
+    },
+    {
+      "cpm_order": 2,
+      "id": "S0-02",
+      "github_issue": 4,
+      "milestone": "M0 — Entry Gate (Sprint 0)",
+      "title": "[S0-02] Remediar contrato [`docs/api/openapi.yaml`](../api/openapi.yaml) a OpenAPI 3.1.0 estricto (0 `nullable`, `37 operationId`, `/health/live`, `/health/ready`, `409 Conflict`) y generar `api-reference.html`.",
+      "priority": "Urgent",
+      "estimate_hours": 0,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M0-entry-gate",
+        "backend"
+      ],
+      "blocked_by_ids": [],
+      "blocked_by_github": [],
+      "cpm": {
+        "es": 0,
+        "ef": 0,
+        "ls": 0,
+        "lf": 0,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Done",
+      "dod": "`npx --no-install redocly lint docs/api/openapi.yaml` con 0 errores."
+    },
+    {
+      "cpm_order": 3,
+      "id": "S0-04",
+      "github_issue": 5,
+      "milestone": "M0 — Entry Gate (Sprint 0)",
+      "title": "[S0-04] Inicializar estructura base `backend/` + `web/`, lockfiles (`package-lock.json`, `composer.lock`), `Dockerfile` multi-stage `no-root` (`SIGTERM`) y `docker-compose.yml` con `healthcheck` (sin `:latest`).",
+      "priority": "Urgent",
+      "estimate_hours": 0,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M0-entry-gate",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "S0-01",
+        "S0-02"
+      ],
+      "blocked_by_github": [
+        3,
+        4
+      ],
+      "cpm": {
+        "es": 0,
+        "ef": 0,
+        "ls": 0,
+        "lf": 0,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "In Progress",
+      "dod": "Contenedores reproducibles sin `:latest` y lockfiles listos."
+    },
+    {
+      "cpm_order": 4,
+      "id": "TSK-01.1",
+      "github_issue": 6,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-01.1] Configurar Clean Architecture + CQRS en `backend/` (`/health/live`, `/health/ready`, logs JSON 12-Factor `stdout` con `request_id` + `[REDACTED]`, `SIGTERM`) y cliente HTTP tipado en `web/`.",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M1-auth",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "S0-04"
+      ],
+      "blocked_by_github": [
+        5
+      ],
+      "cpm": {
+        "es": 0,
+        "ef": 4,
+        "ls": 0,
+        "lf": 4,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "In Progress",
+      "dod": "Capas Domain/Application/Infrastructure/Presentation operativas, `RED → GREEN → REFACTOR` y 0 secretos en logs."
+    },
+    {
+      "cpm_order": 5,
+      "id": "S0-03",
+      "github_issue": 7,
+      "milestone": "M0 — Entry Gate (Sprint 0)",
+      "title": "[S0-03] Validar wireframes lo-fi/hi-fi y maquetación fiel (`maquetacion/`) de Login, Inventario/Kardex, POS y Catálogo Público.",
+      "priority": "High",
+      "estimate_hours": 0,
+      "assignee_name": "Luis C. / Johan M.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "mvp-unidad2",
+        "M0-entry-gate",
+        "frontend"
+      ],
+      "blocked_by_ids": [],
+      "blocked_by_github": [],
+      "cpm": {
+        "es": 0,
+        "ef": 0,
+        "ls": 7,
+        "lf": 7,
+        "holgura": "7h",
+        "critical_path": false
+      },
+      "status": "Done",
+      "dod": "Flujos críticos aprobados por Product Owner antes de Sprint 1."
+    },
+    {
+      "cpm_order": 6,
+      "id": "TSK-01.2",
+      "github_issue": 8,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-01.2] Implementar entidad `Usuario`, `UsuarioRepositoryInterface` y migración `usuarios`/`locales`.",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M1-auth",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "S0-04"
+      ],
+      "blocked_by_github": [
+        5
+      ],
+      "cpm": {
+        "es": 0,
+        "ef": 3,
+        "ls": 1,
+        "lf": 4,
+        "holgura": "1h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Esquema 100% alineado a `schema.sql`."
+    },
+    {
+      "cpm_order": 7,
+      "id": "TSK-03.1",
+      "github_issue": 9,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-03.1] Implementar migraciones y repositorios para `categorias`, `marcas`, `tallas`, `colores`, `metodos_pago`.",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.2"
+      ],
+      "blocked_by_github": [
+        8
+      ],
+      "cpm": {
+        "es": 3,
+        "ef": 6,
+        "ls": 8,
+        "lf": 11,
+        "holgura": "5h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "`UNIQUE(nombre)` y `ON DELETE RESTRICT` verificados."
+    },
+    {
+      "cpm_order": 8,
+      "id": "TSK-01.3",
+      "github_issue": 10,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-01.3] Implementar `LoginCommandHandler` (Bcrypt cost 12, bloqueo exacto al 3er fallo, Sanctum dual) y `LogoutCommand`.",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M1-auth",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.1",
+        "TSK-01.2"
+      ],
+      "blocked_by_github": [
+        6,
+        8
+      ],
+      "cpm": {
+        "es": 4,
+        "ef": 8,
+        "ls": 4,
+        "lf": 8,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "In Progress",
+      "dod": "Bloqueo verificado exactamente en el 3er intento (`DS-01`)."
+    },
+    {
+      "cpm_order": 9,
+      "id": "TSK-01.4",
+      "github_issue": 11,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-01.4] Diseñar e implementar `LoginView.tsx` responsive y cliente HTTP con soporte Cookie/Bearer.",
+      "priority": "High",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M1-auth",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.1",
+        "S0-03"
+      ],
+      "blocked_by_github": [
+        6,
+        7
+      ],
+      "cpm": {
+        "es": 4,
+        "ef": 8,
+        "ls": 7,
+        "lf": 11,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Enmascaramiento, validación obligatoria y mensajes genéricos."
+    },
+    {
+      "cpm_order": 10,
+      "id": "TSK-04.1",
+      "github_issue": 12,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-04.1] Crear migraciones `productos` (con `FULLTEXT`), `imagenes_producto`, `variantes_producto` e `inventario`.",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-03.1"
+      ],
+      "blocked_by_github": [
+        9
+      ],
+      "cpm": {
+        "es": 6,
+        "ef": 9,
+        "ls": 12,
+        "lf": 15,
+        "holgura": "6h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "`uk_producto_talla_color` y `uk_local_variante` aplicados."
+    },
+    {
+      "cpm_order": 11,
+      "id": "TSK-02.1",
+      "github_issue": 13,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-02.1] Implementar middleware `CheckRole` y guardias de aislamiento por `local_id` (`RF-08`).",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M1-auth",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.3"
+      ],
+      "blocked_by_github": [
+        10
+      ],
+      "cpm": {
+        "es": 8,
+        "ef": 11,
+        "ls": 8,
+        "lf": 11,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Rechaza bypass RBAC con `HTTP 403 Forbidden`."
+    },
+    {
+      "cpm_order": 12,
+      "id": "TSK-01.5",
+      "github_issue": 14,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-01.5] Pruebas PHPUnit + Feature de `CP-01` a `CP-06` y `CP-09` (incl. bloqueo al 3er intento).",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M1-auth",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.3",
+        "TSK-01.4"
+      ],
+      "blocked_by_github": [
+        10,
+        11
+      ],
+      "cpm": {
+        "es": 8,
+        "ef": 11,
+        "ls": 12,
+        "lf": 15,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Suite 100% verde."
+    },
+    {
+      "cpm_order": 13,
+      "id": "TSK-02.3",
+      "github_issue": 15,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-02.3] Diseñar y construir `GestionUsuariosView.tsx` con filtros por local y rol.",
+      "priority": "High",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M1-auth",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.4",
+        "S0-03"
+      ],
+      "blocked_by_github": [
+        11,
+        7
+      ],
+      "cpm": {
+        "es": 8,
+        "ef": 12,
+        "ls": 11,
+        "lf": 15,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Acciones de editar, desactivar, desbloquear y resetear operativas."
+    },
+    {
+      "cpm_order": 14,
+      "id": "TSK-03.3",
+      "github_issue": 16,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-03.3] Maquetar módulo de Catálogos Maestros en React con selector cromático HEX.",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.4",
+        "S0-03"
+      ],
+      "blocked_by_github": [
+        11,
+        7
+      ],
+      "cpm": {
+        "es": 8,
+        "ef": 11,
+        "ls": 12,
+        "lf": 15,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Pestañas limpias para los 4 catálogos de prendas."
+    },
+    {
+      "cpm_order": 15,
+      "id": "TSK-02.2",
+      "github_issue": 17,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-02.2] Implementar CRUD de usuarios, desactivación lógica, desbloqueo y reseteo de clave (`/api/v1/usuarios/*`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M1-auth",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-02.1"
+      ],
+      "blocked_by_github": [
+        13
+      ],
+      "cpm": {
+        "es": 11,
+        "ef": 15,
+        "ls": 11,
+        "lf": 15,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Valida unicidad `username`/`documento_identidad` y revoca tokens."
+    },
+    {
+      "cpm_order": 16,
+      "id": "TSK-03.2",
+      "github_issue": 18,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-03.2] Crear endpoints `/api/v1/catalogos/{tipo}` y `GET /api/v1/locales` con validación HEX y bloqueo de borrado en uso (`RF-28`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-03.1",
+        "TSK-02.1"
+      ],
+      "blocked_by_github": [
+        9,
+        13
+      ],
+      "cpm": {
+        "es": 11,
+        "ef": 15,
+        "ls": 11,
+        "lf": 15,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Rechaza duplicados e impide borrar categorías con prendas."
+    },
+    {
+      "cpm_order": 17,
+      "id": "TSK-04.3",
+      "github_issue": 19,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-04.3] Construir `ProductoFormView.tsx` con selectores cerrados (`RF-74`), galería HD y matriz tallas/colores/stock inicial.",
+      "priority": "High",
+      "estimate_hours": 5,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-03.3"
+      ],
+      "blocked_by_github": [
+        16
+      ],
+      "cpm": {
+        "es": 11,
+        "ef": 16,
+        "ls": 15,
+        "lf": 20,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Cero campos de texto libre para atributos maestros."
+    },
+    {
+      "cpm_order": 18,
+      "id": "TSK-02.4",
+      "github_issue": 20,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-02.4] Pruebas de seguridad RBAC y casos `CP-07`, `CP-08`, `CP-10..14`, `CP-73`.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M1-auth",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-01.5",
+        "TSK-02.2",
+        "TSK-02.3"
+      ],
+      "blocked_by_github": [
+        14,
+        17,
+        15
+      ],
+      "cpm": {
+        "es": 15,
+        "ef": 18,
+        "ls": 15,
+        "lf": 18,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Cero brechas de escalamiento de privilegios."
+    },
+    {
+      "cpm_order": 19,
+      "id": "TSK-04.2",
+      "github_issue": 21,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-04.2] Implementar `RegistrarProductoConVariantesHandler` (`DS-02`), generador SKU `[CAT]-[MOD]-[COL]-[TAL]` y baja protegida (`RF-17`).",
+      "priority": "Urgent",
+      "estimate_hours": 5,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-04.1",
+        "TSK-03.2"
+      ],
+      "blocked_by_github": [
+        12,
+        18
+      ],
+      "cpm": {
+        "es": 15,
+        "ef": 20,
+        "ls": 15,
+        "lf": 20,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Alta atómica en 4 tablas + carga de galería HD."
+    },
+    {
+      "cpm_order": 20,
+      "id": "TSK-05.2",
+      "github_issue": 22,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-05.2] Implementar modal de edición de prenda y control de filtro por rango de precios (`RF-39`).",
+      "priority": "High",
+      "estimate_hours": 3,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-04.3"
+      ],
+      "blocked_by_github": [
+        19
+      ],
+      "cpm": {
+        "es": 16,
+        "ef": 19,
+        "ls": 20,
+        "lf": 23,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Filtro `precio_min`/`precio_max` operativo."
+    },
+    {
+      "cpm_order": 21,
+      "id": "TSK-03.4",
+      "github_issue": 23,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-03.4] Pruebas de integración `CP-26` a `CP-34` y `CP-74`.",
+      "priority": "Urgent",
+      "estimate_hours": 2,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-02.4",
+        "TSK-03.2",
+        "TSK-03.3"
+      ],
+      "blocked_by_github": [
+        20,
+        18,
+        16
+      ],
+      "cpm": {
+        "es": 18,
+        "ef": 20,
+        "ls": 18,
+        "lf": 20,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Validación `200`/`201`/`409`/`422`."
+    },
+    {
+      "cpm_order": 22,
+      "id": "TSK-04.4",
+      "github_issue": 24,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-04.4] Pruebas funcionales `CP-15`, `CP-17`, `CP-19` y validación funcional con PO.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-03.4",
+        "TSK-04.2",
+        "TSK-04.3"
+      ],
+      "blocked_by_github": [
+        23,
+        21,
+        19
+      ],
+      "cpm": {
+        "es": 20,
+        "ef": 23,
+        "ls": 20,
+        "lf": 23,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Stock inicial por local y borrado lógico/físico verificados."
+    },
+    {
+      "cpm_order": 23,
+      "id": "TSK-05.1",
+      "github_issue": 25,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-05.1] Implementar `ActualizarProductoCommand` preservando SKU y validando `precio_venta > precio_compra`.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-04.2"
+      ],
+      "blocked_by_github": [
+        21
+      ],
+      "cpm": {
+        "es": 20,
+        "ef": 23,
+        "ls": 20,
+        "lf": 23,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Cambio reflejado de inmediato en POS y catálogo web."
+    },
+    {
+      "cpm_order": 24,
+      "id": "TSK-05.3",
+      "github_issue": 26,
+      "milestone": "M1 — Base & Catálogo (Sprint 1)",
+      "title": "[TSK-05.3] Ejecutar pruebas `CP-16`, `CP-39` y revisión Sprint Review 1 (Cierre Milestone M1) con PO.",
+      "priority": "Urgent",
+      "estimate_hours": 2,
+      "assignee_name": "Johan M.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-04.4",
+        "TSK-05.1",
+        "TSK-05.2"
+      ],
+      "blocked_by_github": [
+        24,
+        25,
+        22
+      ],
+      "cpm": {
+        "es": 23,
+        "ef": 25,
+        "ls": 23,
+        "lf": 25,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Incremento Sprint 1 aceptado por PO."
+    },
+    {
+      "cpm_order": 25,
+      "id": "TSK-06.1",
+      "github_issue": 27,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-06.1] Implementar `BuscarInventarioQuery` con intersección `AND`, `FULLTEXT` y desglose Local 1 / Local 2.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-05.3"
+      ],
+      "blocked_by_github": [
+        26
+      ],
+      "cpm": {
+        "es": 25,
+        "ef": 28,
+        "ls": 25,
+        "lf": 28,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Respuesta `< 1 s` verificada con índices."
+    },
+    {
+      "cpm_order": 26,
+      "id": "TSK-18.1",
+      "github_issue": 28,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-18.1] Crear migración `auditoria` (`INSERT ONLY`) y servicio transversal `AuditoriaService`.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M4-reportes",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "TSK-05.3"
+      ],
+      "blocked_by_github": [
+        26
+      ],
+      "cpm": {
+        "es": 25,
+        "ef": 28,
+        "ls": 25,
+        "lf": 28,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Registra `usuario_id`, `accion`, `entidad`, `entidad_id`, `detalle_json`, `ip_origen`."
+    },
+    {
+      "cpm_order": 27,
+      "id": "TSK-06.3",
+      "github_issue": 29,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-06.3] Maquetar vista de inventario multilocal con buscador en tiempo real y semáforo visual.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-05.3"
+      ],
+      "blocked_by_github": [
+        26
+      ],
+      "cpm": {
+        "es": 25,
+        "ef": 29,
+        "ls": 29,
+        "lf": 33,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Columnas diferenciadas Local 1 y Local 2 en tabla responsive."
+    },
+    {
+      "cpm_order": 28,
+      "id": "TSK-18.3",
+      "github_issue": 30,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-18.3] Diseñar y maquetar visor `AuditoriaView.tsx` con filtros y diff JSON (Solo Admin).",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-05.3"
+      ],
+      "blocked_by_github": [
+        26
+      ],
+      "cpm": {
+        "es": 25,
+        "ef": 28,
+        "ls": 32,
+        "lf": 35,
+        "holgura": "7h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Tabla de solo lectura sin acciones de edición/borrado."
+    },
+    {
+      "cpm_order": 29,
+      "id": "TSK-06.2",
+      "github_issue": 31,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-06.2] Exponer endpoint `GET /api/v1/inventario` con paginación y filtros dinámicos (`RF-75`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.1"
+      ],
+      "blocked_by_github": [
+        27
+      ],
+      "cpm": {
+        "es": 28,
+        "ef": 32,
+        "ls": 28,
+        "lf": 32,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Soporta SKU, código de barras, categoría, talla, color, marca y local."
+    },
+    {
+      "cpm_order": 30,
+      "id": "TSK-18.2",
+      "github_issue": 32,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-18.2] Integrar suscriptores de auditoría en comandos de Auth, Usuarios, Productos, Inventario y Ventas.",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M4-reportes",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-18.1"
+      ],
+      "blocked_by_github": [
+        28
+      ],
+      "cpm": {
+        "es": 28,
+        "ef": 32,
+        "ls": 28,
+        "lf": 32,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "100% de mutaciones críticas auditadas automáticamente."
+    },
+    {
+      "cpm_order": 31,
+      "id": "TSK-07.1",
+      "github_issue": 33,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-07.1] Crear migración `ajustes_inventario` con 6 tipos ENUM, `stock_anterior` y `stock_resultante`.",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-18.1"
+      ],
+      "blocked_by_github": [
+        28
+      ],
+      "cpm": {
+        "es": 28,
+        "ef": 31,
+        "ls": 29,
+        "lf": 32,
+        "holgura": "1h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Restricciones FK y `CHECK (stock_actual >= 0)` activas."
+    },
+    {
+      "cpm_order": 32,
+      "id": "TSK-07.3",
+      "github_issue": 34,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-07.3] Construir `InventarioAjusteModal.tsx` y visor cronológico de Kardex (Solo Admin).",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.3"
+      ],
+      "blocked_by_github": [
+        29
+      ],
+      "cpm": {
+        "es": 29,
+        "ef": 33,
+        "ls": 33,
+        "lf": 37,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Soporta ingreso, merma, corrección, traslado entre locales y lectura histórica."
+    },
+    {
+      "cpm_order": 33,
+      "id": "TSK-08.2",
+      "github_issue": 35,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-08.2] Construir panel de alertas críticas y filtro \"Artículos por reponer\" en Dashboard Admin.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.3"
+      ],
+      "blocked_by_github": [
+        29
+      ],
+      "cpm": {
+        "es": 29,
+        "ef": 33,
+        "ls": 36,
+        "lf": 40,
+        "holgura": "7h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Distintivo naranja (bajo) y rojo (stock = 0)."
+    },
+    {
+      "cpm_order": 34,
+      "id": "TSK-07.2",
+      "github_issue": 36,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-07.2] Implementar `RegistrarAjusteStockHandler`, `TransferirStockEntreLocalesHandler` (`FOR UPDATE`, `DS-04`) y `ListarKardexQuery` (`GET / POST /api/v1/inventario/ajustes`).",
+      "priority": "Urgent",
+      "estimate_hours": 5,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-07.1",
+        "TSK-18.2",
+        "TSK-06.2"
+      ],
+      "blocked_by_github": [
+        33,
+        32,
+        31
+      ],
+      "cpm": {
+        "es": 32,
+        "ef": 37,
+        "ls": 32,
+        "lf": 37,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Transacción atómica; consulta cronológica paginada; motivo obligatorio ≥ 10 caracteres."
+    },
+    {
+      "cpm_order": 35,
+      "id": "TSK-06.4",
+      "github_issue": 37,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-06.4] Pruebas `CP-18`, `CP-22`, `CP-35` a `CP-38`, `CP-75`.",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.2",
+        "TSK-06.3"
+      ],
+      "blocked_by_github": [
+        31,
+        29
+      ],
+      "cpm": {
+        "es": 32,
+        "ef": 35,
+        "ls": 34,
+        "lf": 37,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Latencia y exactitud de filtros certificadas."
+    },
+    {
+      "cpm_order": 36,
+      "id": "TSK-08.1",
+      "github_issue": 38,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-08.1] Implementar actualización de `stock_minimo` y query de sugerencia de traslado entre locales (`GET /api/v1/inventario/alertas`, `RF-77`).",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M2-inventario",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.2"
+      ],
+      "blocked_by_github": [
+        31
+      ],
+      "cpm": {
+        "es": 32,
+        "ef": 36,
+        "ls": 36,
+        "lf": 40,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Detecta déficit en Local A con excedente en Local B."
+    },
+    {
+      "cpm_order": 37,
+      "id": "TSK-18.4",
+      "github_issue": 39,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-18.4] Validar inmutabilidad (`CP-NF-04`) y ausencia de endpoints mutadores.",
+      "priority": "Medium",
+      "estimate_hours": 2,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-18.2",
+        "TSK-18.3"
+      ],
+      "blocked_by_github": [
+        32,
+        30
+      ],
+      "cpm": {
+        "es": 32,
+        "ef": 34,
+        "ls": 35,
+        "lf": 37,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "`PUT`/`DELETE` rechazados con `405`/`403`."
+    },
+    {
+      "cpm_order": 38,
+      "id": "TSK-07.4",
+      "github_issue": 40,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-07.4] Pruebas `CP-20`, concurrencia y bloqueo de stock negativo.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-06.4",
+        "TSK-18.4",
+        "TSK-07.2",
+        "TSK-07.3"
+      ],
+      "blocked_by_github": [
+        37,
+        39,
+        36,
+        34
+      ],
+      "cpm": {
+        "es": 37,
+        "ef": 40,
+        "ls": 37,
+        "lf": 40,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Cero descuadres entre `inventario` y `ajustes_inventario`."
+    },
+    {
+      "cpm_order": 39,
+      "id": "TSK-08.3",
+      "github_issue": 41,
+      "milestone": "M2 — Inventario & Kardex (Sprint 2)",
+      "title": "[TSK-08.3] Pruebas `CP-23`, `CP-24`, `CP-25`, `CP-77` y Sprint Review 2 (Cierre Milestone M2) con PO.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Johan M.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M2-inventario",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-07.4",
+        "TSK-08.1",
+        "TSK-08.2"
+      ],
+      "blocked_by_github": [
+        40,
+        38,
+        35
+      ],
+      "cpm": {
+        "es": 40,
+        "ef": 43,
+        "ls": 40,
+        "lf": 43,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Incremento Sprint 2 aceptado por PO."
+    },
+    {
+      "cpm_order": 40,
+      "id": "TSK-09.1",
+      "github_issue": 42,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-09.1] Crear migraciones `ventas` (con `client_uuid`, `descuento`, `estado`, anulación), `detalle_ventas` y `pagos_venta`.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-08.3"
+      ],
+      "blocked_by_github": [
+        41
+      ],
+      "cpm": {
+        "es": 43,
+        "ef": 46,
+        "ls": 43,
+        "lf": 46,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "100% sincronizado con `schema.sql`."
+    },
+    {
+      "cpm_order": 41,
+      "id": "TSK-09.3",
+      "github_issue": 43,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-09.3] Diseñar y construir `TerminalPosView.tsx` con escaneo SKU/barras, descuentos y atajos táctiles.",
+      "priority": "Medium",
+      "estimate_hours": 5,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-08.3"
+      ],
+      "blocked_by_github": [
+        41
+      ],
+      "cpm": {
+        "es": 43,
+        "ef": 48,
+        "ls": 45,
+        "lf": 50,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Venta ágil en menos de 1 minuto (`RNF-05`)."
+    },
+    {
+      "cpm_order": 42,
+      "id": "TSK-09.2",
+      "github_issue": 44,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-09.2] Implementar `RegistrarVentaHandler` con `SELECT ... FOR UPDATE` y cálculo de precios desde BD (`DS-03`).",
+      "priority": "Urgent",
+      "estimate_hours": 5,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "mvp-unidad2",
+        "M3-pos-offline",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-09.1"
+      ],
+      "blocked_by_github": [
+        42
+      ],
+      "cpm": {
+        "es": 46,
+        "ef": 51,
+        "ls": 46,
+        "lf": 51,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "In Progress",
+      "dod": "Mitiga OWASP API3 (Price Tampering) y condiciones de carrera."
+    },
+    {
+      "cpm_order": 43,
+      "id": "TSK-10.2",
+      "github_issue": 45,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-10.2] Construir modal de cobro mixto (Efectivo, Yape, Plin, Tarjetas) con cálculo de vuelto destacado.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-09.3"
+      ],
+      "blocked_by_github": [
+        43
+      ],
+      "cpm": {
+        "es": 48,
+        "ef": 52,
+        "ls": 50,
+        "lf": 54,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Soporta 2+ medios declarativos y código de operación."
+    },
+    {
+      "cpm_order": 44,
+      "id": "TSK-10.1",
+      "github_issue": 46,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-10.1] Implementar validación declarativa de pagos combinados y persistencia de `monto_recibido` y `vuelto`.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-09.2"
+      ],
+      "blocked_by_github": [
+        44
+      ],
+      "cpm": {
+        "es": 51,
+        "ef": 54,
+        "ls": 51,
+        "lf": 54,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Rechaza descuadres con `HTTP 422`; sin pasarela bancaria online."
+    },
+    {
+      "cpm_order": 45,
+      "id": "TSK-09.4",
+      "github_issue": 47,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-09.4] Pruebas de concurrencia POS y casos `CP-21`, `CP-40` a `CP-44`, `CP-47`.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-09.2",
+        "TSK-09.3"
+      ],
+      "blocked_by_github": [
+        44,
+        43
+      ],
+      "cpm": {
+        "es": 51,
+        "ef": 55,
+        "ls": 53,
+        "lf": 57,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Pruebas paralelas confirman cero stock negativo."
+    },
+    {
+      "cpm_order": 46,
+      "id": "TSK-11.2",
+      "github_issue": 48,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-11.2] Construir modal post-venta de vista previa, impresión, descarga PDF y enlace WhatsApp/correo.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-10.2"
+      ],
+      "blocked_by_github": [
+        45
+      ],
+      "cpm": {
+        "es": 52,
+        "ef": 56,
+        "ls": 54,
+        "lf": 58,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Flujo completo sin recargar la terminal POS."
+    },
+    {
+      "cpm_order": 47,
+      "id": "TSK-11.1",
+      "github_issue": 49,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-11.1] Implementar `TicketGeneratorService` (correlativo `TICK-L{local}-XXXXXX`, DomPDF 80mm/58mm, sin SUNAT).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "TSK-10.1"
+      ],
+      "blocked_by_github": [
+        46
+      ],
+      "cpm": {
+        "es": 54,
+        "ef": 58,
+        "ls": 54,
+        "lf": 58,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Incluye leyenda obligatoria `RF-76`."
+    },
+    {
+      "cpm_order": 48,
+      "id": "TSK-10.3",
+      "github_issue": 50,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-10.3] Pruebas aritméticas de cobro mixto y vuelto (`CP-45`, `CP-46`).",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-09.4",
+        "TSK-10.1",
+        "TSK-10.2"
+      ],
+      "blocked_by_github": [
+        47,
+        46,
+        45
+      ],
+      "cpm": {
+        "es": 55,
+        "ef": 58,
+        "ls": 57,
+        "lf": 60,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Precisión exacta a 2 decimales verificada."
+    },
+    {
+      "cpm_order": 49,
+      "id": "TSK-12.2",
+      "github_issue": 51,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-12.2] Maquetar `HistorialVentasView.tsx` y modal de anulación con motivo y confirmación de contraseña.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-11.2"
+      ],
+      "blocked_by_github": [
+        48
+      ],
+      "cpm": {
+        "es": 56,
+        "ef": 60,
+        "ls": 58,
+        "lf": 62,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Muestra distintivo `COMPLETADA` / `ANULADA`."
+    },
+    {
+      "cpm_order": 50,
+      "id": "TSK-12.1",
+      "github_issue": 52,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-12.1] Implementar `ListarHistorialVentasQuery` (aislado por local en Vendedor) y `AnularVentaHandler` (`DS-08`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-11.1"
+      ],
+      "blocked_by_github": [
+        49
+      ],
+      "cpm": {
+        "es": 58,
+        "ef": 62,
+        "ls": 58,
+        "lf": 62,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Reautentica clave Admin, usa `FOR UPDATE`, asienta `ANULACION_VENTA` y `auditoria`."
+    },
+    {
+      "cpm_order": 51,
+      "id": "TSK-11.3",
+      "github_issue": 53,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-11.3] Verificar formato térmico/PDF y leyenda legal (`CP-48` a `CP-50`, `CP-76`).",
+      "priority": "Medium",
+      "estimate_hours": 2,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-10.3",
+        "TSK-11.1",
+        "TSK-11.2"
+      ],
+      "blocked_by_github": [
+        50,
+        49,
+        48
+      ],
+      "cpm": {
+        "es": 58,
+        "ef": 60,
+        "ls": 60,
+        "lf": 62,
+        "holgura": "2h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Cero campos tributarios SUNAT presentes."
+    },
+    {
+      "cpm_order": 52,
+      "id": "TSK-12.3",
+      "github_issue": 54,
+      "milestone": "M3 — POS & Tickets (Sprint 3)",
+      "title": "[TSK-12.3] Pruebas de anulación, TOCTOU, IDOR y Sprint Review 3 (Cierre Milestone M3) con PO.",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Johan M.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-11.3",
+        "TSK-12.1",
+        "TSK-12.2"
+      ],
+      "blocked_by_github": [
+        53,
+        52,
+        51
+      ],
+      "cpm": {
+        "es": 62,
+        "ef": 65,
+        "ls": 62,
+        "lf": 65,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Incremento Sprint 3 aceptado por PO."
+    },
+    {
+      "cpm_order": 53,
+      "id": "TSK-13.1",
+      "github_issue": 55,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-13.1] Configurar Vite PWA Service Worker y almacén IndexedDB (`offlineSalesStore.ts` con `client_uuid`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-12.3"
+      ],
+      "blocked_by_github": [
+        54
+      ],
+      "cpm": {
+        "es": 65,
+        "ef": 69,
+        "ls": 65,
+        "lf": 69,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Caché local de catálogo del día operativo sin red."
+    },
+    {
+      "cpm_order": 54,
+      "id": "TSK-15.1",
+      "github_issue": 56,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-15.1] Implementar endpoints públicos `/api/v1/catalogo/*` (`DS-07`) excluyendo `precio_compra`.",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "mvp-unidad2",
+        "M5-catalogo-web",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-12.3"
+      ],
+      "blocked_by_github": [
+        54
+      ],
+      "cpm": {
+        "es": 65,
+        "ef": 69,
+        "ls": 70,
+        "lf": 74,
+        "holgura": "5h",
+        "critical_path": false
+      },
+      "status": "In Progress",
+      "dod": "Sin middleware Auth; consulta `imagenes_producto` y `FULLTEXT`."
+    },
+    {
+      "cpm_order": 55,
+      "id": "TSK-15.2",
+      "github_issue": 57,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-15.2] Construir vitrina pública `CatalogoPublicoView.tsx` Mobile-first (`360 px+`) con galería HD y filtros.",
+      "priority": "Medium",
+      "estimate_hours": 5,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M5-catalogo-web",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-12.3"
+      ],
+      "blocked_by_github": [
+        54
+      ],
+      "cpm": {
+        "es": 65,
+        "ef": 70,
+        "ls": 69,
+        "lf": 74,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "LCP `< 2.5 s`, sin desbordamientos en móvil/tablet/PC."
+    },
+    {
+      "cpm_order": 56,
+      "id": "TSK-17.1",
+      "github_issue": 58,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-17.1] Implementar `ConsultarReporteVentasHandler` (`estado = 'COMPLETADA'`), rankings y presets (`reportes_configuracion`).",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-12.3"
+      ],
+      "blocked_by_github": [
+        54
+      ],
+      "cpm": {
+        "es": 65,
+        "ef": 69,
+        "ls": 68,
+        "lf": 72,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Excluye ventas anuladas; respuesta `< 5 s` (`DS-05`)."
+    },
+    {
+      "cpm_order": 57,
+      "id": "TSK-17.3",
+      "github_issue": 59,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-17.3] Construir `ReportesDashboardView.tsx` con gráficos comparativos Local 1 vs. Local 2 (Recharts/Chart.js).",
+      "priority": "Medium",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-12.3"
+      ],
+      "blocked_by_github": [
+        54
+      ],
+      "cpm": {
+        "es": 65,
+        "ef": 69,
+        "ls": 73,
+        "lf": 77,
+        "holgura": "8h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Filtros por fecha, local, vendedor, categoría y marca operativos."
+    },
+    {
+      "cpm_order": 58,
+      "id": "TSK-13.2",
+      "github_issue": 60,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-13.2] Implementar indicador de conectividad, ticket provisional offline (`OFF-`) y persistencia de cola.",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-13.1"
+      ],
+      "blocked_by_github": [
+        55
+      ],
+      "cpm": {
+        "es": 69,
+        "ef": 73,
+        "ls": 69,
+        "lf": 73,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Soporta ≥ 50 ventas locales ante corte de red (`RNF-09`)."
+    },
+    {
+      "cpm_order": 59,
+      "id": "TSK-17.2",
+      "github_issue": 61,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-17.2] Implementar exportadores `DomPDF` y `PhpSpreadsheet` (`.xlsx`) y endpoints `/api/v1/reportes/*`.",
+      "priority": "Medium",
+      "estimate_hours": 5,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "TSK-17.1"
+      ],
+      "blocked_by_github": [
+        58
+      ],
+      "cpm": {
+        "es": 69,
+        "ef": 74,
+        "ls": 72,
+        "lf": 77,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Archivos con membrete de *Machi's* y celdas numéricas limpias."
+    },
+    {
+      "cpm_order": 60,
+      "id": "TSK-15.3",
+      "github_issue": 62,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-15.3] Pruebas multi-navegador y seguridad de proyección pública (`CP-67` a `CP-69`, `CP-72`).",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M5-catalogo-web",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-15.1",
+        "TSK-15.2"
+      ],
+      "blocked_by_github": [
+        56,
+        57
+      ],
+      "cpm": {
+        "es": 70,
+        "ef": 73,
+        "ls": 74,
+        "lf": 77,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Verificado que `precio_compra` nunca viaja en JSON."
+    },
+    {
+      "cpm_order": 61,
+      "id": "TSK-16.1",
+      "github_issue": 63,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-16.1] Implementar vista de disponibilidad por Local 1 / Local 2, mapa con coordenadas y botón WhatsApp/OpenGraph.",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Luis C.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M5-catalogo-web",
+        "frontend"
+      ],
+      "blocked_by_ids": [
+        "TSK-15.2"
+      ],
+      "blocked_by_github": [
+        57
+      ],
+      "cpm": {
+        "es": 70,
+        "ef": 73,
+        "ls": 74,
+        "lf": 77,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Etiqueta `\"Temporalmente Agotado\"` si stock total = 0."
+    },
+    {
+      "cpm_order": 62,
+      "id": "TSK-14.1",
+      "github_issue": 64,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-14.1] Implementar `SincronizarVentasOfflineHandler` idempotente (`POST /api/v1/ventas/sincronizar-lote`, `client_uuid`, clamping `GREATEST(0, ...)`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-13.2"
+      ],
+      "blocked_by_github": [
+        60
+      ],
+      "cpm": {
+        "es": 73,
+        "ef": 77,
+        "ls": 73,
+        "lf": 77,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Asigna correlativos definitivos y alerta `OFFLINE_STOCK_CONFLICT` en `auditoria`."
+    },
+    {
+      "cpm_order": 63,
+      "id": "TSK-13.3",
+      "github_issue": 65,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-13.3] Pruebas de simulación de desconexión y recarga (`CP-54`, `CP-NF-09`).",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-13.2"
+      ],
+      "blocked_by_github": [
+        60
+      ],
+      "cpm": {
+        "es": 73,
+        "ef": 76,
+        "ls": 74,
+        "lf": 77,
+        "holgura": "1h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Cero pérdida de ventas en modo desconectado."
+    },
+    {
+      "cpm_order": 64,
+      "id": "TSK-16.2",
+      "github_issue": 66,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-16.2] Validar `CP-70` y `CP-71` en dispositivos móviles reales/emulados.",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M5-catalogo-web",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-15.3",
+        "TSK-16.1"
+      ],
+      "blocked_by_github": [
+        62,
+        63
+      ],
+      "cpm": {
+        "es": 73,
+        "ef": 76,
+        "ls": 77,
+        "lf": 80,
+        "holgura": "4h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Enlace compartido muestra imagen y precio correctamente."
+    },
+    {
+      "cpm_order": 65,
+      "id": "TSK-17.4",
+      "github_issue": 67,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-17.4] Validación matemática de ingresos/ganancias y pruebas `CP-56` a `CP-66`.",
+      "priority": "Medium",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "parallel-safe",
+        "M4-reportes",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-17.2",
+        "TSK-17.3"
+      ],
+      "blocked_by_github": [
+        61,
+        59
+      ],
+      "cpm": {
+        "es": 74,
+        "ef": 77,
+        "ls": 77,
+        "lf": 80,
+        "holgura": "3h",
+        "critical_path": false
+      },
+      "status": "Todo",
+      "dod": "Cuadre exacto al centavo contra tickets completados."
+    },
+    {
+      "cpm_order": 66,
+      "id": "TSK-14.2",
+      "github_issue": 68,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-14.2] Pruebas de reconexión, reintentos sin duplicados y conflicto de stock (`CP-55`, `CP-NF-10`).",
+      "priority": "Urgent",
+      "estimate_hours": 3,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "M3-pos-offline",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-13.3",
+        "TSK-14.1"
+      ],
+      "blocked_by_github": [
+        65,
+        64
+      ],
+      "cpm": {
+        "es": 77,
+        "ef": 80,
+        "ls": 77,
+        "lf": 80,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Idempotencia verificada al 100%."
+    },
+    {
+      "cpm_order": 67,
+      "id": "TSK-DP.1",
+      "github_issue": 69,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-DP.1] Consolidar Dockerfiles multi-stage `no-root` (PHP/Nginx/Node), pipeline GHCR (`publish-image.yml` por SHA+digest en `main`), Matriz 12-Factor y restauración de backup diario (`RNF-01`).",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Aron C.",
+      "labels": [
+        "task",
+        "critical-path",
+        "devops",
+        "devops"
+      ],
+      "blocked_by_ids": [
+        "TSK-14.2",
+        "TSK-16.2",
+        "TSK-17.4"
+      ],
+      "blocked_by_github": [
+        68,
+        66,
+        67
+      ],
+      "cpm": {
+        "es": 80,
+        "ef": 84,
+        "ls": 80,
+        "lf": 84,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Despliegue reproducible sin `:latest`, imagen publicada en GHCR y backup verificado."
+    },
+    {
+      "cpm_order": 68,
+      "id": "TSK-DP.2",
+      "github_issue": 70,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-DP.2] Ejecutar suite completa Playwright E2E + OWASP (SQLi, XSS, IDOR) en staging.",
+      "priority": "Urgent",
+      "estimate_hours": 4,
+      "assignee_name": "Giorgini D.",
+      "labels": [
+        "task",
+        "critical-path",
+        "devops",
+        "qa"
+      ],
+      "blocked_by_ids": [
+        "TSK-DP.1"
+      ],
+      "blocked_by_github": [
+        69
+      ],
+      "cpm": {
+        "es": 84,
+        "ef": 88,
+        "ls": 84,
+        "lf": 88,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "0 defectos Bloqueantes o Altos abiertos."
+    },
+    {
+      "cpm_order": 69,
+      "id": "TSK-DP.3",
+      "github_issue": 71,
+      "milestone": "M4 — Offline, Web & Cierre (Sprint 4)",
+      "title": "[TSK-DP.3] Conducir sesión formal UAT con *Machi's*, manual de usuario y firma de aceptación (Cierre Milestone M4 / `v2.0.0-release`).",
+      "priority": "Urgent",
+      "estimate_hours": 6,
+      "assignee_name": "Johan M.",
+      "labels": [
+        "task",
+        "critical-path",
+        "devops",
+        "backend"
+      ],
+      "blocked_by_ids": [
+        "TSK-DP.2"
+      ],
+      "blocked_by_github": [
+        70
+      ],
+      "cpm": {
+        "es": 88,
+        "ef": 94,
+        "ls": 88,
+        "lf": 94,
+        "holgura": "**0h**",
+        "critical_path": true
+      },
+      "status": "Todo",
+      "dod": "Acta de conformidad firmada."
+    }
+  ]
+}

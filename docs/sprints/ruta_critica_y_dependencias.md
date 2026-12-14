@@ -3,7 +3,10 @@
 **Proyecto:** SYSELL Web v2.0 — Sistema de Gestión Comercial para Tienda de Ropa para Varón (*Machi's*)  
 **Revisión Documental:** v2.2  
 **Fuente de Tareas e Issues:** [`matriz_tasks_sprint_backlog.md`](../historias_de_usuario/matriz_tasks_sprint_backlog.md) (`4` actividades Sprint 0 + `65` tareas técnicas Sprints 1–4 = `234 h` / `94 SP`)  
-**Regla de Oro de Desarrollo:** **Ninguna issue/task pasa a estado *In Progress* si al menos una de sus issues predecesoras (`Blocked By`) no está en estado *Done (PR mergeado en `develop`)*.**
+**Visor Interactivo (69 Issues + Bloqueos):** [Diagrama de Gantt Web Interactivo (69 issues + flechas de bloqueo)](gantt-ruta-critica.html) *(generado desde [`linear_import_issues.json`](linear_import_issues.json))*  
+**Regla de Oro de Desarrollo:** **Ninguna issue/task pasa a estado *In Progress* si al menos una de sus issues predecesoras (`Blocked By`) no está en estado *Done (PR revisado bajo protocolo HRT con `LGTM` y CI verde en `main` bajo Trunk-Based Development)*.**
+
+> **Slice Vertical Crítico MVP (Unidad II — Semanas 11–16):** Sin esperar al cierre secuencial completo de los Sprints 2–4, los pilares de demostración continua (`Health` + `HU-01` Auth `RF-06` + `HU-15` Catálogo Público sin `precio_compra` + `HU-09` Venta POS ACID) se implementan incrementalmente mediante TDD (`>= 80%`), OpenAPI 3.1.0 certificado y Docker Cloud-Ready 12-Factor.
 
 ---
 
@@ -116,6 +119,71 @@ flowchart LR
     end
 ```
 
+### Diagrama de Gantt (Vista Web Nativa en GitHub — M0 a M4)
+
+> Para explorar las **69 issues (`SYS-2..SYS-70` / `#3..#71`)** con zoom horario (`0h..94h`), holgura `EF→LF` y flechas interactivas `blockedBy`, abre el [Diagrama de Gantt Web Interactivo (69 issues + flechas de bloqueo)](gantt-ruta-critica.html). A continuación se muestra el cronograma encadenado (`after`) renderizable directamente en GitHub Web:
+
+```mermaid
+gantt
+    title Cronograma Gantt CPM y Bloqueos Estrictos — SYSELL Web v2.0 (M0 a M4)
+    dateFormat  YYYY-MM-DD
+    axisFormat  %d/%m
+
+    section M0 — Entry Gate (Sprint 0)
+    S0-01 Gobernanza TBD y CI estrictos        :crit, done, s01, 2026-05-01, 1d
+    S0-02 Contrato OpenAPI 3.1.0 y Redocly     :crit, done, s02, 2026-05-01, 1d
+    S0-03 Wireframes UI y Maquetacion fiel     :done, s03, 2026-05-01, 1d
+    S0-04 Monorepo, Lockfiles y Docker no-root :crit, active, s04, after s01 s02, 1d
+
+    section M1 — Base & Catálogo (Sprint 1)
+    TSK-01.1 Clean Arch + CQRS y Probes (4h)   :crit, active, t011, after s04, 1d
+    TSK-01.2 BD Usuarios y Locales (3h)        :t012, after s04, 1d
+    TSK-01.3 Login RF-06 y Sanctum (4h)        :crit, active, t013, after t011 t012, 1d
+    TSK-01.4 LoginView.tsx (4h)                :t014, after t011 s03, 1d
+    TSK-03.1 Catalogos Maestros BD RF-74 (3h)  :t031, after t012, 1d
+    TSK-02.1 RBAC Middleware CheckRole (3h)    :crit, t021, after t013, 1d
+    TSK-02.2 CRUD Usuarios Admin (4h)          :crit, t022, after t021, 1d
+    TSK-03.2 API Catalogos RF-28 (4h)          :crit, t032, after t031 t021, 1d
+    TSK-02.4 QA Seguridad RBAC CP-07..14 (3h)  :crit, t024, after t022, 1d
+    TSK-04.2 Handler Prendas + SKU (5h)        :crit, t042, after t032, 1d
+    TSK-03.4 QA Catalogos CP-26..34 (2h)       :crit, t034, after t024 t032, 1d
+    TSK-04.4 QA Prendas y Stock (3h)           :crit, t044, after t034 t042, 1d
+    TSK-05.1 Actualizar Producto RF-16 (3h)    :crit, t051, after t042, 1d
+    TSK-05.3 Gate M1 Sprint Review 1 (2h)      :crit, milestone, m1gate, after t044 t051, 1d
+
+    section M2 — Inventario & Kardex (Sprint 2)
+    TSK-18.1 Auditoria INSERT ONLY (3h)        :crit, t181, after m1gate, 1d
+    TSK-06.1 Query Inventario Multilocal (3h)  :crit, t061, after m1gate, 1d
+    TSK-18.2 Suscriptores Auditoria (4h)       :crit, t182, after t181, 1d
+    TSK-06.2 API Inventario RF-75 (4h)         :crit, t062, after t061, 1d
+    TSK-07.2 Kardex y Traslados ACID (5h)      :crit, t072, after t182 t062, 1d
+    TSK-08.1/08.2 Alertas Stock Minimo (4h)    :t081, after t062, 1d
+    TSK-07.4 QA Kardex Concurrencia (3h)       :crit, t074, after t072, 1d
+    TSK-08.3 Gate M2 Sprint Review 2 (3h)      :crit, milestone, m2gate, after t074 t081, 1d
+
+    section M3 — POS & Tickets (Sprint 3)
+    TSK-09.1 BD Ventas + client_uuid (3h)      :crit, t091, after m2gate, 1d
+    TSK-09.3 TerminalPosView.tsx (5h)          :t093, after m2gate, 1d
+    TSK-09.2 Venta ACID FOR UPDATE (5h)        :crit, active, t092, after t091, 1d
+    TSK-10.1 Pagos Declarativos Mixtos (3h)    :crit, t101, after t092, 1d
+    TSK-11.1 Tickets DomPDF sin SUNAT (4h)     :crit, t111, after t101, 1d
+    TSK-12.1 Anulacion Supervisada DS-08 (4h)  :crit, t121, after t111, 1d
+    TSK-12.3 Gate M3 Sprint Review 3 (3h)      :crit, milestone, m3gate, after t121 t093, 1d
+
+    section M4 — Offline, Web & Cierre (Sprint 4)
+    TSK-13.1 Vite PWA + IndexedDB (4h)         :crit, t131, after m3gate, 1d
+    TSK-15.1 Endpoints Publicos Catalogo (4h)  :active, t151, after m3gate, 1d
+    TSK-17.1 Reportes BI + Presets (4h)        :t171, after m3gate, 1d
+    TSK-13.2 UI Offline y Cola Local (4h)      :crit, t132, after t131, 1d
+    TSK-14.1 Sync Lote Idempotente (4h)        :crit, t141, after t132, 1d
+    TSK-14.2 QA Reintentos y Conflictos (3h)   :crit, t142, after t141, 1d
+    TSK-16.2 QA Vitrina Movil CP-70..71 (3h)   :t162, after t151, 2d
+    TSK-17.4 QA Reportes PDF/XLSX (3h)         :t174, after t171, 2d
+    TSK-DP.1 Docker GHCR + Backup RNF-01 (4h)  :crit, dp1, after t142 t162 t174, 1d
+    TSK-DP.2 Suite E2E Playwright + OWASP (4h) :crit, dp2, after dp1, 1d
+    TSK-DP.3 Gate M4 UAT Machis v2.0.0 (6h)    :crit, milestone, dp3, after dp2, 1d
+```
+
 ---
 
 ## 📋 3. Tabla Completa de Precedencias Estrictas y CPM (69 Issues)
@@ -124,9 +192,9 @@ flowchart LR
 
 | ID | Milestone | HU | Resp. | Est. | Depende de (`Blocked By`) | ES | EF | LS | LF | Holgura | Crítica | Ejecución Paralela Permitida |
 |---|:---:|:---:|---|:---:|---|---:|---:|---:|---:|---:|:---:|---|
-| `S0-01` | M0 | Gate | Aron/Giorgini | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-02` y `S0-03` |
+| `S0-01` | M0 | Gate | Aron C. / Giorgini D. | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-02` y `S0-03` |
 | `S0-02` | M0 | Gate | Aron C. | 0d | — | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Sí, en paralelo con `S0-01` y `S0-03` |
-| `S0-03` | M0 | Gate | Luis/Johan | 0d | — | 0 | 0 | 7 | 7 | 7h | No | Sí, en paralelo con `S0-01` y `S0-02` |
+| `S0-03` | M0 | Gate | Luis C. / Johan M. | 0d | — | 0 | 0 | 7 | 7 | 7h | No | Sí, en paralelo con `S0-01` y `S0-02` |
 | `S0-04` | M0 | Gate | Aron C. | 0d | `S0-01`, `S0-02` | 0 | 0 | 0 | 0 | **0h** | **SÍ** | Bloqueada hasta cerrar Git + OpenAPI |
 | `TSK-01.1` | M1 | `HU-01` | Aron C. | 4h | `S0-04` | 0 | 4 | 0 | 4 | **0h** | **SÍ** | En paralelo con `TSK-01.2` |
 | `TSK-01.2` | M1 | `HU-01` | Aron C. | 3h | `S0-04` | 0 | 3 | 1 | 4 | 1h | No | En paralelo con `TSK-01.1` |
@@ -224,5 +292,5 @@ flowchart LR
    - `milestone:M0..M4` (asignado al Milestone de GitHub correspondiente).
    - `module:m1-seguridad`, `module:m2-catalogo-inventario`, `module:m3-pos-offline`, `module:m4-reportes`, `module:m5-catalogo-web`, `module:devops`.
    - Prioridad CPM: `critical-path` (`Holgura = 0 h`) vs. `parallel-safe` (`Holgura > 0 h`).
-2. **Bloqueo duro de flujo (`Blocked By`):** En la descripción de cada Issue en GitHub se coloca `Blocked by #XX`. Ningún desarrollador abre rama `feature/TSK-XX` ni PR antes de ver mergeadas sus predecesoras en `develop`.
+2. **Bloqueo duro de flujo (`Blocked By`):** En la descripción de cada Issue en GitHub y en Linear se coloca `Blocked by #XX`. Ningún desarrollador abre rama efímera `feature/TSK-XX` ni PR antes de ver mergeadas sus predecesoras en el tronco oficial (`main`, o la rama de integración vigente según `ADR-0001`).
 3. **Política de cuello de botella en Sprint 1:** Cuando existan tareas disponibles simultáneamente para **Aron C.**, siempre tiene prioridad absoluta la de **menor holgura (`Holgura = 0 h`)**: `TSK-01.1 → TSK-01.3 → TSK-02.1 → TSK-02.2 / TSK-03.2 → TSK-04.2 → TSK-05.1`. Giorgini D. apoya con pruebas unitarias tempranas en `TSK-03.1` y validación inmediata tras cada merge.

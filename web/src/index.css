@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --bg-muted: #efece5;
+  --border-subtle: #e4e2dc;
+  --border-strong: #cbc8bf;
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
+  --ink-muted: #6b7280;
+  --brand-primary: #0f3d5e;
+  --brand-primary-hover: #0a2b43;
+  --brand-soft: #ebf3f9;
+  --brand-bronze: #9a6b2f;
+  --brand-bronze-soft: #f7f1e7;
+  --tailor-navy: #102437;
+  --status-ok-fg: #166534;
+  --status-ok-bg: #dcfce7;
+  --status-ok-bd: #bbf7d0;
+  --status-warn-fg: #92400e;
+  --status-warn-bg: #fef3c7;
+  --status-warn-bd: #fde68a;
+  --status-danger-fg: #991b1b;
+  --status-danger-bg: #fee2e2;
+  --status-danger-bd: #fecaca;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family:
+      'Inter',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family:
+      'Plus Jakarta Sans',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

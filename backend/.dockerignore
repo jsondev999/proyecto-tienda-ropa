@@ -1,0 +1,7 @@
+.git
+vendor
+tests
+coverage.xml
+.env
+*.log
+*.sqlite

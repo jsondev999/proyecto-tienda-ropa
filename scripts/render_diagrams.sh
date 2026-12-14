@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # Regenera todos los diagramas PNG del repositorio desde sus fuentes oficiales
-# (.puml con plantuml/plantuml y .mmd con minlag/mermaid-cli).
+# (.puml con plantuml/plantuml:1.2025.2 y .mmd con minlag/mermaid-cli:11.4.2).
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "[1/4] Renderizando Casos de Uso (6 archivos .puml)..."
-docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml -tpng -o ../imagenes_png \
+docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml:1.2025.2 -tpng -o ../imagenes_png \
   docs/diagramas_casos_de_uso/codigo_puml/cu_general_sistema.puml \
   docs/diagramas_casos_de_uso/codigo_puml/cu_modulo_1_autenticacion.puml \
   docs/diagramas_casos_de_uso/codigo_puml/cu_modulo_2_inventario.puml \
@@ -15,7 +15,7 @@ docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml -tpng -o ../im
   docs/diagramas_casos_de_uso/codigo_puml/cu_modulo_5_catalogo.puml
 
 echo "[2/4] Renderizando Diagramas de Secuencia (8 archivos .puml)..."
-docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml -tpng -o ../imagenes_png \
+docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml:1.2025.2 -tpng -o ../imagenes_png \
   docs/diagramas_secuencia/codigo_puml/ds_01_autenticacion_sanctum.puml \
   docs/diagramas_secuencia/codigo_puml/ds_02_registro_producto_variantes.puml \
   docs/diagramas_secuencia/codigo_puml/ds_03_transaccion_venta_pos.puml \
@@ -26,7 +26,7 @@ docker run --rm -v "${ROOT_DIR}:/work" -w /work plantuml/plantuml -tpng -o ../im
   docs/diagramas_secuencia/codigo_puml/ds_08_anulacion_venta.puml
 
 echo "[3/4] Renderizando Diagrama Entidad-Relación (1 archivo .mmd)..."
-docker run --rm -v "${ROOT_DIR}:/data" minlag/mermaid-cli \
+docker run --rm -v "${ROOT_DIR}:/data" minlag/mermaid-cli:11.4.2 \
   -i /data/docs/diagrama_entidad_relacion.mmd \
   -o /data/docs/diagrama_entidad_relacion.png \
   -b white --scale 2
@@ -37,7 +37,7 @@ for dfd in \
   docs/diagramas_dfd/dfd_nivel_1_general.mmd \
   docs/diagramas_dfd/dfd_nivel_2_proceso_ventas.mmd
 do
-  docker run --rm -v "${ROOT_DIR}:/data" minlag/mermaid-cli \
+  docker run --rm -v "${ROOT_DIR}:/data" minlag/mermaid-cli:11.4.2 \
     -i "/data/${dfd}" \
     -o "/data/${dfd%.mmd}.png" \
     -b white --scale 2

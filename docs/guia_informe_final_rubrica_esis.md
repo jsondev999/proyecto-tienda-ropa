@@ -6,10 +6,10 @@
 **Escuela Profesional:** Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS)  
 **Universidad:** Universidad Nacional Jorge Basadre Grohmann (UNJBG)  
 **Equipo de Desarrollo:** Pollitos Design  
-- **Johan Mamani:** Product Owner / Jefe de Proyecto  
-- **Aron Cachicatari:** Tech Lead / Arquitecto de Software  
-- **Luis Condori:** Diseñador UI/UX / Analista de Sistemas  
-- **Giorgini Disalvatore:** QA Lead / Scrum Master  
+- **Johan Mamani:** Product Owner / Jefe de Proyecto (PM / PO)  
+- **Aron Cachicatari:** Líder Técnico (Tech Lead) / Desarrollador Full-Stack  
+- **Luis Condori:** Analista Funcional / Diseñador UI/UX  
+- **Giorgini Disalvatore:** Analista QA (QA Lead) / Scrum Master  
 
 ---
 
@@ -126,7 +126,7 @@ INFORME FINAL DE INGENIERÍA DE SOFTWARE — SYSELL WEB v2.0
    - *Software Engineering Management:* Planificación temporal, estimación con Planning Poker (Fibonacci) y gestión de riesgos.
    - *Software Engineering Process:* Mejora continua mediante Definition of Ready (DoR), Definition of Done (DoD) y retrospectivas.
 3. **2.3. Acuerdos de Trabajo del Equipo (Working Agreement):**
-   - Roles formales (PO, Tech Lead, UI/UX, QA), canales de comunicación oficial, políticas de ramas en Git (GitFlow) y resolución de conflictos.
+   - Roles formales (PO, Tech Lead, UI/UX, QA), canales de comunicación oficial, políticas de ramas en Git (Trunk-Based Development según `ADR-0001`) y resolución de conflictos.
 
 ---
 

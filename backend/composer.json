@@ -1,0 +1,32 @@
+{
+  "name": "pollitos-design/sysell-api",
+  "description": "Slice Vertical Critico MVP — SYSELL Web v2.0 (Clean Architecture + CQRS)",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "ext-json": "*",
+    "ext-pdo": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sysell\\": "app/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Sysell\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit -c phpunit.xml",
+    "test:coverage": "phpdbg -qrr bin/run-coverage.php coverage.xml"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true
+  }
+}

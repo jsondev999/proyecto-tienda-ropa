@@ -1,0 +1,30 @@
+name: "Reporte de Defecto QA (Bug)"
+description: "Reportar una falla funcional, de seguridad OWASP o de contrato OpenAPI."
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: "Severidad (Protocolo HRT)"
+      options:
+        - "P0 — Bloqueante / Crítica (rompe seguridad, integridad BD o CI)"
+        - "P1 — Alta (impide flujo crítico MVP o incumple RF/CP)"
+        - "P2 — Media (comportamiento inconsistente con workaround)"
+        - "P3 — Baja (cosmética / estilo)"
+    validations:
+      required: true
+  - type: input
+    id: test_case
+    attributes:
+      label: "Caso de Prueba / RF afectado"
+      placeholder: "Ej. CP-06 / RF-06 / OWASP API3"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Pasos para reproducir (AAA)"
+      description: "Indica precondición (Arrange), petición o acción (Act) y resultado erróneo vs. esperado (Assert)."
+    validations:
+      required: true

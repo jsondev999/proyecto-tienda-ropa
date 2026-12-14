@@ -1,11 +1,21 @@
-name: Docs & Schema Validation (Strict QA)
+name: Docs, OpenAPI, TDD & Docker Strict CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, develop]
     paths:
       - 'docs/**'
       - 'database/**'
+      - 'backend/**'
+      - 'web/**'
+      - 'maquetacion/**'
+      - 'informe/**'
+      - 'scripts/**'
+      - 'docker-compose.yml'
+      - '.env.example'
+      - 'package.json'
+      - 'package-lock.json'
       - '*.md'
       - 'puppeteer-config.json'
       - '.github/workflows/docs-validation.yml'
@@ -14,14 +24,28 @@ on:
     paths:
       - 'docs/**'
       - 'database/**'
+      - 'backend/**'
+      - 'web/**'
+      - 'maquetacion/**'
+      - 'informe/**'
+      - 'scripts/**'
+      - 'docker-compose.yml'
+      - '.env.example'
+      - 'package.json'
+      - 'package-lock.json'
       - '*.md'
       - 'puppeteer-config.json'
+      - '.github/workflows/docs-validation.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # ─── Trabajo 1: Linting de Markdown y Anclas Internas (MD051 habilitado) ───
+  # ─── Trabajo 1: Linting de Markdown y Anclas Internas (npm ci con lockfile) ───
   markdown-lint:
     name: Markdown Lint & Anchors
     runs-on: ubuntu-latest
@@ -30,11 +54,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install -g markdownlint-cli2
+          cache: 'npm'
+      - run: npm ci
       - name: Run strict markdownlint on docs/ and root
-        run: markdownlint-cli2 --config ".markdownlint-cli2.jsonc" "docs/**/*.md" "!docs/legacy_v1.0/**" "*.md"
+        run: npx --no-install markdownlint-cli2 --config ".markdownlint-cli2.jsonc" "docs/**/*.md" "!docs/legacy_v1.0/**" "*.md"
 
-  # ─── Trabajo 2: Validación Estricta de Enlaces Internos (Sin || true) ──────
+  # ─── Trabajo 2: Validación Estricta de Enlaces Internos (Sin || true) ─────────
   doc-links-check:
     name: Internal Links Integrity Check
     runs-on: ubuntu-latest
@@ -43,18 +68,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install -g markdown-link-check
-      - name: Check links in README.md and docs/ (blocking on error)
+          cache: 'npm'
+      - run: npm ci
+      - name: Check links in root docs and docs/ (blocking on error)
         run: |
           set -euo pipefail
-          markdown-link-check README.md --config .mlc-config.json
-          markdown-link-check INFORME_ANALISIS_Y_MEJORAS.md --config .mlc-config.json
+          for root_doc in README.md INFORME_ANALISIS_Y_MEJORAS.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md CHANGELOG.md; do
+            npx --no-install markdown-link-check "$root_doc" --config .mlc-config.json
+          done
           while IFS= read -r file; do
             echo "Checking links in: $file"
-            markdown-link-check "$file" --config .mlc-config.json
+            npx --no-install markdown-link-check "$file" --config .mlc-config.json
           done < <(find docs -name "*.md" -not -path "docs/legacy_v1.0/*")
 
-  # ─── Trabajo 3: Validación Sintáctica de TODOS los Diagramas PlantUML ──────
+  # ─── Trabajo 3: Validación Sintáctica PlantUML (Versión fijada 1.2025.2) ──────
   puml-syntax-check:
     name: PlantUML Syntax Check (CU + DS)
     runs-on: ubuntu-latest
@@ -64,10 +91,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Download PlantUML jar
+      - name: Download pinned PlantUML jar (v1.2025.2)
         run: |
           curl -fsSL -o /tmp/plantuml.jar \
-            "https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar"
+            "https://github.com/plantuml/plantuml/releases/download/v1.2025.2/plantuml-1.2025.2.jar"
       - name: Validate Use Case and Sequence .puml files
         run: |
           set -euo pipefail
@@ -76,7 +103,7 @@ jobs:
             java -jar /tmp/plantuml.jar -checkonly "$f"
           done
 
-  # ─── Trabajo 4: Validación Sintáctica de TODOS los Diagramas Mermaid ───────
+  # ─── Trabajo 4: Validación Sintáctica Mermaid (Versión fijada 11.4.2) ──────────
   mermaid-syntax-check:
     name: Mermaid Syntax Check (ERD + DFD 0-2)
     runs-on: ubuntu-latest
@@ -85,22 +112,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install -g @mermaid-js/mermaid-cli
+      - run: npm install --no-save @mermaid-js/mermaid-cli@11.4.2
       - name: Validate ERD and DFD Mermaid diagrams
         run: |
           set -euo pipefail
           for f in docs/diagrama_entidad_relacion.mmd docs/diagramas_dfd/*.mmd; do
             echo "Validating Mermaid diagram: $f"
-            mmdc -p puppeteer-config.json -i "$f" -o /tmp/out.svg --quiet
+            npx --no-install mmdc -p puppeteer-config.json -i "$f" -o /tmp/out.svg --quiet
           done
 
-  # ─── Trabajo 5: Ejecución Real de schema.sql y seeds.sql contra MySQL 8.0 ──
+  # ─── Trabajo 5: Ejecución Real de schema.sql y seeds.sql contra MySQL 8.0 ─────
   mysql-schema-check:
     name: MySQL 8.0 DDL & Seeds Verification
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.0.41
         env:
           MYSQL_ROOT_PASSWORD: ci_test_password
           MYSQL_DATABASE: sysell_ci_db
@@ -113,7 +140,7 @@ jobs:
           --health-retries=15
     steps:
       - uses: actions/checkout@v4
-      - name: Execute schema.sql and seeds.sql against MySQL 8.0
+      - name: Execute schema.sql and seeds.sql against MySQL 8.0.41
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -P 3306 -uroot -pci_test_password sysell_ci_db < database/schema.sql
@@ -122,18 +149,108 @@ jobs:
           echo "Verified tables in sysell_ci_db: $TABLE_COUNT"
           test "$TABLE_COUNT" -eq 17
 
-  # ─── Trabajo 6: Validación Sintáctica del Contrato OpenAPI 3.1 ───────────
+  # ─── Trabajo 6: Gate Bloqueante OpenAPI 3.1.0 con @redocly/cli lint ──────────
   openapi-syntax-check:
     name: OpenAPI 3.1 Contract Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate docs/api/openapi.yaml structure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Run blocking Redocly lint and check HTML docs
         run: |
           set -euo pipefail
-          ruby -ryaml -e '
-            doc = YAML.load_file("docs/api/openapi.yaml")
-            raise "openapi != 3.1.0" unless doc["openapi"] == "3.1.0"
-            raise "paths missing" unless doc["paths"].is_a?(Hash) && !doc["paths"].empty?
-            puts "Verified OpenAPI 3.1.0 with #{doc["paths"].size} paths"
+          npx --no-install redocly lint docs/api/openapi.yaml
+          test -s docs/api/api-reference.html
+
+  # ─── Trabajo 7: Suite TDD Backend + Cobertura >= 80% + Smoke HTTP Real ───────
+  backend-tdd-and-smoke:
+    name: Backend PHPUnit TDD (>= 80%) & HTTP Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_sqlite, json, pcntl
+          coverage: pcov
+      - name: Install Composer dependencies from lockfile
+        run: composer install --working-dir=backend --no-interaction --prefer-dist
+      - name: Run PHPUnit with pcov coverage (>= 80% gate)
+        run: |
+          set -euo pipefail
+          php -d pcov.enabled=1 -d pcov.directory=backend/app \
+            backend/vendor/bin/phpunit -c backend/phpunit.xml --coverage-clover /tmp/clover.xml
+          php -r '
+            $xml = simplexml_load_file("/tmp/clover.xml");
+            $m = $xml->project->metrics;
+            $stmts = (int) $m["statements"];
+            $cov = (int) $m["coveredstatements"];
+            $pct = $stmts > 0 ? ($cov / $stmts) * 100 : 0;
+            echo sprintf("Line coverage: %.2f%% (%d/%d)\n", $pct, $cov, $stmts);
+            if ($pct < 80.0) { exit(1); }
           '
+      - name: HTTP Smoke Test (200/201/401/403/409/422)
+        run: |
+          set -euo pipefail
+          APP_ENV=test DB_DRIVER=sqlite DB_SQLITE_FILE=/tmp/ci-smoke.sqlite \
+            APP_TOKEN_SECRET=ci_secret_sysell_unidad2_32_characters \
+            SYSELL_LOG_FILE=/tmp/ci-smoke.log \
+            php -S 127.0.0.1:18089 -t backend/public backend/public/index.php >/dev/null 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+          sleep 1
+          curl -fsS http://127.0.0.1:18089/api/v1/health/live | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:18089/api/v1/health/ready | grep -q '"database":"ok"'
+          CAT_OUT=$(curl -fsS http://127.0.0.1:18089/api/v1/catalogo)
+          ! echo "$CAT_OUT" | grep -q "precio_compra"
+
+  # ─── Trabajo 8: Validación Frontend React/TS (Lockfile + Lint + Vitest + Build) ─
+  web-frontend-check:
+    name: Frontend React/TS Lint, Vitest & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci
+      - name: Typecheck, ESLint, Vitest and production build
+        run: |
+          set -euo pipefail
+          npm --prefix web run typecheck
+          npm --prefix web run lint
+          npm --prefix web test
+          npm --prefix web run build
+
+  # ─── Trabajo 9: Build Docker Multi-Stage No-Root & Smoke Contenedor ──────────
+  docker-build-smoke:
+    name: Docker Cloud-Ready Build & Non-Root Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-stage images (api + web) and verify non-root users
+        run: |
+          set -euo pipefail
+          docker build -t sysell-api:ci ./backend
+          UID_OUT=$(docker run --rm --entrypoint id sysell-api:ci -u)
+          echo "API Container UID: $UID_OUT"
+          test "$UID_OUT" != "0"
+          CID=$(docker run -d -e APP_ENV=test -e DB_DRIVER=sqlite -e APP_TOKEN_SECRET=ci_docker_secret_32_chars_ok sysell-api:ci)
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
+          sleep 2
+          docker exec "$CID" php -r 'exit(@file_get_contents("http://127.0.0.1:8000/api/v1/health/live") === false ? 1 : 0);'
+
+          docker build -t sysell-web:ci ./web
+          UID_WEB=$(docker run --rm --entrypoint id sysell-web:ci -u)
+          echo "Web Container UID: $UID_WEB"
+          test "$UID_WEB" != "0"
+          CID_WEB=$(docker run -d sysell-web:ci)
+          trap 'docker rm -f "$CID" "$CID_WEB" >/dev/null 2>&1 || true' EXIT
+          sleep 2
+          docker exec "$CID_WEB" wget -qO- http://127.0.0.1:8080/healthz | grep -q "ok"

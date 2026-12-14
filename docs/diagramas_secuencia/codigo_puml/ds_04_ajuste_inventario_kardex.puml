@@ -56,7 +56,7 @@ else Rol ADMINISTRADOR Autorizado
             alt Ajuste negativo excede existencias (stock_anterior + cantidad < 0)
                 Service -> DB : ROLLBACK
                 Service --> Controller : throw InvalidStockAdjustmentException
-                Controller --> UI : HTTP 400 Bad Request\nJSON: { data: null, message: "La cantidad a retirar supera el stock actual" }
+                Controller --> UI : HTTP 409 Conflict\nJSON: { request_id, data: null, message: "La cantidad a retirar supera el stock actual" }
                 UI --> Admin : Alerta de inconsistencia de cantidad
             else Ajuste Válido (stock_resultante = stock_anterior + cantidad)
                 Service -> DB : UPDATE inventario\nSET stock_actual = ?, stock_minimo = COALESCE(?, stock_minimo), updated_at = NOW()\nWHERE local_id = ? AND variante_id = ?

@@ -14,9 +14,8 @@ INSERT INTO `locales` (`id`, `nombre`, `direccion`, `telefono`, `latitud`, `long
 ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`);
 
 -- 2. Usuarios Iniciales de Prueba (hashes Bcrypt cost=12 con salt único individual)
---    admin     -> Admin1234!
---    vendedor1 -> Vendedor1234!
---    vendedor2 -> Vendedor1234!
+--    Nota de Seguridad (P1-Issue#1): Las contraseñas de desarrollo local NO se
+--    almacenan en texto plano en Git; consultar gestión segura en SECURITY.md / .env.
 INSERT INTO `usuarios` (`id`, `local_id`, `nombre_completo`, `documento_identidad`, `username`, `password_hash`, `rol`, `intentos_fallidos`, `bloqueado`, `activo`) VALUES
 (1, NULL, 'Administrador General', '40112233', 'admin', '$2y$12$G7vIRuMcWCTg9YTF89eFReUFqCRdjIPrIHZh3D0p0ZANn8fXy5yny', 'ADMINISTRADOR', 0, 0, 1),
 (2, 1, 'Vendedor Tienda Principal', '41223344', 'vendedor1', '$2y$12$59NkaP1UTbchiH0EtuL.5OEekZR5KvjJJE65lJVKplZHPqBu06tN2', 'VENDEDOR', 0, 0, 1),

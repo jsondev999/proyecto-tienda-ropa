@@ -1,0 +1,13 @@
+.git
+.github
+.agents
+node_modules
+backend/vendor
+backend/coverage.xml
+docs
+informe
+maquetacion
+guias
+*.log
+.env
+.DS_Store
