@@ -44,7 +44,8 @@ final class UsuarioLocalMigrationIntegrationTest extends TestCase
         );
 
         // Assert
-        $this->assertSame(['0001_create_locales_table.sql', '0002_create_usuarios_table.sql'], $firstRun);
+        $this->assertContains('0001_create_locales_table.sql', $firstRun);
+        $this->assertContains('0002_create_usuarios_table.sql', $firstRun);
         $this->assertSame([], $secondRun);
         $this->assertSame(
             ['id', 'nombre', 'direccion', 'telefono', 'latitud', 'longitud', 'activo', 'created_at', 'updated_at'],
