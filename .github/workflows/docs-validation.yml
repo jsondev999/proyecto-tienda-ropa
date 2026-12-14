@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'database/**'
       - 'backend/**'
+      - 'web/**'
       - 'maquetacion/**'
       - 'informe/**'
       - 'scripts/**'
@@ -24,6 +25,7 @@ on:
       - 'docs/**'
       - 'database/**'
       - 'backend/**'
+      - 'web/**'
       - 'maquetacion/**'
       - 'informe/**'
       - 'scripts/**'
@@ -206,20 +208,49 @@ jobs:
           CAT_OUT=$(curl -fsS http://127.0.0.1:18089/api/v1/catalogo)
           ! echo "$CAT_OUT" | grep -q "precio_compra"
 
-  # ─── Trabajo 8: Build Docker Multi-Stage No-Root & Smoke Contenedor ──────────
+  # ─── Trabajo 8: Validación Frontend React/TS (Lockfile + Lint + Vitest + Build) ─
+  web-frontend-check:
+    name: Frontend React/TS Lint, Vitest & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci
+      - name: Typecheck, ESLint, Vitest and production build
+        run: |
+          set -euo pipefail
+          npm --prefix web run typecheck
+          npm --prefix web run lint
+          npm --prefix web test
+          npm --prefix web run build
+
+  # ─── Trabajo 9: Build Docker Multi-Stage No-Root & Smoke Contenedor ──────────
   docker-build-smoke:
     name: Docker Cloud-Ready Build & Non-Root Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build multi-stage image and verify non-root user
+      - name: Build multi-stage images (api + web) and verify non-root users
         run: |
           set -euo pipefail
           docker build -t sysell-api:ci ./backend
           UID_OUT=$(docker run --rm --entrypoint id sysell-api:ci -u)
-          echo "Container UID: $UID_OUT"
+          echo "API Container UID: $UID_OUT"
           test "$UID_OUT" != "0"
           CID=$(docker run -d -e APP_ENV=test -e DB_DRIVER=sqlite -e APP_TOKEN_SECRET=ci_docker_secret_32_chars_ok sysell-api:ci)
           trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
           sleep 2
           docker exec "$CID" php -r 'exit(@file_get_contents("http://127.0.0.1:8000/api/v1/health/live") === false ? 1 : 0);'
+
+          docker build -t sysell-web:ci ./web
+          UID_WEB=$(docker run --rm --entrypoint id sysell-web:ci -u)
+          echo "Web Container UID: $UID_WEB"
+          test "$UID_WEB" != "0"
+          CID_WEB=$(docker run -d sysell-web:ci)
+          trap 'docker rm -f "$CID" "$CID_WEB" >/dev/null 2>&1 || true' EXIT
+          sleep 2
+          docker exec "$CID_WEB" wget -qO- http://127.0.0.1:8080/healthz | grep -q "ok"
