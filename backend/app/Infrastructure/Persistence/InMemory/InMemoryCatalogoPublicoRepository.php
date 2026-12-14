@@ -25,11 +25,19 @@ final class InMemoryCatalogoPublicoRepository implements CatalogoPublicoReposito
         int $pageSize,
         ?string $categoria = null,
         ?string $talla = null,
-        ?string $color = null
+        ?string $color = null,
+        ?float $precioMin = null,
+        ?float $precioMax = null
     ): array {
         $filtradas = array_values(array_filter(
             $this->prendas,
-            static function (PrendaPublica $p) use ($categoria, $talla, $color): bool {
+            static function (PrendaPublica $p) use ($categoria, $talla, $color, $precioMin, $precioMax): bool {
+                if ($precioMin !== null && $p->precioVenta < $precioMin) {
+                    return false;
+                }
+                if ($precioMax !== null && $p->precioVenta > $precioMax) {
+                    return false;
+                }
                 if ($categoria !== null && $categoria !== '' && strcasecmp($p->categoria, $categoria) !== 0) {
                     return false;
                 }

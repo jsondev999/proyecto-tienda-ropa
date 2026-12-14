@@ -10,6 +10,7 @@ use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
+use Sysell\Application\Productos\ActualizarProductoHandler;
 use Sysell\Application\Productos\EliminarProductoProtegidoHandler;
 use Sysell\Application\Productos\RegistrarProductoConVariantesHandler;
 use Sysell\Application\Usuarios\GestionUsuariosHandler;
@@ -86,7 +87,8 @@ $router = new Router(
     new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria),
     new RegistrarProductoConVariantesHandler($productosAdmin, $categorias, $marcas, $tallas, $colores, $auditoria),
     new EliminarProductoProtegidoHandler($productosAdmin, $auditoria),
-    $productosAdmin
+    $productosAdmin,
+    new ActualizarProductoHandler($productosAdmin, $auditoria)
 );
 
 $response = $router->dispatch(RequestContext::fromGlobals());
