@@ -17,6 +17,9 @@ use Sysell\Application\Catalogo\ListarCatalogoPublicoQuery;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaQuery;
 use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
+use Sysell\Application\Productos\EliminarProductoProtegidoHandler;
+use Sysell\Application\Productos\RegistrarProductoConVariantesCommand;
+use Sysell\Application\Productos\RegistrarProductoConVariantesHandler;
 use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaCommand;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
@@ -29,6 +32,11 @@ use Sysell\Domain\Auth\UsuarioNoEncontradoException;
 use Sysell\Domain\Catalogos\CatalogoDuplicadoException;
 use Sysell\Domain\Catalogos\CatalogoEnUsoException;
 use Sysell\Domain\Catalogos\CatalogoNoEncontradoException;
+use Sysell\Domain\Productos\ProductoAdminRepositoryInterface;
+use Sysell\Domain\Productos\ProductoConVentasHistoricasException;
+use Sysell\Domain\Productos\ProductoDuplicadoException;
+use Sysell\Domain\Productos\ProductoNoEncontradoException;
+use Sysell\Domain\Productos\VarianteRegistroInput;
 use Sysell\Domain\Ventas\ItemVentaInput;
 use Sysell\Domain\Ventas\PagoDeclarativoInput;
 use Sysell\Domain\Ventas\PagoInconsistenteException;
@@ -67,7 +75,10 @@ final class Router
         private readonly Closure $readinessCheck,
         private readonly StructuredJsonLogger $logger,
         private readonly ?GestionCatalogosMaestrosHandler $catalogosHandler = null,
-        private readonly ?GestionUsuariosHandler $usuariosHandler = null
+        private readonly ?GestionUsuariosHandler $usuariosHandler = null,
+        private readonly ?RegistrarProductoConVariantesHandler $registrarProductoHandler = null,
+        private readonly ?EliminarProductoProtegidoHandler $eliminarProductoHandler = null,
+        private readonly ?ProductoAdminRepositoryInterface $productoAdminRepo = null
     ) {
         $this->authMiddleware = new AuthTokenMiddleware($this->tokenIssuer);
         $this->checkRole = new CheckRoleMiddleware($this->logger);
@@ -148,6 +159,10 @@ final class Router
 
         if ($this->catalogosHandler !== null && ($path === '/api/v1/catalogos' || str_starts_with($path, '/api/v1/catalogos/'))) {
             return $this->handleCatalogosMaestros($req, $method, $path);
+        }
+
+        if ($this->registrarProductoHandler !== null && ($path === '/api/v1/productos' || str_starts_with($path, '/api/v1/productos/'))) {
+            return $this->handleProductosAdmin($req, $method, $path);
         }
 
         if ($this->isAdminProtectedPath($path)) {
@@ -432,6 +447,91 @@ final class Router
         }
 
         return JsonResponse::standard(404, $rid, null, 'Recurso no encontrado.');
+    }
+
+    private function handleProductosAdmin(RequestContext $req, string $method, string $path): JsonResponse
+    {
+        $rid = $req->requestId;
+        if ($this->registrarProductoHandler === null || $this->eliminarProductoHandler === null || $this->productoAdminRepo === null) {
+            return JsonResponse::standard(404, $rid, null, 'Módulo de productos no habilitado.');
+        }
+
+        try {
+            $actor = $this->authMiddleware->authenticate($req);
+            if ($method === 'GET') {
+                $this->checkRole->requireRoles($actor, [Usuario::ROL_ADMINISTRADOR, Usuario::ROL_VENDEDOR], $rid, $path);
+            } else {
+                $this->checkRole->requireAdmin($actor, $rid, $path);
+            }
+        } catch (UnauthenticatedException $e) {
+            return JsonResponse::standard(401, $rid, null, $e->getMessage());
+        } catch (ForbiddenException $e) {
+            return JsonResponse::standard(403, $rid, null, $e->getMessage());
+        }
+
+        try {
+            if ($method === 'GET' && $path === '/api/v1/productos') {
+                $page = isset($req->query['page']) ? (int) $req->query['page'] : 1;
+                $pageSize = isset($req->query['pageSize']) ? (int) $req->query['pageSize'] : 20;
+                $precioMin = isset($req->query['precio_min']) && $req->query['precio_min'] !== '' ? (float) $req->query['precio_min'] : null;
+                $precioMax = isset($req->query['precio_max']) && $req->query['precio_max'] !== '' ? (float) $req->query['precio_max'] : null;
+                $res = $this->productoAdminRepo->listar($page, $pageSize, $precioMin, $precioMax);
+                return JsonResponse::standard(200, $rid, $res['items'], 'Catálogo administrativo obtenido.', null, $res['meta']);
+            }
+
+            if ($method === 'POST' && $path === '/api/v1/productos') {
+                $imagenesRaw = $req->body['imagenes'] ?? [];
+                $variantesRaw = $req->body['variantes'] ?? [];
+                if (!is_array($imagenesRaw) || !is_array($variantesRaw)) {
+                    return JsonResponse::standard(422, $rid, null, 'Formato inválido de imágenes o variantes.');
+                }
+
+                $variantes = [];
+                foreach ($variantesRaw as $v) {
+                    if (!is_array($v) || !isset($v['talla_id'], $v['color_id'])) {
+                        return JsonResponse::standard(422, $rid, null, 'Cada variante requiere talla_id y color_id.');
+                    }
+                    $variantes[] = new VarianteRegistroInput(
+                        (int) $v['talla_id'],
+                        (int) $v['color_id'],
+                        isset($v['sku']) && $v['sku'] !== null ? (string) $v['sku'] : null,
+                        isset($v['codigo_barras']) && $v['codigo_barras'] !== null ? (string) $v['codigo_barras'] : null,
+                        (int) ($v['stock_inicial_l1'] ?? 0),
+                        (int) ($v['stock_inicial_l2'] ?? 0)
+                    );
+                }
+
+                $creado = $this->registrarProductoHandler->handle(new RegistrarProductoConVariantesCommand(
+                    (int) ($req->body['categoria_id'] ?? 0),
+                    (int) ($req->body['marca_id'] ?? 0),
+                    (string) ($req->body['codigo_modelo'] ?? ''),
+                    (string) ($req->body['nombre'] ?? ''),
+                    isset($req->body['descripcion']) && $req->body['descripcion'] !== null ? (string) $req->body['descripcion'] : null,
+                    (float) ($req->body['precio_compra'] ?? 0.0),
+                    (float) ($req->body['precio_venta'] ?? 0.0),
+                    array_map('strval', $imagenesRaw),
+                    $variantes,
+                    $actor->usuarioId,
+                    $req->ipOrigen
+                ));
+
+                return JsonResponse::standard(201, $rid, $creado, 'Prenda registrada atómicamente con variantes y stock.');
+            }
+
+            if ($method === 'DELETE' && preg_match('#^/api/v1/productos/(\d+)$#', $path, $m) === 1) {
+                $forzarFisico = filter_var($req->query['forzar_fisico'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+                $res = $this->eliminarProductoHandler->handle((int) $m[1], $forzarFisico, $actor->usuarioId, $req->ipOrigen);
+                return JsonResponse::standard(200, $rid, $res, 'Baja procesada conforme a RF-17.');
+            }
+        } catch (ProductoNoEncontradoException $e) {
+            return JsonResponse::standard(404, $rid, null, $e->getMessage());
+        } catch (ProductoDuplicadoException | ProductoConVentasHistoricasException $e) {
+            return JsonResponse::standard(409, $rid, null, $e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            return JsonResponse::standard(422, $rid, null, $e->getMessage());
+        }
+
+        return JsonResponse::standard(404, $rid, null, 'Recurso de producto no encontrado.');
     }
 
     private function isAdminProtectedPath(string $path): bool
