@@ -1,0 +1,21 @@
+# Propietarios de Código (CODEOWNERS) — SYSELL Web v2.0 (Pollitos Design)
+# Toda modificación requiere revisión cruzada de los responsables asignados.
+
+# Propietarios por defecto (Product Owner / Integrador + Tech Lead)
+*                       @jsondev999 @aron-quito
+
+# Arquitectura Backend, Contratos API y Base de Datos
+/backend/               @aron-quito
+/database/              @aron-quito
+/docs/api/              @aron-quito
+/docs/adr/              @aron-quito
+
+# Gobernanza CI/CD e Infraestructura
+/.github/               @aron-quito @jsondev999
+/docker-compose.yml     @aron-quito
+/scripts/               @aron-quito
+
+# Documentación, UI/UX y Maquetación
+/docs/                  @jsondev999 @aron-quito
+/maquetacion/           @aron-quito @jsondev999
+/docs/casos_de_prueba.md @aron-quito @jsondev999

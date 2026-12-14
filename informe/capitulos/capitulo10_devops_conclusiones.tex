@@ -1,12 +1,13 @@
 \chapter{DevOps, Infraestructura, Ética en IA y Conclusiones}
 \label{cap:devops_conclusiones}
 
-\section{Infraestructura como Código y Contenedorización con Docker}
-Para garantizar la reproducibilidad exacta de la base de datos en cualquier estación de trabajo sin credenciales hardcodeadas, el repositorio provee \texttt{docker-compose.yml} y la plantilla \texttt{.env.example}:
+\section{Infraestructura como Código, 12-Factor y Contenedorización con Docker}
+Para garantizar la reproducibilidad exacta del entorno sin etiquetas mutables (\texttt{:latest}) ni credenciales hardcodeadas, el repositorio provee \texttt{backend/Dockerfile} (multi-stage con usuario no-root UID \texttt{10001}, \texttt{STOPSIGNAL SIGTERM} y \texttt{HEALTHCHECK}), \texttt{docker-compose.yml}, \texttt{.dockerignore} y \texttt{.env.example}:
 \begin{enumerate}
-    \item \textbf{Servicio de Base de Datos (\texttt{mysql}):} Contenedor \texttt{sysell\_mysql} con motor \textbf{MySQL 8.0}, codificación \texttt{utf8mb4\_unicode\_ci}, volumen persistente \texttt{mysql\_data} e inicialización automática de \texttt{database/schema.sql} y \texttt{database/seeds.sql}. Las credenciales se inyectan mediante variables de entorno (\texttt{.env}).
-    \item \textbf{Servicio de Gestión Visual (\texttt{phpmyadmin}):} Contenedor \texttt{sysell\_phpmyadmin} expuesto en \texttt{\$\{PHPMYADMIN\_PORT:-8080\}}, enlazado al servicio \texttt{mysql}.
-    \item \textbf{Red Aislada (\texttt{sysell\_network}):} Red tipo \textit{bridge} dedicada que encapsula el tráfico entre ambos contenedores.
+    \item \textbf{Servicio de Base de Datos (\texttt{mysql}):} Contenedor \texttt{sysell\_mysql} fijado en \textbf{\texttt{mysql:8.0.41}}, codificación \texttt{utf8mb4\_unicode\_ci}, \texttt{healthcheck} mediante \texttt{mysqladmin ping}, volumen persistente \texttt{mysql\_data} e inicialización automática de \texttt{database/schema.sql} y \texttt{database/seeds.sql}.
+    \item \textbf{Servicio API (\texttt{api}):} Construido desde \texttt{backend/Dockerfile} (Clean Architecture + CQRS), con espera condicionada a \texttt{service\_healthy} sobre MySQL, sondas \texttt{/api/v1/health/live} y \texttt{/api/v1/health/ready}, y logs JSON estructurados a \texttt{stdout} con \texttt{request\_id} y enmascaramiento \texttt{[REDACTED]}.
+    \item \textbf{Servicio de Gestión Visual (\texttt{phpmyadmin}):} Contenedor \texttt{sysell\_phpmyadmin} fijado en \texttt{phpmyadmin/phpmyadmin:5.2.2}, expuesto en \texttt{\$\{PHPMYADMIN\_PORT:-8080\}}, dependiente de \texttt{mysql} saludable.
+    \item \textbf{Red Aislada (\texttt{sysell\_network}):} Red tipo \textit{bridge} dedicada que encapsula el tráfico entre los servicios.
 \end{enumerate}
 
 \begin{lstlisting}[language=bash, caption={Inicialización Local Segura de la Base de Datos}, label={lst:docker_run}]
@@ -18,34 +19,34 @@ docker compose up -d
 docker compose ps
 \end{lstlisting}
 
-\section{Pipeline Estricto de Integración Continua (CI) en GitHub Actions}
-El flujo automatizado \nolinkurl{.github/workflows/docs-validation.yml} (respaldado por \nolinkurl{puppeteer-config.json} para validación headless de Mermaid) se ejecuta ante cada \texttt{push} o \texttt{pull\_request} en \texttt{main} o \texttt{develop} sin banderas permisivas (\textit{sin} \texttt{continue-on-error} ni \texttt{|| true}), integrando 6 trabajos bloqueantes:
+\section{Pipeline Estricto de Integración Continua (CI/CD) y GHCR}
+El flujo automatizado \nolinkurl{.github/workflows/docs-validation.yml} (respaldado por \nolinkurl{puppeteer-config.json} y lockfiles \texttt{package-lock.json} / \texttt{backend/composer.lock}) opera con permisos mínimos (\texttt{contents: read}), control de concurrencia y sin banderas permisivas (\textit{sin} \texttt{continue-on-error} ni \texttt{|| true}), integrando 8 trabajos bloqueantes; adicionalmente, \nolinkurl{.github/workflows/publish-image.yml} publica en \textbf{GHCR} (\texttt{ghcr.io/<owner>/sysell-api:<sha>}) con permiso aislado \texttt{packages: write} únicamente en \texttt{main}:
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-    node distance=1.15cm,
-    stepnode/.style={rectangle, draw=blue!70, fill=blue!10, rounded corners, minimum width=6.2cm, minimum height=0.65cm, align=center, font=\small},
+    node distance=1.05cm,
+    stepnode/.style={rectangle, draw=blue!70, fill=blue!10, rounded corners, minimum width=7.8cm, minimum height=0.6cm, align=center, font=\small},
     arrow/.style={thick, -{Stealth}}
 ]
-\node[stepnode] (git) {Push / Pull Request a \texttt{main} o \texttt{develop}};
-\node[stepnode, below of=git] (lint) {1. Markdown Lint + Anclas (\texttt{markdownlint-cli2}, \texttt{MD051})};
-\node[stepnode, below of=lint] (links) {2. Integridad de Enlaces Internos (\texttt{markdown-link-check})};
-\node[stepnode, below of=links] (puml) {3. Sintaxis PlantUML: Casos de Uso + Secuencia (\texttt{-checkonly})};
-\node[stepnode, below of=puml] (mmd) {4. Sintaxis Mermaid: ERD + DFDs Niveles 0--2 (\texttt{mmdc})};
-\node[stepnode, below of=mmd] (sql) {5. Ejecución Real en MySQL 8.0: \texttt{schema.sql} + \texttt{seeds.sql} (17 tablas)};
-\node[stepnode, below of=sql] (oas) {6. Contrato OpenAPI 3.1.0: \texttt{docs/api/openapi.yaml} (\texttt{YAML.load})};
-\node[stepnode, below of=oas, fill=green!20, draw=green!70!black] (pass) {Validación Estricta Aprobada (Pipeline Green)};
+\node[stepnode] (git) {Push / Pull Request hacia \texttt{main} (Trunk-Based Development + HRT)};
+\node[stepnode, below of=git] (lint) {1--2. Markdown Lint (\texttt{MD051}) + Integridad de Enlaces (\texttt{npm ci})};
+\node[stepnode, below of=lint] (puml) {3--4. Sintaxis PlantUML (\texttt{1.2025.2}) + Mermaid (\texttt{11.4.2})};
+\node[stepnode, below of=puml] (sql) {5. Ejecución Real en \texttt{mysql:8.0.41}: \texttt{schema.sql} + \texttt{seeds.sql} (17 tablas)};
+\node[stepnode, below of=sql] (oas) {6. Contrato OpenAPI 3.1.0: \texttt{@redocly/cli lint} (\texttt{0} errores) + HTML};
+\node[stepnode, below of=oas] (tdd) {7. Backend PHPUnit TDD ($\ge 80\%$ cobertura \texttt{pcov}) + Smoke HTTP};
+\node[stepnode, below of=tdd] (doc) {8. Build Docker Multi-Stage No-Root + Publicación GHCR (SHA + Digest)};
+\node[stepnode, below of=doc, fill=green!20, draw=green!70!black] (pass) {Validación Estricta Aprobada (Pipeline Green)};
 
 \draw[arrow] (git) -- (lint);
-\draw[arrow] (lint) -- (links);
-\draw[arrow] (links) -- (puml);
-\draw[arrow] (puml) -- (mmd);
-\draw[arrow] (mmd) -- (sql);
+\draw[arrow] (lint) -- (puml);
+\draw[arrow] (puml) -- (sql);
 \draw[arrow] (sql) -- (oas);
-\draw[arrow] (oas) -- (pass);
+\draw[arrow] (oas) -- (tdd);
+\draw[arrow] (tdd) -- (doc);
+\draw[arrow] (doc) -- (pass);
 \end{tikzpicture}
-\caption{Pipeline Estricto de Validación Documental y DDL en GitHub Actions}
+\caption{Pipeline Estricto de Validación Documental, OpenAPI, TDD y GHCR en GitHub Actions}
 \label{fig:pipeline_ci}
 \end{figure}
 

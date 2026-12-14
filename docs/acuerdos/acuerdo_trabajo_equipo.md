@@ -205,17 +205,17 @@ Necesidad Institucional
 
 ## 9. Control de versiones, commits y Code Review
 
-### 9.1. Estrategia de ramas (GitFlow adaptado)
+### 9.1. Estrategia de Ramas (Trunk-Based Development — TBD)
+
+Para la fase de Construcción y Entrega Continua (Unidad II), el equipo abandona las ramas paralelas de larga duración y adopta oficialmente **Trunk-Based Development (TBD)** (ver decisión formal en [`docs/adr/0001-trunk-based-development.md`](../adr/0001-trunk-based-development.md)):
 
 ```text
-main                           ← Solo entregas estables (merge vía PR desde release/ o develop)
-develop                        ← Rama de integración continua
-feature/<modulo>-<descripcion> ← Desarrollo de funcionalidades (a partir de develop)
-fix/<descripcion>              ← Corrección de defectos en QA
-release/<version>              ← Preparación de versión estable
+main                           ← Tronco único protegido (siempre desplegable, tags SemVer vX.Y.Z)
+├── feature/<modulo>-<desc>    ← Rama efímera de vida corta (< 24 h) nacida desde main
+└── fix/<desc>                 ← Rama efímera de corrección QA (< 24 h) nacida desde main
 ```
 
-> **Prohibido:** push directo a `main` o `develop`. Toda integración **debe realizarse vía Pull Request** con CI en verde. *(Nota de auditoría: los commits históricos iniciales directos a `main` corresponden a la fase documental previa; toda fase de construcción debe regirse estrictamente por este flujo.)*
+> **Regla estricta:** Prohibido el push directo a `main` y prohibido mantener ramas de integración paralelas de larga duración (`develop` / `release/*` quedan únicamente como antecedente histórico de la etapa documental v2.2; ver ADR-0001). Toda integración se realiza mediante **Pull Request efímero (< 24 h)** con revisión cruzada HRT y CI en verde.
 
 ### 9.2. Convención semántica de commits (Conventional Commits en español)
 
@@ -229,14 +229,16 @@ test(ventas): agregar pruebas unitarias para RegistrarVentaHandler
 refactor(catalogo): extraer proyección pública sin exponer precio_compra
 ```
 
-### 9.3. Protocolo de Pull Requests (PR) y Code Review
+### 9.3. Protocolo de Pull Requests (PR) y Code Review Cruzado (HRT + TDD)
 
-| Paso | Responsable | Acción |
+Toda revisión de código se rige por el protocolo **HRT** (**Humildad**, **Respeto**, **Confianza**), la plantilla oficial [`.github/PULL_REQUEST_TEMPLATE.md`](../../.github/PULL_REQUEST_TEMPLATE.md) y la matriz de seguimiento [`docs/code_review_matriz_hrt.md`](../code_review_matriz_hrt.md):
+
+| Paso | Responsable | Acción Obligatoria |
 |------|------------|--------|
-| **1. Apertura de PR** | Developer | Abre el PR vinculando el Issue/Tarea de GitHub correspondiente. |
-| **2. Revisión obligatoria** | Peer Reviewer o Líder Técnico | Al menos **UN** desarrollador debe revisar el código. |
-| **3. Criterios de aprobación** | Revisor | Verificar: no rompe funcionalidades existentes, cumple con la arquitectura, no contiene credenciales expuestas y pasa las pruebas unitarias. |
-| **4. Tono constructivo** | Todo el equipo | Las observaciones se realizan con tono amable y profesional, enfocado en el **código**, no en la persona. |
+| **1. Apertura de PR con HUD TDD** | Developer | Abre el PR (< 24 h) vinculando el Issue (`Closes #id`) y completando el HUD TDD (`RED → GREEN → REFACTOR`, estructura AAA, Fakes en memoria, cobertura `>= 80%`). |
+| **2. Taxonomía HRT y Severidad** | Revisor cruzado / Líder Técnico | Clasifica cada hallazgo explícitamente con etiqueta y severidad: `[Bloqueante]` (`P0`/`P1`), `[Importante]` (`P2`), `[Nit]` (`P3`) o `[Pregunta]` (verificación). |
+| **3. Remediación guiada por pruebas** | Developer | Registra los hallazgos en la Matriz `OBS-01..N` y corrige cada `[Bloqueante]`/`[Importante]` escribiendo primero la prueba que reproduce el fallo (TDD) en el mismo PR. |
+| **4. Cierre explícito `LGTM`** | Revisor | Verifica CI verde (Redocly lint, PHPUnit ≥ 80%, Docker), 0 secretos expuestos y escribe **`LGTM`** (*Looks Good To Me*) antes del merge a `main`. |
 
 ---
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guía de Contribución y Flujo TBD
+    url: https://github.com/jsondev999/proyecto-tienda-ropa/blob/main/CONTRIBUTING.md
+    about: Consulta los estándares de ramas efímeras, TDD y commits semánticos antes de abrir una incidencia.
+  - name: Ruta Crítica y Dependencias (CPM)
+    url: https://github.com/jsondev999/proyecto-tienda-ropa/blob/main/docs/sprints/ruta_critica_y_dependencias.md
+    about: Verifica las dependencias Blocked By antes de tomar una tarea.

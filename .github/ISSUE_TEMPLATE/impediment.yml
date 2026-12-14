@@ -1,0 +1,29 @@
+name: "Impedimento / Bloqueo (> 2 horas)"
+description: "Escalar cualquier bloqueo técnico o funcional que detenga el avance por más de 2 horas (Working Agreement §11.1)."
+title: "[IMPEDIMENT] "
+labels: ["impediment"]
+body:
+  - type: dropdown
+    id: blocker_type
+    attributes:
+      label: "Tipo de impedimento"
+      options:
+        - "Técnico interno (arquitectura, entorno Docker, dependencias)"
+        - "Funcional / Negocio (requiere definición del Product Owner)"
+        - "Externo / Acceso (credenciales, repositorio, proveedor)"
+    validations:
+      required: true
+  - type: input
+    id: affected_tasks
+    attributes:
+      label: "Tasks / Ruta Crítica afectadas"
+      placeholder: "Ej. TSK-09.2 (Holgura 0h)"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Descripción del bloqueo e impacto"
+      description: "Explica qué se intentó y qué decisión o desbloqueo se requiere en <= 24 h."
+    validations:
+      required: true
