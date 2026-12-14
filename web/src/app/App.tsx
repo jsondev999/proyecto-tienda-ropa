@@ -1,11 +1,20 @@
-import { AUTH_MODULE } from '@/features/auth';
+import { useEffect, useState } from 'react';
+import {
+  AUTH_MODULE,
+  LoginView,
+  clearAuthSession,
+  createAuthHttpClient,
+  loadAuthSession,
+  logoutUsuario,
+  type AuthSession,
+} from '@/features/auth';
 import { CATALOGO_MODULE } from '@/features/catalogo';
 import { INVENTARIO_MODULE } from '@/features/inventario';
 import { REPORTES_MODULE } from '@/features/reportes';
 import { USUARIOS_MODULE } from '@/features/usuarios';
 import { VENTAS_MODULE } from '@/features/ventas';
 import { appEnv } from '@/shared/config/env';
-import { Badge, Card, StatusDot } from '@/shared/design-system';
+import { Badge, Button, Card, StatusDot } from '@/shared/design-system';
 import type { FeatureModuleDescriptor } from '@/shared/types/api';
 
 const MODULES_OVERVIEW: FeatureModuleDescriptor[] = [
@@ -17,11 +26,66 @@ const MODULES_OVERVIEW: FeatureModuleDescriptor[] = [
   USUARIOS_MODULE,
 ];
 
+function isLoginHash(): boolean {
+  return typeof window !== 'undefined' && window.location.hash === '#/login';
+}
+
 /**
- * Carcasa base del monorepo frontend SYSELL Web v2.0 (Machi's),
- * lista para conectar las vistas reales por sprint a partir de TSK-01.1.
+ * Carcasa base del monorepo frontend SYSELL Web v2.0 (Machi's)
+ * conectada con LoginView (TSK-01.4) y sesión dual Sanctum.
  */
 export function App() {
+  const [view, setView] = useState<'overview' | 'login'>(() =>
+    isLoginHash() ? 'login' : 'overview',
+  );
+  const [session, setSession] = useState<AuthSession | null>(() => loadAuthSession());
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(isLoginHash() ? 'login' : 'overview');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  function navigateTo(target: 'overview' | 'login') {
+    setView(target);
+    if (typeof window !== 'undefined') {
+      window.location.hash = target === 'login' ? '#/login' : '';
+    }
+  }
+
+  async function handleLogout() {
+    if (!session) {
+      return;
+    }
+    setLoggingOut(true);
+    try {
+      const client = createAuthHttpClient(session.clientMode);
+      await logoutUsuario(session.clientMode, client);
+    } catch {
+      // Limpiamos la sesión local aun si el token ya expiró en servidor.
+    } finally {
+      clearAuthSession();
+      setSession(null);
+      setLoggingOut(false);
+      navigateTo('login');
+    }
+  }
+
+  if (view === 'login') {
+    return (
+      <LoginView
+        onLoginSuccess={(nextSession) => {
+          setSession(nextSession);
+          navigateTo('overview');
+        }}
+        onBackToPublicCatalog={() => navigateTo('overview')}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-canvas text-ink-primary">
       <a
@@ -47,11 +111,25 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Badge variant="ok">Entry Gate S0-04</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="ok">Sprint 1 · M1</Badge>
             <span className="rounded-sm border border-border-subtle bg-muted px-2.5 py-1 font-mono text-xs text-ink-secondary">
               API: {appEnv.apiBaseUrl}
             </span>
+            {session ? (
+              <>
+                <Badge variant="neutral">
+                  {session.usuario.username} · {session.usuario.rol}
+                </Badge>
+                <Button variant="secondary" size="sm" onClick={handleLogout} disabled={loggingOut}>
+                  {loggingOut ? 'Cerrando…' : 'Cerrar Sesión'}
+                </Button>
+              </>
+            ) : (
+              <Button variant="primary" size="sm" onClick={() => navigateTo('login')}>
+                Acceso de Personal
+              </Button>
+            )}
           </div>
         </div>
       </header>
