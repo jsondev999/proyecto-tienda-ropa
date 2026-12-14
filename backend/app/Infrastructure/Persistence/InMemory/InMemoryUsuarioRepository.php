@@ -66,6 +66,26 @@ final class InMemoryUsuarioRepository implements UsuarioRepositoryInterface
 
     public function crear(Usuario $usuario): Usuario
     {
+        if ($usuario->id() === 0) {
+            $maxId = 0;
+            foreach ($this->usuarios as $existing) {
+                if ($existing->id() > $maxId) {
+                    $maxId = $existing->id();
+                }
+            }
+            $usuario = new Usuario(
+                $maxId + 1,
+                $usuario->localId(),
+                $usuario->nombreCompleto(),
+                $usuario->documentoIdentidad(),
+                $usuario->username(),
+                $usuario->passwordHash(),
+                $usuario->rol(),
+                $usuario->intentosFallidos(),
+                $usuario->estaBloqueado(),
+                $usuario->estaActivo()
+            );
+        }
         $this->usuarios[$usuario->username()] = $usuario;
         return $usuario;
     }

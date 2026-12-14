@@ -10,6 +10,7 @@ use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
+use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
@@ -77,7 +78,8 @@ $router = new Router(
         $metodosPago,
         $locales,
         $auditoria
-    )
+    ),
+    new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
 );
 
 $response = $router->dispatch(RequestContext::fromGlobals());

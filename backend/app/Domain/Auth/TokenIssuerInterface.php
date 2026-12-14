@@ -11,4 +11,6 @@ interface TokenIssuerInterface
     public function verificar(string $token): ?array;
 
     public function revocar(string $token): void;
+
+    public function revocarPorUsuario(int $usuarioId): void;
 }
