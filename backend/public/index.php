@@ -10,6 +10,8 @@ use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
+use Sysell\Application\Productos\EliminarProductoProtegidoHandler;
+use Sysell\Application\Productos\RegistrarProductoConVariantesHandler;
 use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Infrastructure\Observability\SignalHandler;
@@ -23,6 +25,7 @@ use Sysell\Infrastructure\Persistence\PdoHealthChecker;
 use Sysell\Infrastructure\Persistence\PdoLocalRepository;
 use Sysell\Infrastructure\Persistence\PdoMarcaRepository;
 use Sysell\Infrastructure\Persistence\PdoMetodoPagoRepository;
+use Sysell\Infrastructure\Persistence\PdoProductoAdminRepository;
 use Sysell\Infrastructure\Persistence\PdoTallaRepository;
 use Sysell\Infrastructure\Persistence\PdoUsuarioRepository;
 use Sysell\Infrastructure\Persistence\PdoVentaRepository;
@@ -51,6 +54,7 @@ $marcas = new PdoMarcaRepository($pdo);
 $tallas = new PdoTallaRepository($pdo);
 $colores = new PdoColorRepository($pdo);
 $metodosPago = new PdoMetodoPagoRepository($pdo);
+$productosAdmin = new PdoProductoAdminRepository($pdo);
 $catalogo = new PdoCatalogoPublicoRepository($pdo);
 $ventas = new PdoVentaRepository($pdo);
 $auditoria = new PdoAuditoriaRepository($pdo);
@@ -79,7 +83,10 @@ $router = new Router(
         $locales,
         $auditoria
     ),
-    new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
+    new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria),
+    new RegistrarProductoConVariantesHandler($productosAdmin, $categorias, $marcas, $tallas, $colores, $auditoria),
+    new EliminarProductoProtegidoHandler($productosAdmin, $auditoria),
+    $productosAdmin
 );
 
 $response = $router->dispatch(RequestContext::fromGlobals());
