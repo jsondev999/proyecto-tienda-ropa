@@ -6,6 +6,7 @@ export type UserRole = 'ADMINISTRADOR' | 'VENDEDOR';
 export interface ApiEnvelope<T> {
   request_id: string;
   data: T;
+  meta?: PaginationMeta;
   message: string;
   errors: Record<string, unknown> | string[] | null;
 }
