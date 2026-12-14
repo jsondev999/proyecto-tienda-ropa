@@ -9,6 +9,7 @@ use PDOException;
 use Throwable;
 use Sysell\Domain\Productos\ProductoAdminRepositoryInterface;
 use Sysell\Domain\Productos\ProductoDuplicadoException;
+use Sysell\Domain\Productos\ProductoNoEncontradoException;
 
 final class PdoProductoAdminRepository implements ProductoAdminRepositoryInterface
 {
@@ -193,6 +194,35 @@ final class PdoProductoAdminRepository implements ProductoAdminRepositoryInterfa
             }
             throw $e;
         }
+    }
+
+    public function actualizar(int $productoId, array $productoData): array
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE productos
+             SET nombre = :nombre,
+                 descripcion = :descripcion,
+                 precio_compra = :precio_compra,
+                 precio_venta = :precio_venta,
+                 activo = :activo,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'nombre' => (string) $productoData['nombre'],
+            'descripcion' => $productoData['descripcion'],
+            'precio_compra' => (float) $productoData['precio_compra'],
+            'precio_venta' => (float) $productoData['precio_venta'],
+            'activo' => $productoData['activo'] ? 1 : 0,
+            'id' => $productoId,
+        ]);
+
+        $actualizado = $this->buscarPorId($productoId);
+        if ($actualizado === null) {
+            throw new ProductoNoEncontradoException(sprintf('Producto #%d no encontrado.', $productoId));
+        }
+
+        return $actualizado;
     }
 
     public function tieneVentasHistoricas(int $productoId): bool

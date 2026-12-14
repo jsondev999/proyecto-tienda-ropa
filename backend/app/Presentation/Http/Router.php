@@ -17,6 +17,8 @@ use Sysell\Application\Catalogo\ListarCatalogoPublicoQuery;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaQuery;
 use Sysell\Application\Catalogos\GestionCatalogosMaestrosHandler;
+use Sysell\Application\Productos\ActualizarProductoCommand;
+use Sysell\Application\Productos\ActualizarProductoHandler;
 use Sysell\Application\Productos\EliminarProductoProtegidoHandler;
 use Sysell\Application\Productos\RegistrarProductoConVariantesCommand;
 use Sysell\Application\Productos\RegistrarProductoConVariantesHandler;
@@ -78,7 +80,8 @@ final class Router
         private readonly ?GestionUsuariosHandler $usuariosHandler = null,
         private readonly ?RegistrarProductoConVariantesHandler $registrarProductoHandler = null,
         private readonly ?EliminarProductoProtegidoHandler $eliminarProductoHandler = null,
-        private readonly ?ProductoAdminRepositoryInterface $productoAdminRepo = null
+        private readonly ?ProductoAdminRepositoryInterface $productoAdminRepo = null,
+        private readonly ?ActualizarProductoHandler $actualizarProductoHandler = null
     ) {
         $this->authMiddleware = new AuthTokenMiddleware($this->tokenIssuer);
         $this->checkRole = new CheckRoleMiddleware($this->logger);
@@ -516,6 +519,43 @@ final class Router
                 ));
 
                 return JsonResponse::standard(201, $rid, $creado, 'Prenda registrada atómicamente con variantes y stock.');
+            }
+
+            if ($method === 'PUT' && preg_match('#^/api/v1/productos/(\d+)$#', $path, $m) === 1) {
+                if ($this->actualizarProductoHandler === null) {
+                    return JsonResponse::standard(404, $rid, null, 'Actualización de productos no habilitada.');
+                }
+
+                if (!isset($req->body['precio_compra'], $req->body['precio_venta'])
+                    || !is_numeric($req->body['precio_compra'])
+                    || !is_numeric($req->body['precio_venta'])) {
+                    return JsonResponse::standard(422, $rid, null, 'Los campos precio_compra y precio_venta deben ser numéricos.');
+                }
+
+                $activo = null;
+                if (array_key_exists('activo', $req->body) && $req->body['activo'] !== null) {
+                    $activo = filter_var($req->body['activo'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                    if ($activo === null) {
+                        return JsonResponse::standard(422, $rid, null, 'El campo activo debe ser booleano.');
+                    }
+                }
+
+                $descripcion = array_key_exists('descripcion', $req->body) && $req->body['descripcion'] !== null
+                    ? (string) $req->body['descripcion']
+                    : null;
+
+                $actualizado = $this->actualizarProductoHandler->handle(new ActualizarProductoCommand(
+                    (int) $m[1],
+                    (string) ($req->body['nombre'] ?? ''),
+                    $descripcion,
+                    (float) $req->body['precio_compra'],
+                    (float) $req->body['precio_venta'],
+                    $activo,
+                    $actor->usuarioId,
+                    $req->ipOrigen
+                ));
+
+                return JsonResponse::standard(200, $rid, $actualizado, 'Prenda actualizada correctamente.');
             }
 
             if ($method === 'DELETE' && preg_match('#^/api/v1/productos/(\d+)$#', $path, $m) === 1) {
