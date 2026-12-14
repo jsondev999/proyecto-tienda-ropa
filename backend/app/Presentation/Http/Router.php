@@ -124,13 +124,34 @@ final class Router
         if ($method === 'GET' && $path === '/api/v1/catalogo') {
             $page = isset($req->query['page']) ? (int) $req->query['page'] : 1;
             $pageSize = isset($req->query['pageSize']) ? (int) $req->query['pageSize'] : 20;
-            $res = $this->listarCatalogoHandler->handle(new ListarCatalogoPublicoQuery(
-                $page,
-                $pageSize,
-                $req->query['categoria'] ?? null,
-                $req->query['talla'] ?? null,
-                $req->query['color'] ?? null
-            ));
+
+            $rawMin = isset($req->query['precio_min']) ? trim((string) $req->query['precio_min']) : '';
+            $rawMax = isset($req->query['precio_max']) ? trim((string) $req->query['precio_max']) : '';
+            if (($rawMin !== '' && !is_numeric($rawMin)) || ($rawMax !== '' && !is_numeric($rawMax))) {
+                return JsonResponse::standard(422, $rid, null, 'Rango de precios inválido.', [
+                    'precio_rango' => ['Los filtros precio_min y precio_max deben ser numéricos.'],
+                ]);
+            }
+
+            $precioMin = $rawMin !== '' ? (float) $rawMin : null;
+            $precioMax = $rawMax !== '' ? (float) $rawMax : null;
+
+            try {
+                $res = $this->listarCatalogoHandler->handle(new ListarCatalogoPublicoQuery(
+                    $page,
+                    $pageSize,
+                    $req->query['categoria'] ?? null,
+                    $req->query['talla'] ?? null,
+                    $req->query['color'] ?? null,
+                    $precioMin,
+                    $precioMax
+                ));
+            } catch (InvalidArgumentException $e) {
+                return JsonResponse::standard(422, $rid, null, $e->getMessage(), [
+                    'precio_rango' => [$e->getMessage()],
+                ]);
+            }
+
             $this->logger->log('INFO', $rid, 'HTTP_CATALOGO_LIST', ['total' => $res['meta']['total']]);
             return JsonResponse::standard(200, $rid, $res['items'], 'Catálogo público obtenido.', null, $res['meta']);
         }
