@@ -23,6 +23,7 @@ final class SanctumStyleTokenIssuer implements TokenIssuerInterface
     public function emitir(Usuario $usuario, string $clientMode): string
     {
         $payload = [
+            'jti' => bin2hex(random_bytes(8)),
             'sub' => $usuario->id(),
             'username' => $usuario->username(),
             'rol' => $usuario->rol(),
