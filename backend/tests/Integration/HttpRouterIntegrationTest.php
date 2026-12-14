@@ -250,4 +250,90 @@ final class HttpRouterIntegrationTest extends TestCase
         $this->assertStringContainsString('Max-Age=0', $logout->headers['Set-Cookie'] ?? '');
         $this->assertSame(401, $logoutReintento->statusCode);
     }
+
+    public function testRbacRechazaVendedorEnRutasAdminYPrevieneBypassDeLocalId(): void
+    {
+        // Arrange: login vendedor1 (L1) y admin (L1)
+        $loginVend = $this->router->dispatch(new RequestContext(
+            'rid-rbac-1',
+            'POST',
+            '/api/v1/auth/login',
+            [],
+            ['username' => 'vendedor1', 'password' => 'Vendedor1234!', 'client_mode' => 'pos_token']
+        ));
+        $vendToken = (string) $loginVend->payload['data']['token'];
+
+        $loginAdmin = $this->router->dispatch(new RequestContext(
+            'rid-rbac-2',
+            'POST',
+            '/api/v1/auth/login',
+            [],
+            ['username' => 'admin', 'password' => 'Admin1234!', 'client_mode' => 'pos_token']
+        ));
+        $adminToken = (string) $loginAdmin->payload['data']['token'];
+
+        // Act
+        $sinToken = $this->router->dispatch(new RequestContext('rid-rbac-3', 'GET', '/api/v1/usuarios'));
+        $vendUsuarios = $this->router->dispatch(new RequestContext(
+            'rid-rbac-4',
+            'GET',
+            '/api/v1/usuarios',
+            [],
+            [],
+            ['authorization' => 'Bearer ' . $vendToken]
+        ));
+        $vendReportes = $this->router->dispatch(new RequestContext(
+            'rid-rbac-5',
+            'GET',
+            '/api/v1/reportes/ventas',
+            [],
+            [],
+            ['authorization' => 'Bearer ' . $vendToken]
+        ));
+        $vendAuditoria = $this->router->dispatch(new RequestContext(
+            'rid-rbac-6',
+            'GET',
+            '/api/v1/auditoria',
+            [],
+            [],
+            ['authorization' => 'Bearer ' . $vendToken]
+        ));
+        $vendBypassLocal = $this->router->dispatch(new RequestContext(
+            'rid-rbac-7',
+            'POST',
+            '/api/v1/ventas',
+            [],
+            [
+                'local_id' => 2,
+                'items' => [['variante_id' => 1, 'cantidad' => 1]],
+                'pagos' => [['metodo_pago_id' => 1, 'monto' => 129.90, 'monto_recibido' => 130.00]],
+            ],
+            ['authorization' => 'Bearer ' . $vendToken]
+        ));
+        $adminMultiLocal = $this->router->dispatch(new RequestContext(
+            'rid-rbac-8',
+            'POST',
+            '/api/v1/ventas',
+            [],
+            [
+                'local_id' => 2,
+                'items' => [['variante_id' => 1, 'cantidad' => 1]],
+                'pagos' => [['metodo_pago_id' => 1, 'monto' => 129.90, 'monto_recibido' => 130.00]],
+            ],
+            ['authorization' => 'Bearer ' . $adminToken]
+        ));
+
+        // Assert
+        $this->assertSame(401, $sinToken->statusCode);
+        $this->assertSame(403, $vendUsuarios->statusCode);
+        $this->assertSame(403, $vendReportes->statusCode);
+        $this->assertSame(403, $vendAuditoria->statusCode);
+        $this->assertSame(403, $vendBypassLocal->statusCode);
+        $this->assertSame(201, $adminMultiLocal->statusCode);
+        $this->assertSame(2, $adminMultiLocal->payload['data']['local_id']);
+
+        $logs = (string) file_get_contents($this->logFile);
+        $this->assertStringContainsString('RBAC_ACCESS_DENIED', $logs);
+        $this->assertStringContainsString('LOCAL_ISOLATION_DENIED', $logs);
+    }
 }
