@@ -18,10 +18,10 @@ Esta skill garantiza que cada pantalla resuelva exactamente el negocio real de u
 
 - **Velocidad operativa (`RNF-05`):** Búsqueda instantánea por SKU/nombre en 1 clic para agregar al ticket, ajuste rápido `− / +` bloqueado por stock real del local activo, y confirmación en `<= 3` clics (`< 60 s`).
 - **SIN Pasarela de Pagos Online:** El sistema **no procesa tarjetas por pasarela bancaria ni pasarelas e-commerce**. El modal de cobro permite registrar **de forma declarativa** uno o más medios internos (`Efectivo` con cálculo automático de vuelto `>= 0`, `Yape`, `Plin`, `Tarjeta Débito/Crédito` con número de operación referencial opcional).
-- **Ticket Interno No Tributario (`RF-76`):** Toda venta genera correlativo `TICK-L{local}-XXXXXX` con leyenda obligatoria *"Comprobante de control interno — Sin validez tributaria ante SUNAT"*, imprimible o compartible por WhatsApp.
+- **Ticket Interno No Tributario (`RF-76`):** Toda venta genera correlativo `TICK-L{local}-XXXXXX` con leyenda obligatoria *"Comprobante de control interno — Sin validez tributaria ante SUNAT"* en vista previa térmica 80mm dentro de un `<dialog>` nativo; en la maquetación (`maquetacion/`) se evita disparar `window.print()` o enlaces externos (`wa.me`) para mantener toda la demostración visual contenida en la página.
 - **Anulación supervisada (`RF-53`, `DS-08`):** Únicamente visible y ejecutable por `ADMINISTRADOR`; exige motivo obligatorio y confirmación de contraseña del Administrador antes de restituir stock y generar el asiento `ANULACION_VENTA`.
 
 ## 3. Catálogo Digital Público (`RF-67..72`)
 
 - **Cero fuga de costos (`OWASP API3`):** El catálogo público **jamás** renderiza `precio_compra`, márgenes ni bitácoras internas.
-- **Cero carrito e-commerce / checkout:** Muestra prendas con fotos/previsualización en color HEX real, `precio_venta`, descripción y **disponibilidad física por tienda** (*"Disponible en Local 1: X u. / Local 2: Y u."* o *"Temporalmente Agotado"*), más botón directo **"Consultar por WhatsApp"**.
+- **Cero carrito e-commerce / checkout:** Muestra prendas con previsualización en color HEX real seleccionable en vivo, `precio_venta`, descripción y **disponibilidad física por tienda** (*"Disponible en Local 1: X u. / Local 2: Y u."* o *"Temporalmente Agotado"*), más tarjeta informativa de contacto/horarios de ambas sedes dentro del propio modal de detalle (sin enlaces `wa.me` ni descargas en `maquetacion/`).
