@@ -21,15 +21,33 @@ use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Domain\Auth\CredencialesInvalidasException;
 use Sysell\Domain\Auth\CuentaBloqueadaException;
 use Sysell\Domain\Auth\TokenIssuerInterface;
+use Sysell\Domain\Auth\Usuario;
 use Sysell\Domain\Ventas\ItemVentaInput;
 use Sysell\Domain\Ventas\PagoDeclarativoInput;
 use Sysell\Domain\Ventas\PagoInconsistenteException;
 use Sysell\Domain\Ventas\StockInsuficienteException;
 use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
+use Sysell\Presentation\Http\Middleware\AuthTokenMiddleware;
+use Sysell\Presentation\Http\Middleware\CheckRoleMiddleware;
+use Sysell\Presentation\Http\Middleware\ForbiddenException;
+use Sysell\Presentation\Http\Middleware\LocalIsolationGuard;
+use Sysell\Presentation\Http\Middleware\UnauthenticatedException;
 
 final class Router
 {
+    private const ADMIN_PREFIXES = [
+        '/api/v1/usuarios',
+        '/api/v1/reportes',
+        '/api/v1/auditoria',
+        '/api/v1/inventario/alertas',
+        '/api/v1/inventario/ajustes',
+    ];
+
+    private readonly AuthTokenMiddleware $authMiddleware;
+    private readonly CheckRoleMiddleware $checkRole;
+    private readonly LocalIsolationGuard $localGuard;
+
     /** @param Closure(): bool $readinessCheck */
     public function __construct(
         private readonly LoginCommandHandler $loginHandler,
@@ -42,6 +60,9 @@ final class Router
         private readonly Closure $readinessCheck,
         private readonly StructuredJsonLogger $logger
     ) {
+        $this->authMiddleware = new AuthTokenMiddleware($this->tokenIssuer);
+        $this->checkRole = new CheckRoleMiddleware($this->logger);
+        $this->localGuard = new LocalIsolationGuard($this->logger);
     }
 
     public function dispatch(RequestContext $req): JsonResponse
@@ -112,6 +133,17 @@ final class Router
             return $this->handleCrearVenta($req);
         }
 
+        if ($this->isAdminProtectedPath($path)) {
+            try {
+                $actor = $this->authMiddleware->authenticate($req);
+                $this->checkRole->requireAdmin($actor, $rid, $path);
+            } catch (UnauthenticatedException $e) {
+                return JsonResponse::standard(401, $rid, null, $e->getMessage());
+            } catch (ForbiddenException $e) {
+                return JsonResponse::standard(403, $rid, null, $e->getMessage());
+            }
+        }
+
         return JsonResponse::standard(404, $rid, null, 'Recurso no encontrado.');
     }
 
@@ -148,15 +180,15 @@ final class Router
     private function handleLogout(RequestContext $req): JsonResponse
     {
         $rid = $req->requestId;
-        $auth = $this->extractAuthToken($req);
-        $claims = $auth !== null ? $this->tokenIssuer->verificar($auth['token']) : null;
-        if ($auth === null || $claims === null) {
-            return JsonResponse::standard(401, $rid, null, 'No autenticado.');
+        try {
+            $actor = $this->authMiddleware->authenticate($req);
+        } catch (UnauthenticatedException $e) {
+            return JsonResponse::standard(401, $rid, null, $e->getMessage());
         }
 
-        $this->logoutHandler->handle(new LogoutCommand($auth['token'], (int) $claims['sub'], $req->ipOrigen));
+        $this->logoutHandler->handle(new LogoutCommand($actor->token, $actor->usuarioId, $req->ipOrigen));
         $headers = [];
-        if ($auth['source'] === 'cookie') {
+        if ($actor->authSource === 'cookie') {
             $headers['Set-Cookie'] = 'laravel_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
         }
         return JsonResponse::standard(200, $rid, null, 'Sesión cerrada y token revocado.', null, null, $headers);
@@ -165,10 +197,17 @@ final class Router
     private function handleCrearVenta(RequestContext $req): JsonResponse
     {
         $rid = $req->requestId;
-        $auth = $this->extractAuthToken($req);
-        $claims = $auth !== null ? $this->tokenIssuer->verificar($auth['token']) : null;
-        if ($claims === null) {
-            return JsonResponse::standard(401, $rid, null, 'Token inválido o ausente.');
+        try {
+            $actor = $this->authMiddleware->authenticate($req);
+            $this->checkRole->requireRoles($actor, [Usuario::ROL_ADMINISTRADOR, Usuario::ROL_VENDEDOR], $rid, $req->path);
+            $requestedLocalId = isset($req->body['local_id']) && $req->body['local_id'] !== null
+                ? (int) $req->body['local_id']
+                : null;
+            $localId = $this->localGuard->resolveEffectiveLocalId($actor, $requestedLocalId, $rid, $req->path);
+        } catch (UnauthenticatedException $e) {
+            return JsonResponse::standard(401, $rid, null, $e->getMessage());
+        } catch (ForbiddenException $e) {
+            return JsonResponse::standard(403, $rid, null, $e->getMessage());
         }
 
         $itemsRaw = $req->body['items'] ?? [];
@@ -202,8 +241,7 @@ final class Router
             ? (string) $req->body['client_uuid']
             : null;
         $descuento = (float) ($req->body['descuento'] ?? 0.0);
-        $localId = (int) ($claims['local_id'] ?? 1);
-        $usuarioId = (int) $claims['sub'];
+        $usuarioId = $actor->usuarioId;
 
         $this->logger->log('INFO', $rid, 'HTTP_VENTA_CREATE', [
             'usuario_id' => $usuarioId,
@@ -229,26 +267,13 @@ final class Router
         }
     }
 
-    /**
-     * Extrae el token Sanctum desde Authorization: Bearer o Cookie laravel_session.
-     *
-     * @return array{token: string, source: 'bearer'|'cookie'}|null
-     */
-    private function extractAuthToken(RequestContext $req): ?array
+    private function isAdminProtectedPath(string $path): bool
     {
-        $auth = $req->header('authorization');
-        if ($auth !== null && preg_match('/^Bearer\s+(.+)$/i', trim($auth), $m) === 1) {
-            return ['token' => trim($m[1]), 'source' => 'bearer'];
-        }
-
-        $cookieHeader = $req->header('cookie');
-        if ($cookieHeader !== null && preg_match('/(?:^|;\s*)laravel_session=([^;]+)/', $cookieHeader, $m) === 1) {
-            $cookieToken = urldecode(trim($m[1]));
-            if ($cookieToken !== '') {
-                return ['token' => $cookieToken, 'source' => 'cookie'];
+        foreach (self::ADMIN_PREFIXES as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix . '/')) {
+                return true;
             }
         }
-
-        return null;
+        return false;
     }
 }
