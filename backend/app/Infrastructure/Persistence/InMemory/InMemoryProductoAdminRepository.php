@@ -6,6 +6,7 @@ namespace Sysell\Infrastructure\Persistence\InMemory;
 
 use Sysell\Domain\Productos\ProductoAdminRepositoryInterface;
 use Sysell\Domain\Productos\ProductoDuplicadoException;
+use Sysell\Domain\Productos\ProductoNoEncontradoException;
 
 final class InMemoryProductoAdminRepository implements ProductoAdminRepositoryInterface
 {
@@ -121,6 +122,22 @@ final class InMemoryProductoAdminRepository implements ProductoAdminRepositoryIn
 
         $this->productos[$id] = $producto;
         return $producto;
+    }
+
+    public function actualizar(int $productoId, array $productoData): array
+    {
+        if (!isset($this->productos[$productoId])) {
+            throw new ProductoNoEncontradoException(sprintf('Producto #%d no encontrado.', $productoId));
+        }
+
+        $this->productos[$productoId]['nombre'] = (string) $productoData['nombre'];
+        $this->productos[$productoId]['descripcion'] = $productoData['descripcion'];
+        $this->productos[$productoId]['precio_compra'] = (float) $productoData['precio_compra'];
+        $this->productos[$productoId]['precio_venta'] = (float) $productoData['precio_venta'];
+        $this->productos[$productoId]['activo'] = (bool) $productoData['activo'];
+        $this->productos[$productoId]['updated_at'] = gmdate('Y-m-d\TH:i:s\Z');
+
+        return $this->productos[$productoId];
     }
 
     public function tieneVentasHistoricas(int $productoId): bool

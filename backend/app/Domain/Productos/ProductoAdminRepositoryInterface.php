@@ -26,6 +26,14 @@ interface ProductoAdminRepositoryInterface
      */
     public function registrarAtomico(array $productoData, array $imagenesUrls, array $variantesConStock): array;
 
+    /**
+     * Actualiza datos base y tarifas de una prenda preservando codigo_modelo y SKUs de variantes (RF-16).
+     *
+     * @param array<string, mixed> $productoData
+     * @return array<string, mixed>
+     */
+    public function actualizar(int $productoId, array $productoData): array;
+
     public function tieneVentasHistoricas(int $productoId): bool;
 
     public function desactivarLogicamente(int $productoId): void;
