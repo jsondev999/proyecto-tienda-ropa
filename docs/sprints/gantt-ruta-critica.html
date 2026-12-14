@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagrama de Gantt CPM — SYSELL Web v2.0 (69 Issues)</title>
+  <style>
+    :root {
+      --bg-canvas: #F7F6F2;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1EFE9;
+      --border-subtle: #E4E2DC;
+      --border-strong: #CBD5E1;
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --brand-primary: #0F3D5E;
+      --brand-hover: #0A2B43;
+      --brand-tint: #EBF3F9;
+      --crit-accent: #BE123C;
+      --crit-bg: #FFE4E6;
+      --crit-border: #FDA4AF;
+      --done-text: #166534;
+      --done-bg: #DCFCE7;
+      --done-border: #86EFAC;
+      --prog-text: #92400E;
+      --prog-bg: #FEF3C7;
+      --prog-border: #FCD34D;
+      --block-text: #991B1B;
+      --block-bg: #FEE2E2;
+      --block-border: #FCA5A5;
+      --par-accent: #0369A1;
+      --par-bg: #E0F2FE;
+      --par-border: #7DD3FC;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-pill: 9999px;
+      --shadow-card: 0 1px 2px rgb(17 24 39 / 0.05);
+      --shadow-dialog: 0 20px 45px rgb(15 23 42 / 0.18);
+      --left-col-w: 470px;
+      --row-h: 44px;
+      --hour-px: 13px;
+      --m0-w: 96px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .tabular {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -120px;
+      left: 16px;
+      z-index: 1000;
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+
+    .page-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 18px 24px;
+    }
+
+    .header-inner {
+      max-width: 1800px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-link, .btn-secondary, .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn-link, .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .btn-link:hover, .btn-secondary:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      border-color: var(--brand-primary);
+    }
+    .btn-primary:hover {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
+    }
+
+    .kpi-section {
+      max-width: 1800px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .filters-nav {
+      max-width: 1800px;
+      margin: 14px auto 0;
+      padding: 0 24px;
+    }
+
+    .filters-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 145px;
+    }
+
+    .filter-group.search-group {
+      flex: 1 1 210px;
+    }
+
+    .filter-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-group select,
+    .filter-group input[type="search"] {
+      height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    .checkbox-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+    }
+
+    .legend-bar {
+      max-width: 1800px;
+      margin: 12px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .swatch {
+      width: 16px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch-crit { background: var(--crit-accent); }
+    .swatch-par { background: var(--par-accent); }
+    .swatch-done { background: var(--done-text); }
+    .swatch-prog { background: var(--prog-text); }
+    .swatch-slack {
+      background: repeating-linear-gradient(
+        -45deg,
+        #CBD5E1,
+        #CBD5E1 3px,
+        transparent 3px,
+        transparent 6px
+      );
+      border: 1px solid #94A3B8;
+    }
+
+    main {
+      max-width: 1800px;
+      margin: 12px auto 28px;
+      padding: 0 24px;
+    }
+
+    .gantt-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .gantt-scroll {
+      position: relative;
+      overflow: auto;
+      max-height: 72vh;
+    }
+
+    .gantt-canvas {
+      position: relative;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .gantt-header-row {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      background: var(--bg-subtle);
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    .gantt-left-head {
+      position: sticky;
+      left: 0;
+      z-index: 40;
+      width: var(--left-col-w);
+      min-width: var(--left-col-w);
+      background: var(--bg-subtle);
+      border-right: 2px solid var(--border-strong);
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 44px 96px 1fr 104px;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .timeline-head {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-subtle);
+    }
+
+    .phase-bands {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .phase-band {
+      padding: 5px 8px;
+      border-right: 1px solid var(--border-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .phase-band.m0 { background: #EDE9FE; color: #4C1D95; }
+    .phase-band.m1 { background: #E0F2FE; color: #0C4A6E; }
+    .phase-band.m2 { background: #DCFCE7; color: #14532D; }
+    .phase-band.m3 { background: #FEF3C7; color: #78350F; }
+    .phase-band.m4 { background: #FFE4E6; color: #881337; }
+
+    .hour-ticks {
+      position: relative;
+      height: 24px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .hour-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed var(--border-strong);
+      padding: 4px 0 0 4px;
+      white-space: nowrap;
+    }
+
+    .gantt-body {
+      position: relative;
+    }
+
+    .arrows-layer {
+      position: absolute;
+      top: 0;
+      left: var(--left-col-w);
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .gantt-row {
+      display: flex;
+      height: var(--row-h);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      transition: opacity 140ms ease, background-color 140ms ease;
+    }
+
+    .gantt-row:nth-child(even) {
+      background: #FCFBF8;
+    }
+
+    .gantt-row:hover {
+      background: var(--brand-tint);
+    }
+
+    .gantt-row.is-dimmed {
+      opacity: 0.24;
+    }
+
+    .gantt-row.is-selected {
+      background: #E0F2FE;
+      outline: 2px solid var(--brand-primary);
+      outline-offset: -2px;
+    }
+
+    .gantt-row.is-blocker {
+      background: #FFF1F2;
+    }
+
+    .gantt-row.is-dependent {
+      background: #F0FDF4;
+    }
+
+    .row-left {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      width: var(--left-col-w);
+      min-width: var(--left-col-w);
+      background: inherit;
+      border-right: 2px solid var(--border-strong);
+      padding: 4px 12px;
+      display: grid;
+      grid-template-columns: 44px 96px 1fr 104px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cpm-order {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .id-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-id-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--brand-primary);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+    }
+
+    .task-id-btn:hover {
+      text-decoration-color: var(--brand-primary);
+    }
+
+    .id-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .title-cell {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .title-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .title-btn:hover {
+      color: var(--brand-primary);
+    }
+
+    .meta-line {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-done {
+      background: var(--done-bg);
+      color: var(--done-text);
+      border-color: var(--done-border);
+    }
+
+    .status-progress {
+      background: var(--prog-bg);
+      color: var(--prog-text);
+      border-color: var(--prog-border);
+    }
+
+    .status-blocked {
+      background: var(--block-bg);
+      color: var(--block-text);
+      border-color: var(--block-border);
+    }
+
+    .status-ready {
+      background: var(--brand-tint);
+      color: var(--brand-primary);
+      border-color: #BFDBFE;
+    }
+
+    .row-track {
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .grid-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed #E2E8F0;
+      pointer-events: none;
+    }
+
+    .grid-guide.gate {
+      border-left: 1.5px solid #94A3B8;
+    }
+
+    .slack-bar {
+      position: absolute;
+      top: 14px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px dashed #64748B;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgb(148 163 184 / 0.25),
+        rgb(148 163 184 / 0.25) 4px,
+        rgb(255 255 255 / 0.4) 4px,
+        rgb(255 255 255 / 0.4) 8px
+      );
+      pointer-events: none;
+    }
+
+    .task-bar {
+      position: absolute;
+      top: 8px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1.5px solid transparent;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #FFFFFF;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.14);
+      z-index: 20;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .task-bar.bar-crit {
+      background: var(--crit-accent);
+      border-color: #881337;
+    }
+
+    .task-bar.bar-par {
+      background: var(--par-accent);
+      border-color: #075985;
+    }
+
+    .task-bar.bar-done {
+      background: var(--done-text);
+      border-color: #14532D;
+    }
+
+    .task-bar.bar-progress {
+      background: #B45309;
+      border-color: #78350F;
+    }
+
+    .task-bar:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .arrow-path {
+      fill: none;
+      stroke: #94A3B8;
+      stroke-width: 1.35;
+      opacity: 0.65;
+      transition: opacity 120ms ease, stroke-width 120ms ease;
+    }
+
+    .arrow-path.is-dimmed {
+      opacity: 0.08;
+    }
+
+    .arrow-path.is-blocker {
+      stroke: #BE123C;
+      stroke-width: 2.3;
+      opacity: 1;
+    }
+
+    .arrow-path.is-dependent {
+      stroke: #0F3D5E;
+      stroke-width: 2.3;
+      opacity: 1;
+    }
+
+    .empty-state {
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    dialog#issue-dialog {
+      width: min(720px, calc(100vw - 32px));
+      max-height: calc(100vh - 40px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-dialog);
+      overscroll-behavior: contain;
+    }
+
+    dialog#issue-dialog::backdrop {
+      background: rgb(15 23 42 / 0.55);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-subtle);
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .dialog-close {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dialog-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .dialog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .detail-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .detail-box-val {
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .dep-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--brand-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dep-chip:hover {
+      background: var(--brand-tint);
+    }
+
+    .dialog-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-canvas);
+    }
+
+    @media (max-width: 900px) {
+      :root {
+        --left-col-w: 310px;
+      }
+      .gantt-left-head,
+      .row-left {
+        grid-template-columns: 36px 82px 1fr;
+      }
+      .status-col-hide {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al diagrama de Gantt</a>
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="page-header">
+    <div class="header-inner">
+      <div>
+        <h1 class="brand-title">SYSELL Web v2.0 — Diagrama de Gantt &amp; Cadena de Bloqueos CPM</h1>
+        <p class="brand-subtitle">
+          69 issues sincronizadas entre Linear (SYS-2..SYS-70) y GitHub (#3..#71) · Horizonte crítico 94 h sobre 234 h totales (aceleración 2.49×)
+        </p>
+      </div>
+      <div class="header-links">
+        <a class="btn-link" href="ruta_critica_y_dependencias.md">Tabla CPM (.md)</a>
+        <a class="btn-link" href="https://linear.app/sysell/project/sysell-web-v20-c80ace73ec76" target="_blank" rel="noopener noreferrer">Abrir Proyecto en Linear</a>
+        <a class="btn-primary" href="https://github.com/jsondev999/proyecto-tienda-ropa/pull/72" target="_blank" rel="noopener noreferrer">Ver PR #72 en GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpi-section" aria-label="Indicadores de la Ruta Crítica">
+    <article class="kpi-card">
+      <div class="kpi-label">Issues Totales CPM</div>
+      <div class="kpi-value tabular" id="kpi-total">69</div>
+      <div class="kpi-meta" id="kpi-critical-split">34 críticas (0h) · 35 paralelas</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Camino Crítico / Esfuerzo</div>
+      <div class="kpi-value tabular" id="kpi-hours">94 h / 234 h</div>
+      <div class="kpi-meta">Compresión paralela de 2.49×</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Progreso Actual</div>
+      <div class="kpi-value tabular" id="kpi-progress">3 Done · 5 En curso</div>
+      <div class="kpi-meta" id="kpi-todo">61 en Todo</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Estado de Bloqueos Hoy</div>
+      <div class="kpi-value tabular" id="kpi-blockers">—</div>
+      <div class="kpi-meta">Calculado en tiempo real según predecesoras Done</div>
+    </article>
+  </section>
+
+  <nav class="filters-nav" aria-label="Filtros del diagrama Gantt">
+    <div class="filters-panel">
+      <div class="filter-group">
+        <label for="filter-milestone">Milestone / Sprint</label>
+        <select id="filter-milestone">
+          <option value="ALL">Todos (M0–M4)</option>
+          <option value="M0">M0 — Entry Gate (Sprint 0)</option>
+          <option value="M1">M1 — Base &amp; Catálogo (Sprint 1)</option>
+          <option value="M2">M2 — Inventario &amp; Kardex (Sprint 2)</option>
+          <option value="M3">M3 — POS &amp; Tickets (Sprint 3)</option>
+          <option value="M4">M4 — Offline, Web &amp; Cierre (Sprint 4)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-cpm">Tipo CPM</label>
+        <select id="filter-cpm">
+          <option value="ALL">Todas las tareas</option>
+          <option value="CRIT">Solo Ruta Crítica (Holgura 0h)</option>
+          <option value="PAR">Solo Carriles Paralelos (Holgura &gt; 0h)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-status">Estado / Bloqueo</label>
+        <select id="filter-status">
+          <option value="ALL">Todos los estados</option>
+          <option value="DONE">Done (Completadas)</option>
+          <option value="IN_PROGRESS">In Progress (En curso)</option>
+          <option value="READY">Listas para iniciar (0 bloqueadores)</option>
+          <option value="BLOCKED">Bloqueadas hoy (esperan Done)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-assignee">Responsable</label>
+        <select id="filter-assignee">
+          <option value="ALL">Todo el equipo</option>
+          <option value="Aron C.">Aron C. (Tech Lead)</option>
+          <option value="Luis C.">Luis C. (UI/UX &amp; FE)</option>
+          <option value="Giorgini D.">Giorgini D. (QA &amp; SM)</option>
+          <option value="Johan M.">Johan M. (PO / PM)</option>
+        </select>
+      </div>
+
+      <div class="filter-group search-group">
+        <label for="filter-search">Buscar ID, SYS, #GH o texto</label>
+        <input id="filter-search" type="search" placeholder="Ej: TSK-09.2, SYS-43, #44, POS..." />
+      </div>
+
+      <div class="filter-group" style="min-width: 120px;">
+        <label for="filter-zoom">Escala (Zoom)</label>
+        <select id="filter-zoom">
+          <option value="10">Compacto</option>
+          <option value="13" selected>Normal</option>
+          <option value="18">Amplio</option>
+        </select>
+      </div>
+
+      <label class="checkbox-group" for="toggle-arrows">
+        <input id="toggle-arrows" type="checkbox" checked />
+        <span>Mostrar flechas de bloqueo</span>
+      </label>
+
+      <button id="btn-reset" type="button" class="btn-secondary">Restablecer</button>
+    </div>
+  </nav>
+
+  <div class="legend-bar">
+    <div class="legend-items" aria-label="Leyenda visual">
+      <span class="legend-item"><span class="swatch swatch-crit"></span> Ruta Crítica (0h holgura)</span>
+      <span class="legend-item"><span class="swatch swatch-par"></span> Carril Paralelo (holgura &gt; 0h)</span>
+      <span class="legend-item"><span class="swatch swatch-done"></span> Done</span>
+      <span class="legend-item"><span class="swatch swatch-prog"></span> In Progress</span>
+      <span class="legend-item"><span class="swatch swatch-slack"></span> Ventana de holgura (EF → LF)</span>
+    </div>
+    <div id="visible-counter" class="tabular">Mostrando 69 de 69 issues</div>
+  </div>
+
+  <main id="main-content">
+    <section class="gantt-shell" aria-label="Cronograma Gantt CPM">
+      <div class="gantt-scroll" id="gantt-scroll" tabindex="0">
+        <div class="gantt-canvas" id="gantt-canvas">
+          <div class="gantt-header-row" id="gantt-header-row">
+            <div class="gantt-left-head">
+              <span>#</span>
+              <span>ID / Refs</span>
+              <span>Tarea técnica y responsable</span>
+              <span class="status-col-hide">Estado</span>
+            </div>
+            <div class="timeline-head" id="timeline-head"></div>
+          </div>
+          <div class="gantt-body" id="gantt-body">
+            <svg class="arrows-layer" id="arrows-layer" aria-hidden="true"></svg>
+            <div id="rows-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="issue-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <div id="dialog-eyebrow" class="tabular" style="font-size:12px;font-weight:700;color:var(--brand-primary);"></div>
+        <h2 id="dialog-title" class="dialog-title"></h2>
+      </div>
+      <button id="dialog-close-btn" type="button" class="dialog-close" aria-label="Cerrar detalle de issue">✕</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-footer" id="dialog-footer"></div>
+  </dialog>
+
+  <script id="gantt-data" type="application/json">{"project": "SYSELL Web v2.0", "linear_project_url": "https://linear.app/sysell/project/sysell-web-v20-c80ace73ec76", "github_pr_url": "https://github.com/jsondev999/proyecto-tienda-ropa/pull/72", "summary": {"total_issues": 69, "critical_hours": 94, "total_effort_hours": 234, "speedup": 2.49, "critical_count": 34, "parallel_count": 35, "done_count": 3, "in_progress_count": 5, "todo_count": 61, "blocked_now_count": 61, "ready_now_count": 0}, "issues": [{"cpm_order": 1, "id": "S0-01", "linear_id": "SYS-2", "github_issue": 3, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/3", "linear_url": "https://linear.app/sysell/issue/SYS-2", "milestone_code": "M0", "milestone": "M0 — Entry Gate (Sprint 0)", "title": "[S0-01] Consolidar línea base v2.2, adoptar Trunk-Based Development (TBD) (main protegida, ramas efímeras < 24 h), ADRs 0001..0004, CONTRIBUTING.md, SECURITY.md, CODEOWNERS y plantilla PR (HUD TDD + HRT OBS-01..N).", "short_title": "Consolidar línea base v2.2, adoptar Trunk-Based Development (TBD) (main protegida, ramas efímeras < 24 h), ADRs 0001..0004, CONTRIBUTING.md, SECURITY.md, CODEOWNERS y plantilla PR (HUD TDD + HRT OBS-01..N).", "priority": "Urgent", "estimate_hours": 0, "assignee": "Aron C. / Giorgini D.", "labels": ["task", "critical-path", "mvp-unidad2", "M0-entry-gate", "devops"], "blocked_by_ids": [], "pending_blockers": [], "blocks_ids": ["S0-04"], "es": 0, "ef": 0, "ls": 0, "lf": 0, "holgura_hours": 0, "critical_path": true, "status": "Done", "blocked_now": false, "ready_now": false, "dod": "Gobernanza completa y CI estricto en verde."}, {"cpm_order": 2, "id": "S0-02", "linear_id": "SYS-3", "github_issue": 4, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/4", "linear_url": "https://linear.app/sysell/issue/SYS-3", "milestone_code": "M0", "milestone": "M0 — Entry Gate (Sprint 0)", "title": "[S0-02] Remediar contrato docs/api/openapi.yaml a OpenAPI 3.1.0 estricto (0 nullable, 37 operationId, /health/live, /health/ready, 409 Conflict) y generar api-reference.html.", "short_title": "Remediar contrato docs/api/openapi.yaml a OpenAPI 3.1.0 estricto (0 nullable, 37 operationId, /health/live, /health/ready, 409 Conflict) y generar api-reference.html.", "priority": "Urgent", "estimate_hours": 0, "assignee": "Aron C.", "labels": ["task", "critical-path", "mvp-unidad2", "M0-entry-gate", "backend"], "blocked_by_ids": [], "pending_blockers": [], "blocks_ids": ["S0-04"], "es": 0, "ef": 0, "ls": 0, "lf": 0, "holgura_hours": 0, "critical_path": true, "status": "Done", "blocked_now": false, "ready_now": false, "dod": "npx --no-install redocly lint docs/api/openapi.yaml con 0 errores."}, {"cpm_order": 3, "id": "S0-04", "linear_id": "SYS-4", "github_issue": 5, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/5", "linear_url": "https://linear.app/sysell/issue/SYS-4", "milestone_code": "M0", "milestone": "M0 — Entry Gate (Sprint 0)", "title": "[S0-04] Inicializar estructura base backend/ + web/, lockfiles (package-lock.json, composer.lock), Dockerfile multi-stage no-root (SIGTERM) y docker-compose.yml con healthcheck (sin :latest).", "short_title": "Inicializar estructura base backend/ + web/, lockfiles (package-lock.json, composer.lock), Dockerfile multi-stage no-root (SIGTERM) y docker-compose.yml con healthcheck (sin :latest).", "priority": "Urgent", "estimate_hours": 0, "assignee": "Aron C.", "labels": ["task", "critical-path", "mvp-unidad2", "M0-entry-gate", "devops"], "blocked_by_ids": ["S0-01", "S0-02"], "pending_blockers": [], "blocks_ids": ["TSK-01.1", "TSK-01.2"], "es": 0, "ef": 0, "ls": 0, "lf": 0, "holgura_hours": 0, "critical_path": true, "status": "In Progress", "blocked_now": false, "ready_now": false, "dod": "Contenedores reproducibles sin :latest y lockfiles listos."}, {"cpm_order": 4, "id": "TSK-01.1", "linear_id": "SYS-5", "github_issue": 6, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/6", "linear_url": "https://linear.app/sysell/issue/SYS-5", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-01.1] Configurar Clean Architecture + CQRS en backend/ (/health/live, /health/ready, logs JSON 12-Factor stdout con request_id + [REDACTED], SIGTERM) y cliente HTTP tipado en web/.", "short_title": "Configurar Clean Architecture + CQRS en backend/ (/health/live, /health/ready, logs JSON 12-Factor stdout con request_id + [REDACTED], SIGTERM) y cliente HTTP tipado en web/.", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "mvp-unidad2", "M1-auth", "backend"], "blocked_by_ids": ["S0-04"], "pending_blockers": ["S0-04"], "blocks_ids": ["TSK-01.3", "TSK-01.4"], "es": 0, "ef": 4, "ls": 0, "lf": 4, "holgura_hours": 0, "critical_path": true, "status": "In Progress", "blocked_now": false, "ready_now": false, "dod": "Capas Domain/Application/Infrastructure/Presentation operativas, RED → GREEN → REFACTOR y 0 secretos en logs."}, {"cpm_order": 5, "id": "S0-03", "linear_id": "SYS-6", "github_issue": 7, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/7", "linear_url": "https://linear.app/sysell/issue/SYS-6", "milestone_code": "M0", "milestone": "M0 — Entry Gate (Sprint 0)", "title": "[S0-03] Validar wireframes lo-fi/hi-fi y maquetación fiel (maquetacion/) de Login, Inventario/Kardex, POS y Catálogo Público.", "short_title": "Validar wireframes lo-fi/hi-fi y maquetación fiel (maquetacion/) de Login, Inventario/Kardex, POS y Catálogo Público.", "priority": "High", "estimate_hours": 0, "assignee": "Luis C. / Johan M.", "labels": ["task", "parallel-safe", "mvp-unidad2", "M0-entry-gate", "frontend"], "blocked_by_ids": [], "pending_blockers": [], "blocks_ids": ["TSK-01.4", "TSK-02.3", "TSK-03.3"], "es": 0, "ef": 0, "ls": 7, "lf": 7, "holgura_hours": 7, "critical_path": false, "status": "Done", "blocked_now": false, "ready_now": false, "dod": "Flujos críticos aprobados por Product Owner antes de Sprint 1."}, {"cpm_order": 6, "id": "TSK-01.2", "linear_id": "SYS-7", "github_issue": 8, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/8", "linear_url": "https://linear.app/sysell/issue/SYS-7", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-01.2] Implementar entidad Usuario, UsuarioRepositoryInterface y migración usuarios/locales.", "short_title": "Implementar entidad Usuario, UsuarioRepositoryInterface y migración usuarios/locales.", "priority": "High", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M1-auth", "backend"], "blocked_by_ids": ["S0-04"], "pending_blockers": ["S0-04"], "blocks_ids": ["TSK-03.1", "TSK-01.3"], "es": 0, "ef": 3, "ls": 1, "lf": 4, "holgura_hours": 1, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Esquema 100% alineado a schema.sql."}, {"cpm_order": 7, "id": "TSK-03.1", "linear_id": "SYS-8", "github_issue": 9, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/9", "linear_url": "https://linear.app/sysell/issue/SYS-8", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-03.1] Implementar migraciones y repositorios para categorias, marcas, tallas, colores, metodos_pago.", "short_title": "Implementar migraciones y repositorios para categorias, marcas, tallas, colores, metodos_pago.", "priority": "High", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M2-inventario", "devops"], "blocked_by_ids": ["TSK-01.2"], "pending_blockers": ["TSK-01.2"], "blocks_ids": ["TSK-04.1", "TSK-03.2"], "es": 3, "ef": 6, "ls": 8, "lf": 11, "holgura_hours": 5, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "UNIQUE(nombre) y ON DELETE RESTRICT verificados."}, {"cpm_order": 8, "id": "TSK-01.3", "linear_id": "SYS-9", "github_issue": 10, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/10", "linear_url": "https://linear.app/sysell/issue/SYS-9", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-01.3] Implementar LoginCommandHandler (Bcrypt cost 12, bloqueo exacto al 3er fallo, Sanctum dual) y LogoutCommand.", "short_title": "Implementar LoginCommandHandler (Bcrypt cost 12, bloqueo exacto al 3er fallo, Sanctum dual) y LogoutCommand.", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "mvp-unidad2", "M1-auth", "backend"], "blocked_by_ids": ["TSK-01.1", "TSK-01.2"], "pending_blockers": ["TSK-01.1", "TSK-01.2"], "blocks_ids": ["TSK-02.1", "TSK-01.5"], "es": 4, "ef": 8, "ls": 4, "lf": 8, "holgura_hours": 0, "critical_path": true, "status": "In Progress", "blocked_now": false, "ready_now": false, "dod": "Bloqueo verificado exactamente en el 3er intento (DS-01)."}, {"cpm_order": 9, "id": "TSK-01.4", "linear_id": "SYS-10", "github_issue": 11, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/11", "linear_url": "https://linear.app/sysell/issue/SYS-10", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-01.4] Diseñar e implementar LoginView.tsx responsive y cliente HTTP con soporte Cookie/Bearer.", "short_title": "Diseñar e implementar LoginView.tsx responsive y cliente HTTP con soporte Cookie/Bearer.", "priority": "High", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M1-auth", "frontend"], "blocked_by_ids": ["TSK-01.1", "S0-03"], "pending_blockers": ["TSK-01.1"], "blocks_ids": ["TSK-01.5", "TSK-02.3", "TSK-03.3"], "es": 4, "ef": 8, "ls": 7, "lf": 11, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Enmascaramiento, validación obligatoria y mensajes genéricos."}, {"cpm_order": 10, "id": "TSK-04.1", "linear_id": "SYS-11", "github_issue": 12, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/12", "linear_url": "https://linear.app/sysell/issue/SYS-11", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-04.1] Crear migraciones productos (con FULLTEXT), imagenes_producto, variantes_producto e inventario.", "short_title": "Crear migraciones productos (con FULLTEXT), imagenes_producto, variantes_producto e inventario.", "priority": "High", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-03.1"], "pending_blockers": ["TSK-03.1"], "blocks_ids": ["TSK-04.2"], "es": 6, "ef": 9, "ls": 12, "lf": 15, "holgura_hours": 6, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "uk_producto_talla_color y uk_local_variante aplicados."}, {"cpm_order": 11, "id": "TSK-02.1", "linear_id": "SYS-12", "github_issue": 13, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/13", "linear_url": "https://linear.app/sysell/issue/SYS-12", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-02.1] Implementar middleware CheckRole y guardias de aislamiento por local_id (RF-08).", "short_title": "Implementar middleware CheckRole y guardias de aislamiento por local_id (RF-08).", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M1-auth", "backend"], "blocked_by_ids": ["TSK-01.3"], "pending_blockers": ["TSK-01.3"], "blocks_ids": ["TSK-02.2", "TSK-03.2"], "es": 8, "ef": 11, "ls": 8, "lf": 11, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Rechaza bypass RBAC con HTTP 403 Forbidden."}, {"cpm_order": 12, "id": "TSK-01.5", "linear_id": "SYS-13", "github_issue": 14, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/14", "linear_url": "https://linear.app/sysell/issue/SYS-13", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-01.5] Pruebas PHPUnit + Feature de CP-01 a CP-06 y CP-09 (incl. bloqueo al 3er intento).", "short_title": "Pruebas PHPUnit + Feature de CP-01 a CP-06 y CP-09 (incl. bloqueo al 3er intento).", "priority": "High", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M1-auth", "qa"], "blocked_by_ids": ["TSK-01.3", "TSK-01.4"], "pending_blockers": ["TSK-01.3", "TSK-01.4"], "blocks_ids": ["TSK-02.4"], "es": 8, "ef": 11, "ls": 12, "lf": 15, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Suite 100% verde."}, {"cpm_order": 13, "id": "TSK-02.3", "linear_id": "SYS-14", "github_issue": 15, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/15", "linear_url": "https://linear.app/sysell/issue/SYS-14", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-02.3] Diseñar y construir GestionUsuariosView.tsx con filtros por local y rol.", "short_title": "Diseñar y construir GestionUsuariosView.tsx con filtros por local y rol.", "priority": "High", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M1-auth", "frontend"], "blocked_by_ids": ["TSK-01.4", "S0-03"], "pending_blockers": ["TSK-01.4"], "blocks_ids": ["TSK-02.4"], "es": 8, "ef": 12, "ls": 11, "lf": 15, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Acciones de editar, desactivar, desbloquear y resetear operativas."}, {"cpm_order": 14, "id": "TSK-03.3", "linear_id": "SYS-15", "github_issue": 16, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/16", "linear_url": "https://linear.app/sysell/issue/SYS-15", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-03.3] Maquetar módulo de Catálogos Maestros en React con selector cromático HEX.", "short_title": "Maquetar módulo de Catálogos Maestros en React con selector cromático HEX.", "priority": "High", "estimate_hours": 3, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-01.4", "S0-03"], "pending_blockers": ["TSK-01.4"], "blocks_ids": ["TSK-04.3", "TSK-03.4"], "es": 8, "ef": 11, "ls": 12, "lf": 15, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Pestañas limpias para los 4 catálogos de prendas."}, {"cpm_order": 15, "id": "TSK-02.2", "linear_id": "SYS-16", "github_issue": 17, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/17", "linear_url": "https://linear.app/sysell/issue/SYS-16", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-02.2] Implementar CRUD de usuarios, desactivación lógica, desbloqueo y reseteo de clave (/api/v1/usuarios/*).", "short_title": "Implementar CRUD de usuarios, desactivación lógica, desbloqueo y reseteo de clave (/api/v1/usuarios/*).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M1-auth", "backend"], "blocked_by_ids": ["TSK-02.1"], "pending_blockers": ["TSK-02.1"], "blocks_ids": ["TSK-02.4"], "es": 11, "ef": 15, "ls": 11, "lf": 15, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Valida unicidad username/documento_identidad y revoca tokens."}, {"cpm_order": 16, "id": "TSK-03.2", "linear_id": "SYS-17", "github_issue": 18, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/18", "linear_url": "https://linear.app/sysell/issue/SYS-17", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-03.2] Crear endpoints /api/v1/catalogos/{tipo} y GET /api/v1/locales con validación HEX y bloqueo de borrado en uso (RF-28).", "short_title": "Crear endpoints /api/v1/catalogos/{tipo} y GET /api/v1/locales con validación HEX y bloqueo de borrado en uso (RF-28).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-03.1", "TSK-02.1"], "pending_blockers": ["TSK-03.1", "TSK-02.1"], "blocks_ids": ["TSK-04.2", "TSK-03.4"], "es": 11, "ef": 15, "ls": 11, "lf": 15, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Rechaza duplicados e impide borrar categorías con prendas."}, {"cpm_order": 17, "id": "TSK-04.3", "linear_id": "SYS-18", "github_issue": 19, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/19", "linear_url": "https://linear.app/sysell/issue/SYS-18", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-04.3] Construir ProductoFormView.tsx con selectores cerrados (RF-74), galería HD y matriz tallas/colores/stock inicial.", "short_title": "Construir ProductoFormView.tsx con selectores cerrados (RF-74), galería HD y matriz tallas/colores/stock inicial.", "priority": "High", "estimate_hours": 5, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-03.3"], "pending_blockers": ["TSK-03.3"], "blocks_ids": ["TSK-05.2", "TSK-04.4"], "es": 11, "ef": 16, "ls": 15, "lf": 20, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cero campos de texto libre para atributos maestros."}, {"cpm_order": 18, "id": "TSK-02.4", "linear_id": "SYS-19", "github_issue": 20, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/20", "linear_url": "https://linear.app/sysell/issue/SYS-19", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-02.4] Pruebas de seguridad RBAC y casos CP-07, CP-08, CP-10..14, CP-73.", "short_title": "Pruebas de seguridad RBAC y casos CP-07, CP-08, CP-10..14, CP-73.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "M1-auth", "qa"], "blocked_by_ids": ["TSK-01.5", "TSK-02.2", "TSK-02.3"], "pending_blockers": ["TSK-01.5", "TSK-02.2", "TSK-02.3"], "blocks_ids": ["TSK-03.4"], "es": 15, "ef": 18, "ls": 15, "lf": 18, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cero brechas de escalamiento de privilegios."}, {"cpm_order": 19, "id": "TSK-04.2", "linear_id": "SYS-20", "github_issue": 21, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/21", "linear_url": "https://linear.app/sysell/issue/SYS-20", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-04.2] Implementar RegistrarProductoConVariantesHandler (DS-02), generador SKU [CAT]-[MOD]-[COL]-[TAL] y baja protegida (RF-17).", "short_title": "Implementar RegistrarProductoConVariantesHandler (DS-02), generador SKU [CAT]-[MOD]-[COL]-[TAL] y baja protegida (RF-17).", "priority": "Urgent", "estimate_hours": 5, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-04.1", "TSK-03.2"], "pending_blockers": ["TSK-04.1", "TSK-03.2"], "blocks_ids": ["TSK-04.4", "TSK-05.1"], "es": 15, "ef": 20, "ls": 15, "lf": 20, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Alta atómica en 4 tablas + carga de galería HD."}, {"cpm_order": 20, "id": "TSK-05.2", "linear_id": "SYS-21", "github_issue": 22, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/22", "linear_url": "https://linear.app/sysell/issue/SYS-21", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-05.2] Implementar modal de edición de prenda y control de filtro por rango de precios (RF-39).", "short_title": "Implementar modal de edición de prenda y control de filtro por rango de precios (RF-39).", "priority": "High", "estimate_hours": 3, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-04.3"], "pending_blockers": ["TSK-04.3"], "blocks_ids": ["TSK-05.3"], "es": 16, "ef": 19, "ls": 20, "lf": 23, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Filtro precio_min/precio_max operativo."}, {"cpm_order": 21, "id": "TSK-03.4", "linear_id": "SYS-22", "github_issue": 23, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/23", "linear_url": "https://linear.app/sysell/issue/SYS-22", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-03.4] Pruebas de integración CP-26 a CP-34 y CP-74.", "short_title": "Pruebas de integración CP-26 a CP-34 y CP-74.", "priority": "Urgent", "estimate_hours": 2, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-02.4", "TSK-03.2", "TSK-03.3"], "pending_blockers": ["TSK-02.4", "TSK-03.2", "TSK-03.3"], "blocks_ids": ["TSK-04.4"], "es": 18, "ef": 20, "ls": 18, "lf": 20, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Validación 200/201/409/422."}, {"cpm_order": 22, "id": "TSK-04.4", "linear_id": "SYS-23", "github_issue": 24, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/24", "linear_url": "https://linear.app/sysell/issue/SYS-23", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-04.4] Pruebas funcionales CP-15, CP-17, CP-19 y validación funcional con PO.", "short_title": "Pruebas funcionales CP-15, CP-17, CP-19 y validación funcional con PO.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-03.4", "TSK-04.2", "TSK-04.3"], "pending_blockers": ["TSK-03.4", "TSK-04.2", "TSK-04.3"], "blocks_ids": ["TSK-05.3"], "es": 20, "ef": 23, "ls": 20, "lf": 23, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Stock inicial por local y borrado lógico/físico verificados."}, {"cpm_order": 23, "id": "TSK-05.1", "linear_id": "SYS-24", "github_issue": 25, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/25", "linear_url": "https://linear.app/sysell/issue/SYS-24", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-05.1] Implementar ActualizarProductoCommand preservando SKU y validando precio_venta > precio_compra.", "short_title": "Implementar ActualizarProductoCommand preservando SKU y validando precio_venta > precio_compra.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-04.2"], "pending_blockers": ["TSK-04.2"], "blocks_ids": ["TSK-05.3"], "es": 20, "ef": 23, "ls": 20, "lf": 23, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cambio reflejado de inmediato en POS y catálogo web."}, {"cpm_order": 24, "id": "TSK-05.3", "linear_id": "SYS-25", "github_issue": 26, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/26", "linear_url": "https://linear.app/sysell/issue/SYS-25", "milestone_code": "M1", "milestone": "M1 — Base & Catálogo (Sprint 1)", "title": "[TSK-05.3] Ejecutar pruebas CP-16, CP-39 y revisión Sprint Review 1 (Cierre Milestone M1) con PO.", "short_title": "Ejecutar pruebas CP-16, CP-39 y revisión Sprint Review 1 (Cierre Milestone M1) con PO.", "priority": "Urgent", "estimate_hours": 2, "assignee": "Johan M.", "labels": ["task", "critical-path", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-04.4", "TSK-05.1", "TSK-05.2"], "pending_blockers": ["TSK-04.4", "TSK-05.1", "TSK-05.2"], "blocks_ids": ["TSK-06.1", "TSK-18.1", "TSK-06.3", "TSK-18.3"], "es": 23, "ef": 25, "ls": 23, "lf": 25, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Incremento Sprint 1 aceptado por PO."}, {"cpm_order": 25, "id": "TSK-06.1", "linear_id": "SYS-26", "github_issue": 27, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/27", "linear_url": "https://linear.app/sysell/issue/SYS-26", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-06.1] Implementar BuscarInventarioQuery con intersección AND, FULLTEXT y desglose Local 1 / Local 2.", "short_title": "Implementar BuscarInventarioQuery con intersección AND, FULLTEXT y desglose Local 1 / Local 2.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-05.3"], "pending_blockers": ["TSK-05.3"], "blocks_ids": ["TSK-06.2"], "es": 25, "ef": 28, "ls": 25, "lf": 28, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Respuesta < 1 s verificada con índices."}, {"cpm_order": 26, "id": "TSK-18.1", "linear_id": "SYS-27", "github_issue": 28, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/28", "linear_url": "https://linear.app/sysell/issue/SYS-27", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-18.1] Crear migración auditoria (INSERT ONLY) y servicio transversal AuditoriaService.", "short_title": "Crear migración auditoria (INSERT ONLY) y servicio transversal AuditoriaService.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M4-reportes", "devops"], "blocked_by_ids": ["TSK-05.3"], "pending_blockers": ["TSK-05.3"], "blocks_ids": ["TSK-18.2", "TSK-07.1"], "es": 25, "ef": 28, "ls": 25, "lf": 28, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Registra usuario_id, accion, entidad, entidad_id, detalle_json, ip_origen."}, {"cpm_order": 27, "id": "TSK-06.3", "linear_id": "SYS-28", "github_issue": 29, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/29", "linear_url": "https://linear.app/sysell/issue/SYS-28", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-06.3] Maquetar vista de inventario multilocal con buscador en tiempo real y semáforo visual.", "short_title": "Maquetar vista de inventario multilocal con buscador en tiempo real y semáforo visual.", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-05.3"], "pending_blockers": ["TSK-05.3"], "blocks_ids": ["TSK-07.3", "TSK-08.2", "TSK-06.4"], "es": 25, "ef": 29, "ls": 29, "lf": 33, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Columnas diferenciadas Local 1 y Local 2 en tabla responsive."}, {"cpm_order": 28, "id": "TSK-18.3", "linear_id": "SYS-29", "github_issue": 30, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/30", "linear_url": "https://linear.app/sysell/issue/SYS-29", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-18.3] Diseñar y maquetar visor AuditoriaView.tsx con filtros y diff JSON (Solo Admin).", "short_title": "Diseñar y maquetar visor AuditoriaView.tsx con filtros y diff JSON (Solo Admin).", "priority": "Medium", "estimate_hours": 3, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M4-reportes", "frontend"], "blocked_by_ids": ["TSK-05.3"], "pending_blockers": ["TSK-05.3"], "blocks_ids": ["TSK-18.4"], "es": 25, "ef": 28, "ls": 32, "lf": 35, "holgura_hours": 7, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Tabla de solo lectura sin acciones de edición/borrado."}, {"cpm_order": 29, "id": "TSK-06.2", "linear_id": "SYS-30", "github_issue": 31, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/31", "linear_url": "https://linear.app/sysell/issue/SYS-30", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-06.2] Exponer endpoint GET /api/v1/inventario con paginación y filtros dinámicos (RF-75).", "short_title": "Exponer endpoint GET /api/v1/inventario con paginación y filtros dinámicos (RF-75).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-06.1"], "pending_blockers": ["TSK-06.1"], "blocks_ids": ["TSK-07.2", "TSK-06.4", "TSK-08.1"], "es": 28, "ef": 32, "ls": 28, "lf": 32, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Soporta SKU, código de barras, categoría, talla, color, marca y local."}, {"cpm_order": 30, "id": "TSK-18.2", "linear_id": "SYS-31", "github_issue": 32, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/32", "linear_url": "https://linear.app/sysell/issue/SYS-31", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-18.2] Integrar suscriptores de auditoría en comandos de Auth, Usuarios, Productos, Inventario y Ventas.", "short_title": "Integrar suscriptores de auditoría en comandos de Auth, Usuarios, Productos, Inventario y Ventas.", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M4-reportes", "backend"], "blocked_by_ids": ["TSK-18.1"], "pending_blockers": ["TSK-18.1"], "blocks_ids": ["TSK-07.2", "TSK-18.4"], "es": 28, "ef": 32, "ls": 28, "lf": 32, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "100% de mutaciones críticas auditadas automáticamente."}, {"cpm_order": 31, "id": "TSK-07.1", "linear_id": "SYS-32", "github_issue": 33, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/33", "linear_url": "https://linear.app/sysell/issue/SYS-32", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-07.1] Crear migración ajustes_inventario con 6 tipos ENUM, stock_anterior y stock_resultante.", "short_title": "Crear migración ajustes_inventario con 6 tipos ENUM, stock_anterior y stock_resultante.", "priority": "Medium", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-18.1"], "pending_blockers": ["TSK-18.1"], "blocks_ids": ["TSK-07.2"], "es": 28, "ef": 31, "ls": 29, "lf": 32, "holgura_hours": 1, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Restricciones FK y CHECK (stock_actual >= 0) activas."}, {"cpm_order": 32, "id": "TSK-07.3", "linear_id": "SYS-33", "github_issue": 34, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/34", "linear_url": "https://linear.app/sysell/issue/SYS-33", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-07.3] Construir InventarioAjusteModal.tsx y visor cronológico de Kardex (Solo Admin).", "short_title": "Construir InventarioAjusteModal.tsx y visor cronológico de Kardex (Solo Admin).", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-06.3"], "pending_blockers": ["TSK-06.3"], "blocks_ids": ["TSK-07.4"], "es": 29, "ef": 33, "ls": 33, "lf": 37, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Soporta ingreso, merma, corrección, traslado entre locales y lectura histórica."}, {"cpm_order": 33, "id": "TSK-08.2", "linear_id": "SYS-34", "github_issue": 35, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/35", "linear_url": "https://linear.app/sysell/issue/SYS-34", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-08.2] Construir panel de alertas críticas y filtro \"Artículos por reponer\" en Dashboard Admin.", "short_title": "Construir panel de alertas críticas y filtro \"Artículos por reponer\" en Dashboard Admin.", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M2-inventario", "frontend"], "blocked_by_ids": ["TSK-06.3"], "pending_blockers": ["TSK-06.3"], "blocks_ids": ["TSK-08.3"], "es": 29, "ef": 33, "ls": 36, "lf": 40, "holgura_hours": 7, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Distintivo naranja (bajo) y rojo (stock = 0)."}, {"cpm_order": 34, "id": "TSK-07.2", "linear_id": "SYS-35", "github_issue": 36, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/36", "linear_url": "https://linear.app/sysell/issue/SYS-35", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-07.2] Implementar RegistrarAjusteStockHandler, TransferirStockEntreLocalesHandler (FOR UPDATE, DS-04) y ListarKardexQuery (GET / POST /api/v1/inventario/ajustes).", "short_title": "Implementar RegistrarAjusteStockHandler, TransferirStockEntreLocalesHandler (FOR UPDATE, DS-04) y ListarKardexQuery (GET / POST /api/v1/inventario/ajustes).", "priority": "Urgent", "estimate_hours": 5, "assignee": "Aron C.", "labels": ["task", "critical-path", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-07.1", "TSK-18.2", "TSK-06.2"], "pending_blockers": ["TSK-07.1", "TSK-18.2", "TSK-06.2"], "blocks_ids": ["TSK-07.4"], "es": 32, "ef": 37, "ls": 32, "lf": 37, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Transacción atómica; consulta cronológica paginada; motivo obligatorio ≥ 10 caracteres."}, {"cpm_order": 35, "id": "TSK-06.4", "linear_id": "SYS-36", "github_issue": 37, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/37", "linear_url": "https://linear.app/sysell/issue/SYS-36", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-06.4] Pruebas CP-18, CP-22, CP-35 a CP-38, CP-75.", "short_title": "Pruebas CP-18, CP-22, CP-35 a CP-38, CP-75.", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-06.2", "TSK-06.3"], "pending_blockers": ["TSK-06.2", "TSK-06.3"], "blocks_ids": ["TSK-07.4"], "es": 32, "ef": 35, "ls": 34, "lf": 37, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Latencia y exactitud de filtros certificadas."}, {"cpm_order": 36, "id": "TSK-08.1", "linear_id": "SYS-37", "github_issue": 38, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/38", "linear_url": "https://linear.app/sysell/issue/SYS-37", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-08.1] Implementar actualización de stock_minimo y query de sugerencia de traslado entre locales (GET /api/v1/inventario/alertas, RF-77).", "short_title": "Implementar actualización de stock_minimo y query de sugerencia de traslado entre locales (GET /api/v1/inventario/alertas, RF-77).", "priority": "Medium", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M2-inventario", "backend"], "blocked_by_ids": ["TSK-06.2"], "pending_blockers": ["TSK-06.2"], "blocks_ids": ["TSK-08.3"], "es": 32, "ef": 36, "ls": 36, "lf": 40, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Detecta déficit en Local A con excedente en Local B."}, {"cpm_order": 37, "id": "TSK-18.4", "linear_id": "SYS-38", "github_issue": 39, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/39", "linear_url": "https://linear.app/sysell/issue/SYS-38", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-18.4] Validar inmutabilidad (CP-NF-04) y ausencia de endpoints mutadores.", "short_title": "Validar inmutabilidad (CP-NF-04) y ausencia de endpoints mutadores.", "priority": "Medium", "estimate_hours": 2, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M4-reportes", "qa"], "blocked_by_ids": ["TSK-18.2", "TSK-18.3"], "pending_blockers": ["TSK-18.2", "TSK-18.3"], "blocks_ids": ["TSK-07.4"], "es": 32, "ef": 34, "ls": 35, "lf": 37, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "PUT/DELETE rechazados con 405/403."}, {"cpm_order": 38, "id": "TSK-07.4", "linear_id": "SYS-39", "github_issue": 40, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/40", "linear_url": "https://linear.app/sysell/issue/SYS-39", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-07.4] Pruebas CP-20, concurrencia y bloqueo de stock negativo.", "short_title": "Pruebas CP-20, concurrencia y bloqueo de stock negativo.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-06.4", "TSK-18.4", "TSK-07.2", "TSK-07.3"], "pending_blockers": ["TSK-06.4", "TSK-18.4", "TSK-07.2", "TSK-07.3"], "blocks_ids": ["TSK-08.3"], "es": 37, "ef": 40, "ls": 37, "lf": 40, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cero descuadres entre inventario y ajustes_inventario."}, {"cpm_order": 39, "id": "TSK-08.3", "linear_id": "SYS-40", "github_issue": 41, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/41", "linear_url": "https://linear.app/sysell/issue/SYS-40", "milestone_code": "M2", "milestone": "M2 — Inventario & Kardex (Sprint 2)", "title": "[TSK-08.3] Pruebas CP-23, CP-24, CP-25, CP-77 y Sprint Review 2 (Cierre Milestone M2) con PO.", "short_title": "Pruebas CP-23, CP-24, CP-25, CP-77 y Sprint Review 2 (Cierre Milestone M2) con PO.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Johan M.", "labels": ["task", "critical-path", "M2-inventario", "qa"], "blocked_by_ids": ["TSK-07.4", "TSK-08.1", "TSK-08.2"], "pending_blockers": ["TSK-07.4", "TSK-08.1", "TSK-08.2"], "blocks_ids": ["TSK-09.1", "TSK-09.3"], "es": 40, "ef": 43, "ls": 40, "lf": 43, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Incremento Sprint 2 aceptado por PO."}, {"cpm_order": 40, "id": "TSK-09.1", "linear_id": "SYS-41", "github_issue": 42, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/42", "linear_url": "https://linear.app/sysell/issue/SYS-41", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-09.1] Crear migraciones ventas (con client_uuid, descuento, estado, anulación), detalle_ventas y pagos_venta.", "short_title": "Crear migraciones ventas (con client_uuid, descuento, estado, anulación), detalle_ventas y pagos_venta.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "backend"], "blocked_by_ids": ["TSK-08.3"], "pending_blockers": ["TSK-08.3"], "blocks_ids": ["TSK-09.2"], "es": 43, "ef": 46, "ls": 43, "lf": 46, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "100% sincronizado con schema.sql."}, {"cpm_order": 41, "id": "TSK-09.3", "linear_id": "SYS-42", "github_issue": 43, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/43", "linear_url": "https://linear.app/sysell/issue/SYS-42", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-09.3] Diseñar y construir TerminalPosView.tsx con escaneo SKU/barras, descuentos y atajos táctiles.", "short_title": "Diseñar y construir TerminalPosView.tsx con escaneo SKU/barras, descuentos y atajos táctiles.", "priority": "Medium", "estimate_hours": 5, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-08.3"], "pending_blockers": ["TSK-08.3"], "blocks_ids": ["TSK-10.2", "TSK-09.4"], "es": 43, "ef": 48, "ls": 45, "lf": 50, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Venta ágil en menos de 1 minuto (RNF-05)."}, {"cpm_order": 42, "id": "TSK-09.2", "linear_id": "SYS-43", "github_issue": 44, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/44", "linear_url": "https://linear.app/sysell/issue/SYS-43", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-09.2] Implementar RegistrarVentaHandler con SELECT ... FOR UPDATE y cálculo de precios desde BD (DS-03).", "short_title": "Implementar RegistrarVentaHandler con SELECT ... FOR UPDATE y cálculo de precios desde BD (DS-03).", "priority": "Urgent", "estimate_hours": 5, "assignee": "Aron C.", "labels": ["task", "critical-path", "mvp-unidad2", "M3-pos-offline", "backend"], "blocked_by_ids": ["TSK-09.1"], "pending_blockers": ["TSK-09.1"], "blocks_ids": ["TSK-10.1", "TSK-09.4"], "es": 46, "ef": 51, "ls": 46, "lf": 51, "holgura_hours": 0, "critical_path": true, "status": "In Progress", "blocked_now": false, "ready_now": false, "dod": "Mitiga OWASP API3 (Price Tampering) y condiciones de carrera."}, {"cpm_order": 43, "id": "TSK-10.2", "linear_id": "SYS-44", "github_issue": 45, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/45", "linear_url": "https://linear.app/sysell/issue/SYS-44", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-10.2] Construir modal de cobro mixto (Efectivo, Yape, Plin, Tarjetas) con cálculo de vuelto destacado.", "short_title": "Construir modal de cobro mixto (Efectivo, Yape, Plin, Tarjetas) con cálculo de vuelto destacado.", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-09.3"], "pending_blockers": ["TSK-09.3"], "blocks_ids": ["TSK-11.2", "TSK-10.3"], "es": 48, "ef": 52, "ls": 50, "lf": 54, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Soporta 2+ medios declarativos y código de operación."}, {"cpm_order": 44, "id": "TSK-10.1", "linear_id": "SYS-45", "github_issue": 46, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/46", "linear_url": "https://linear.app/sysell/issue/SYS-45", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-10.1] Implementar validación declarativa de pagos combinados y persistencia de monto_recibido y vuelto.", "short_title": "Implementar validación declarativa de pagos combinados y persistencia de monto_recibido y vuelto.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "backend"], "blocked_by_ids": ["TSK-09.2"], "pending_blockers": ["TSK-09.2"], "blocks_ids": ["TSK-11.1", "TSK-10.3"], "es": 51, "ef": 54, "ls": 51, "lf": 54, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Rechaza descuadres con HTTP 422; sin pasarela bancaria online."}, {"cpm_order": 45, "id": "TSK-09.4", "linear_id": "SYS-46", "github_issue": 47, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/47", "linear_url": "https://linear.app/sysell/issue/SYS-46", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-09.4] Pruebas de concurrencia POS y casos CP-21, CP-40 a CP-44, CP-47.", "short_title": "Pruebas de concurrencia POS y casos CP-21, CP-40 a CP-44, CP-47.", "priority": "Medium", "estimate_hours": 4, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-09.2", "TSK-09.3"], "pending_blockers": ["TSK-09.2", "TSK-09.3"], "blocks_ids": ["TSK-10.3"], "es": 51, "ef": 55, "ls": 53, "lf": 57, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Pruebas paralelas confirman cero stock negativo."}, {"cpm_order": 46, "id": "TSK-11.2", "linear_id": "SYS-47", "github_issue": 48, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/48", "linear_url": "https://linear.app/sysell/issue/SYS-47", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-11.2] Construir modal post-venta de vista previa, impresión, descarga PDF y enlace WhatsApp/correo.", "short_title": "Construir modal post-venta de vista previa, impresión, descarga PDF y enlace WhatsApp/correo.", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-10.2"], "pending_blockers": ["TSK-10.2"], "blocks_ids": ["TSK-12.2", "TSK-11.3"], "es": 52, "ef": 56, "ls": 54, "lf": 58, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Flujo completo sin recargar la terminal POS."}, {"cpm_order": 47, "id": "TSK-11.1", "linear_id": "SYS-48", "github_issue": 49, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/49", "linear_url": "https://linear.app/sysell/issue/SYS-48", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-11.1] Implementar TicketGeneratorService (correlativo TICK-L{local}-XXXXXX, DomPDF 80mm/58mm, sin SUNAT).", "short_title": "Implementar TicketGeneratorService (correlativo TICK-L{local}-XXXXXX, DomPDF 80mm/58mm, sin SUNAT).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "devops"], "blocked_by_ids": ["TSK-10.1"], "pending_blockers": ["TSK-10.1"], "blocks_ids": ["TSK-12.1", "TSK-11.3"], "es": 54, "ef": 58, "ls": 54, "lf": 58, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Incluye leyenda obligatoria RF-76."}, {"cpm_order": 48, "id": "TSK-10.3", "linear_id": "SYS-49", "github_issue": 50, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/50", "linear_url": "https://linear.app/sysell/issue/SYS-49", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-10.3] Pruebas aritméticas de cobro mixto y vuelto (CP-45, CP-46).", "short_title": "Pruebas aritméticas de cobro mixto y vuelto (CP-45, CP-46).", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-09.4", "TSK-10.1", "TSK-10.2"], "pending_blockers": ["TSK-09.4", "TSK-10.1", "TSK-10.2"], "blocks_ids": ["TSK-11.3"], "es": 55, "ef": 58, "ls": 57, "lf": 60, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Precisión exacta a 2 decimales verificada."}, {"cpm_order": 49, "id": "TSK-12.2", "linear_id": "SYS-50", "github_issue": 51, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/51", "linear_url": "https://linear.app/sysell/issue/SYS-50", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-12.2] Maquetar HistorialVentasView.tsx y modal de anulación con motivo y confirmación de contraseña.", "short_title": "Maquetar HistorialVentasView.tsx y modal de anulación con motivo y confirmación de contraseña.", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-11.2"], "pending_blockers": ["TSK-11.2"], "blocks_ids": ["TSK-12.3"], "es": 56, "ef": 60, "ls": 58, "lf": 62, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Muestra distintivo COMPLETADA / ANULADA."}, {"cpm_order": 50, "id": "TSK-12.1", "linear_id": "SYS-51", "github_issue": 52, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/52", "linear_url": "https://linear.app/sysell/issue/SYS-51", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-12.1] Implementar ListarHistorialVentasQuery (aislado por local en Vendedor) y AnularVentaHandler (DS-08).", "short_title": "Implementar ListarHistorialVentasQuery (aislado por local en Vendedor) y AnularVentaHandler (DS-08).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "backend"], "blocked_by_ids": ["TSK-11.1"], "pending_blockers": ["TSK-11.1"], "blocks_ids": ["TSK-12.3"], "es": 58, "ef": 62, "ls": 58, "lf": 62, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Reautentica clave Admin, usa FOR UPDATE, asienta ANULACION_VENTA y auditoria."}, {"cpm_order": 51, "id": "TSK-11.3", "linear_id": "SYS-52", "github_issue": 53, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/53", "linear_url": "https://linear.app/sysell/issue/SYS-52", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-11.3] Verificar formato térmico/PDF y leyenda legal (CP-48 a CP-50, CP-76).", "short_title": "Verificar formato térmico/PDF y leyenda legal (CP-48 a CP-50, CP-76).", "priority": "Medium", "estimate_hours": 2, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-10.3", "TSK-11.1", "TSK-11.2"], "pending_blockers": ["TSK-10.3", "TSK-11.1", "TSK-11.2"], "blocks_ids": ["TSK-12.3"], "es": 58, "ef": 60, "ls": 60, "lf": 62, "holgura_hours": 2, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cero campos tributarios SUNAT presentes."}, {"cpm_order": 52, "id": "TSK-12.3", "linear_id": "SYS-53", "github_issue": 54, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/54", "linear_url": "https://linear.app/sysell/issue/SYS-53", "milestone_code": "M3", "milestone": "M3 — POS & Tickets (Sprint 3)", "title": "[TSK-12.3] Pruebas de anulación, TOCTOU, IDOR y Sprint Review 3 (Cierre Milestone M3) con PO.", "short_title": "Pruebas de anulación, TOCTOU, IDOR y Sprint Review 3 (Cierre Milestone M3) con PO.", "priority": "Urgent", "estimate_hours": 3, "assignee": "Johan M.", "labels": ["task", "critical-path", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-11.3", "TSK-12.1", "TSK-12.2"], "pending_blockers": ["TSK-11.3", "TSK-12.1", "TSK-12.2"], "blocks_ids": ["TSK-13.1", "TSK-15.1", "TSK-15.2", "TSK-17.1", "TSK-17.3"], "es": 62, "ef": 65, "ls": 62, "lf": 65, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Incremento Sprint 3 aceptado por PO."}, {"cpm_order": 53, "id": "TSK-13.1", "linear_id": "SYS-54", "github_issue": 55, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/55", "linear_url": "https://linear.app/sysell/issue/SYS-54", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-13.1] Configurar Vite PWA Service Worker y almacén IndexedDB (offlineSalesStore.ts con client_uuid).", "short_title": "Configurar Vite PWA Service Worker y almacén IndexedDB (offlineSalesStore.ts con client_uuid).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-12.3"], "pending_blockers": ["TSK-12.3"], "blocks_ids": ["TSK-13.2"], "es": 65, "ef": 69, "ls": 65, "lf": 69, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Caché local de catálogo del día operativo sin red."}, {"cpm_order": 54, "id": "TSK-15.1", "linear_id": "SYS-55", "github_issue": 56, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/56", "linear_url": "https://linear.app/sysell/issue/SYS-55", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-15.1] Implementar endpoints públicos /api/v1/catalogo/* (DS-07) excluyendo precio_compra.", "short_title": "Implementar endpoints públicos /api/v1/catalogo/* (DS-07) excluyendo precio_compra.", "priority": "Medium", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "mvp-unidad2", "M5-catalogo-web", "backend"], "blocked_by_ids": ["TSK-12.3"], "pending_blockers": ["TSK-12.3"], "blocks_ids": ["TSK-15.3"], "es": 65, "ef": 69, "ls": 70, "lf": 74, "holgura_hours": 5, "critical_path": false, "status": "In Progress", "blocked_now": false, "ready_now": false, "dod": "Sin middleware Auth; consulta imagenes_producto y FULLTEXT."}, {"cpm_order": 55, "id": "TSK-15.2", "linear_id": "SYS-56", "github_issue": 57, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/57", "linear_url": "https://linear.app/sysell/issue/SYS-56", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-15.2] Construir vitrina pública CatalogoPublicoView.tsx Mobile-first (360 px+) con galería HD y filtros.", "short_title": "Construir vitrina pública CatalogoPublicoView.tsx Mobile-first (360 px+) con galería HD y filtros.", "priority": "Medium", "estimate_hours": 5, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M5-catalogo-web", "frontend"], "blocked_by_ids": ["TSK-12.3"], "pending_blockers": ["TSK-12.3"], "blocks_ids": ["TSK-15.3", "TSK-16.1"], "es": 65, "ef": 70, "ls": 69, "lf": 74, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "LCP < 2.5 s, sin desbordamientos en móvil/tablet/PC."}, {"cpm_order": 56, "id": "TSK-17.1", "linear_id": "SYS-57", "github_issue": 58, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/58", "linear_url": "https://linear.app/sysell/issue/SYS-57", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-17.1] Implementar ConsultarReporteVentasHandler (estado = 'COMPLETADA'), rankings y presets (reportes_configuracion).", "short_title": "Implementar ConsultarReporteVentasHandler (estado = 'COMPLETADA'), rankings y presets (reportes_configuracion).", "priority": "Medium", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M4-reportes", "backend"], "blocked_by_ids": ["TSK-12.3"], "pending_blockers": ["TSK-12.3"], "blocks_ids": ["TSK-17.2"], "es": 65, "ef": 69, "ls": 68, "lf": 72, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Excluye ventas anuladas; respuesta < 5 s (DS-05)."}, {"cpm_order": 57, "id": "TSK-17.3", "linear_id": "SYS-58", "github_issue": 59, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/59", "linear_url": "https://linear.app/sysell/issue/SYS-58", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-17.3] Construir ReportesDashboardView.tsx con gráficos comparativos Local 1 vs. Local 2 (Recharts/Chart.js).", "short_title": "Construir ReportesDashboardView.tsx con gráficos comparativos Local 1 vs. Local 2 (Recharts/Chart.js).", "priority": "Medium", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M4-reportes", "frontend"], "blocked_by_ids": ["TSK-12.3"], "pending_blockers": ["TSK-12.3"], "blocks_ids": ["TSK-17.4"], "es": 65, "ef": 69, "ls": 73, "lf": 77, "holgura_hours": 8, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Filtros por fecha, local, vendedor, categoría y marca operativos."}, {"cpm_order": 58, "id": "TSK-13.2", "linear_id": "SYS-59", "github_issue": 60, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/60", "linear_url": "https://linear.app/sysell/issue/SYS-59", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-13.2] Implementar indicador de conectividad, ticket provisional offline (OFF-) y persistencia de cola.", "short_title": "Implementar indicador de conectividad, ticket provisional offline (OFF-) y persistencia de cola.", "priority": "Urgent", "estimate_hours": 4, "assignee": "Luis C.", "labels": ["task", "critical-path", "M3-pos-offline", "frontend"], "blocked_by_ids": ["TSK-13.1"], "pending_blockers": ["TSK-13.1"], "blocks_ids": ["TSK-14.1", "TSK-13.3"], "es": 69, "ef": 73, "ls": 69, "lf": 73, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Soporta ≥ 50 ventas locales ante corte de red (RNF-09)."}, {"cpm_order": 59, "id": "TSK-17.2", "linear_id": "SYS-60", "github_issue": 61, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/61", "linear_url": "https://linear.app/sysell/issue/SYS-60", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-17.2] Implementar exportadores DomPDF y PhpSpreadsheet (.xlsx) y endpoints /api/v1/reportes/*.", "short_title": "Implementar exportadores DomPDF y PhpSpreadsheet (.xlsx) y endpoints /api/v1/reportes/*.", "priority": "Medium", "estimate_hours": 5, "assignee": "Aron C.", "labels": ["task", "parallel-safe", "M4-reportes", "devops"], "blocked_by_ids": ["TSK-17.1"], "pending_blockers": ["TSK-17.1"], "blocks_ids": ["TSK-17.4"], "es": 69, "ef": 74, "ls": 72, "lf": 77, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Archivos con membrete de Machi's y celdas numéricas limpias."}, {"cpm_order": 60, "id": "TSK-15.3", "linear_id": "SYS-61", "github_issue": 62, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/62", "linear_url": "https://linear.app/sysell/issue/SYS-61", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-15.3] Pruebas multi-navegador y seguridad de proyección pública (CP-67 a CP-69, CP-72).", "short_title": "Pruebas multi-navegador y seguridad de proyección pública (CP-67 a CP-69, CP-72).", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M5-catalogo-web", "qa"], "blocked_by_ids": ["TSK-15.1", "TSK-15.2"], "pending_blockers": ["TSK-15.1", "TSK-15.2"], "blocks_ids": ["TSK-16.2"], "es": 70, "ef": 73, "ls": 74, "lf": 77, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Verificado que precio_compra nunca viaja en JSON."}, {"cpm_order": 61, "id": "TSK-16.1", "linear_id": "SYS-62", "github_issue": 63, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/63", "linear_url": "https://linear.app/sysell/issue/SYS-62", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-16.1] Implementar vista de disponibilidad por Local 1 / Local 2, mapa con coordenadas y botón WhatsApp/OpenGraph.", "short_title": "Implementar vista de disponibilidad por Local 1 / Local 2, mapa con coordenadas y botón WhatsApp/OpenGraph.", "priority": "Medium", "estimate_hours": 3, "assignee": "Luis C.", "labels": ["task", "parallel-safe", "M5-catalogo-web", "frontend"], "blocked_by_ids": ["TSK-15.2"], "pending_blockers": ["TSK-15.2"], "blocks_ids": ["TSK-16.2"], "es": 70, "ef": 73, "ls": 74, "lf": 77, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Etiqueta \"Temporalmente Agotado\" si stock total = 0."}, {"cpm_order": 62, "id": "TSK-14.1", "linear_id": "SYS-63", "github_issue": 64, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/64", "linear_url": "https://linear.app/sysell/issue/SYS-63", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-14.1] Implementar SincronizarVentasOfflineHandler idempotente (POST /api/v1/ventas/sincronizar-lote, client_uuid, clamping GREATEST(0, ...)).", "short_title": "Implementar SincronizarVentasOfflineHandler idempotente (POST /api/v1/ventas/sincronizar-lote, client_uuid, clamping GREATEST(0, ...)).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "M3-pos-offline", "backend"], "blocked_by_ids": ["TSK-13.2"], "pending_blockers": ["TSK-13.2"], "blocks_ids": ["TSK-14.2"], "es": 73, "ef": 77, "ls": 73, "lf": 77, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Asigna correlativos definitivos y alerta OFFLINE_STOCK_CONFLICT en auditoria."}, {"cpm_order": 63, "id": "TSK-13.3", "linear_id": "SYS-64", "github_issue": 65, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/65", "linear_url": "https://linear.app/sysell/issue/SYS-64", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-13.3] Pruebas de simulación de desconexión y recarga (CP-54, CP-NF-09).", "short_title": "Pruebas de simulación de desconexión y recarga (CP-54, CP-NF-09).", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-13.2"], "pending_blockers": ["TSK-13.2"], "blocks_ids": ["TSK-14.2"], "es": 73, "ef": 76, "ls": 74, "lf": 77, "holgura_hours": 1, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cero pérdida de ventas en modo desconectado."}, {"cpm_order": 64, "id": "TSK-16.2", "linear_id": "SYS-65", "github_issue": 66, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/66", "linear_url": "https://linear.app/sysell/issue/SYS-65", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-16.2] Validar CP-70 y CP-71 en dispositivos móviles reales/emulados.", "short_title": "Validar CP-70 y CP-71 en dispositivos móviles reales/emulados.", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M5-catalogo-web", "qa"], "blocked_by_ids": ["TSK-15.3", "TSK-16.1"], "pending_blockers": ["TSK-15.3", "TSK-16.1"], "blocks_ids": ["TSK-DP.1"], "es": 73, "ef": 76, "ls": 77, "lf": 80, "holgura_hours": 4, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Enlace compartido muestra imagen y precio correctamente."}, {"cpm_order": 65, "id": "TSK-17.4", "linear_id": "SYS-66", "github_issue": 67, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/67", "linear_url": "https://linear.app/sysell/issue/SYS-66", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-17.4] Validación matemática de ingresos/ganancias y pruebas CP-56 a CP-66.", "short_title": "Validación matemática de ingresos/ganancias y pruebas CP-56 a CP-66.", "priority": "Medium", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "parallel-safe", "M4-reportes", "qa"], "blocked_by_ids": ["TSK-17.2", "TSK-17.3"], "pending_blockers": ["TSK-17.2", "TSK-17.3"], "blocks_ids": ["TSK-DP.1"], "es": 74, "ef": 77, "ls": 77, "lf": 80, "holgura_hours": 3, "critical_path": false, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Cuadre exacto al centavo contra tickets completados."}, {"cpm_order": 66, "id": "TSK-14.2", "linear_id": "SYS-67", "github_issue": 68, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/68", "linear_url": "https://linear.app/sysell/issue/SYS-67", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-14.2] Pruebas de reconexión, reintentos sin duplicados y conflicto de stock (CP-55, CP-NF-10).", "short_title": "Pruebas de reconexión, reintentos sin duplicados y conflicto de stock (CP-55, CP-NF-10).", "priority": "Urgent", "estimate_hours": 3, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "M3-pos-offline", "qa"], "blocked_by_ids": ["TSK-13.3", "TSK-14.1"], "pending_blockers": ["TSK-13.3", "TSK-14.1"], "blocks_ids": ["TSK-DP.1"], "es": 77, "ef": 80, "ls": 77, "lf": 80, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Idempotencia verificada al 100%."}, {"cpm_order": 67, "id": "TSK-DP.1", "linear_id": "SYS-68", "github_issue": 69, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/69", "linear_url": "https://linear.app/sysell/issue/SYS-68", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-DP.1] Consolidar Dockerfiles multi-stage no-root (PHP/Nginx/Node), pipeline GHCR (publish-image.yml por SHA+digest en main), Matriz 12-Factor y restauración de backup diario (RNF-01).", "short_title": "Consolidar Dockerfiles multi-stage no-root (PHP/Nginx/Node), pipeline GHCR (publish-image.yml por SHA+digest en main), Matriz 12-Factor y restauración de backup diario (RNF-01).", "priority": "Urgent", "estimate_hours": 4, "assignee": "Aron C.", "labels": ["task", "critical-path", "devops"], "blocked_by_ids": ["TSK-14.2", "TSK-16.2", "TSK-17.4"], "pending_blockers": ["TSK-14.2", "TSK-16.2", "TSK-17.4"], "blocks_ids": ["TSK-DP.2"], "es": 80, "ef": 84, "ls": 80, "lf": 84, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Despliegue reproducible sin :latest, imagen publicada en GHCR y backup verificado."}, {"cpm_order": 68, "id": "TSK-DP.2", "linear_id": "SYS-69", "github_issue": 70, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/70", "linear_url": "https://linear.app/sysell/issue/SYS-69", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-DP.2] Ejecutar suite completa Playwright E2E + OWASP (SQLi, XSS, IDOR) en staging.", "short_title": "Ejecutar suite completa Playwright E2E + OWASP (SQLi, XSS, IDOR) en staging.", "priority": "Urgent", "estimate_hours": 4, "assignee": "Giorgini D.", "labels": ["task", "critical-path", "devops", "qa"], "blocked_by_ids": ["TSK-DP.1"], "pending_blockers": ["TSK-DP.1"], "blocks_ids": ["TSK-DP.3"], "es": 84, "ef": 88, "ls": 84, "lf": 88, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "0 defectos Bloqueantes o Altos abiertos."}, {"cpm_order": 69, "id": "TSK-DP.3", "linear_id": "SYS-70", "github_issue": 71, "github_url": "https://github.com/jsondev999/proyecto-tienda-ropa/issues/71", "linear_url": "https://linear.app/sysell/issue/SYS-70", "milestone_code": "M4", "milestone": "M4 — Offline, Web & Cierre (Sprint 4)", "title": "[TSK-DP.3] Conducir sesión formal UAT con Machi's, manual de usuario y firma de aceptación (Cierre Milestone M4 / v2.0.0-release).", "short_title": "Conducir sesión formal UAT con Machi's, manual de usuario y firma de aceptación (Cierre Milestone M4 / v2.0.0-release).", "priority": "Urgent", "estimate_hours": 6, "assignee": "Johan M.", "labels": ["task", "critical-path", "devops", "backend"], "blocked_by_ids": ["TSK-DP.2"], "pending_blockers": ["TSK-DP.2"], "blocks_ids": [], "es": 88, "ef": 94, "ls": 88, "lf": 94, "holgura_hours": 0, "critical_path": true, "status": "Todo", "blocked_now": true, "ready_now": false, "dod": "Acta de conformidad firmada."}]}</script>
+  <script>
+    (function () {
+      'use strict';
+
+      const payload = JSON.parse(document.getElementById('gantt-data').textContent);
+      const allIssues = payload.issues;
+      const issueById = new Map(allIssues.map((it) => [it.id, it]));
+
+      const state = {
+        milestone: 'ALL',
+        cpm: 'ALL',
+        status: 'ALL',
+        assignee: 'ALL',
+        search: '',
+        zoomPx: 13,
+        showArrows: true,
+        selectedId: null,
+        hoveredId: null,
+      };
+
+      const elScroll = document.getElementById('gantt-scroll');
+      const elTimelineHead = document.getElementById('timeline-head');
+      const elRows = document.getElementById('rows-container');
+      const elArrows = document.getElementById('arrows-layer');
+      const elVisibleCounter = document.getElementById('visible-counter');
+      const elLiveStatus = document.getElementById('live-status');
+      const elDialog = document.getElementById('issue-dialog');
+
+      const PHASES = [
+        { code: 'M0', label: 'M0 Entry (Pre)', startPx: (m0W, px) => 0, widthPx: (m0W, px) => m0W, cls: 'm0' },
+        { code: 'M1', label: 'M1 Base & Catálogo (0–25h)', startPx: (m0W, px) => m0W, widthPx: (m0W, px) => 25 * px, cls: 'm1' },
+        { code: 'M2', label: 'M2 Inventario (25–43h)', startPx: (m0W, px) => m0W + 25 * px, widthPx: (m0W, px) => 18 * px, cls: 'm2' },
+        { code: 'M3', label: 'M3 POS & Tickets (43–65h)', startPx: (m0W, px) => m0W + 43 * px, widthPx: (m0W, px) => 22 * px, cls: 'm3' },
+        { code: 'M4', label: 'M4 Offline, Web & UAT (65–94h)', startPx: (m0W, px) => m0W + 65 * px, widthPx: (m0W, px) => 29 * px, cls: 'm4' },
+      ];
+
+      function initKpis() {
+        const s = payload.summary;
+        document.getElementById('kpi-total').textContent = String(s.total_issues);
+        document.getElementById('kpi-critical-split').textContent =
+          `${s.critical_count} críticas (0h) · ${s.parallel_count} paralelas`;
+        document.getElementById('kpi-hours').textContent =
+          `${s.critical_hours} h / ${s.total_effort_hours} h`;
+        document.getElementById('kpi-progress').textContent =
+          `${s.done_count} Done · ${s.in_progress_count} En curso`;
+        document.getElementById('kpi-todo').textContent = `${s.todo_count} en Todo`;
+        document.getElementById('kpi-blockers').textContent =
+          `${s.blocked_now_count} bloqueadas · ${s.ready_now_count} listas`;
+      }
+
+      function computeMetrics(issue, m0W, hourPx) {
+        if (issue.milestone_code === 'M0') {
+          const isGateClose = issue.id === 'S0-04';
+          const left = isGateClose ? Math.round(m0W * 0.52) : 6;
+          const width = Math.max(36, Math.round(m0W * 0.42));
+          return { left, width, slackLeft: left + width, slackWidth: 0 };
+        }
+        const left = m0W + issue.es * hourPx;
+        const width = Math.max(18, (issue.ef - issue.es) * hourPx);
+        const slackLeft = m0W + issue.ef * hourPx;
+        const slackWidth = Math.max(0, (issue.lf - issue.ef) * hourPx);
+        return { left, width, slackLeft, slackWidth };
+      }
+
+      function collectAncestors(rootId) {
+        const visited = new Set();
+        const queue = [...(issueById.get(rootId)?.blocked_by_ids || [])];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          if (visited.has(cur)) continue;
+          visited.add(cur);
+          const item = issueById.get(cur);
+          if (item) {
+            for (const p of item.blocked_by_ids) queue.push(p);
+          }
+        }
+        return visited;
+      }
+
+      function collectDescendants(rootId) {
+        const visited = new Set();
+        const queue = [...(issueById.get(rootId)?.blocks_ids || [])];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          if (visited.has(cur)) continue;
+          visited.add(cur);
+          const item = issueById.get(cur);
+          if (item) {
+            for (const d of item.blocks_ids) queue.push(d);
+          }
+        }
+        return visited;
+      }
+
+      function getFilteredIssues() {
+        const term = state.search.trim().toLowerCase();
+        return allIssues.filter((it) => {
+          if (state.milestone !== 'ALL' && it.milestone_code !== state.milestone) return false;
+          if (state.cpm === 'CRIT' && !it.critical_path) return false;
+          if (state.cpm === 'PAR' && it.critical_path) return false;
+          if (state.status === 'DONE' && it.status !== 'Done') return false;
+          if (state.status === 'IN_PROGRESS' && it.status !== 'In Progress') return false;
+          if (state.status === 'READY' && !it.ready_now) return false;
+          if (state.status === 'BLOCKED' && !it.blocked_now) return false;
+          if (state.assignee !== 'ALL' && !it.assignee.includes(state.assignee)) return false;
+          if (term) {
+            const hay = `${it.id} ${it.linear_id} #${it.github_issue} ${it.title} ${it.assignee}`.toLowerCase();
+            if (!hay.includes(term)) return false;
+          }
+          return true;
+        });
+      }
+
+      function statusBadgeInfo(it) {
+        if (it.status === 'Done') return { text: 'Done ✓', cls: 'status-done' };
+        if (it.status === 'In Progress') return { text: 'En curso', cls: 'status-progress' };
+        if (it.blocked_now) {
+          return { text: `Bloqueada (${it.pending_blockers.length})`, cls: 'status-blocked' };
+        }
+        return { text: 'Lista', cls: 'status-ready' };
+      }
+
+      function renderTimelineHead(m0W, hourPx, totalW) {
+        elTimelineHead.textContent = '';
+        elTimelineHead.style.width = `${totalW}px`;
+
+        const bands = document.createElement('div');
+        bands.className = 'phase-bands';
+        for (const p of PHASES) {
+          const band = document.createElement('div');
+          band.className = `phase-band ${p.cls}`;
+          band.style.width = `${p.widthPx(m0W, hourPx)}px`;
+          band.textContent = p.label;
+          bands.appendChild(band);
+        }
+
+        const ticks = document.createElement('div');
+        ticks.className = 'hour-ticks tabular';
+        ticks.style.width = `${totalW}px`;
+
+        const m0Tick = document.createElement('div');
+        m0Tick.className = 'hour-tick';
+        m0Tick.style.left = '6px';
+        m0Tick.textContent = 'M0';
+        ticks.appendChild(m0Tick);
+
+        for (let h = 0; h <= 94; h += 5) {
+          const tick = document.createElement('div');
+          tick.className = 'hour-tick';
+          tick.style.left = `${m0W + h * hourPx}px`;
+          tick.textContent = `${h}h`;
+          ticks.appendChild(tick);
+        }
+
+        elTimelineHead.appendChild(bands);
+        elTimelineHead.appendChild(ticks);
+      }
+
+      function renderGantt() {
+        const hourPx = state.zoomPx;
+        const m0W = Math.max(88, Math.round(hourPx * 7.5));
+        const totalW = m0W + 96 * hourPx;
+        document.documentElement.style.setProperty('--hour-px', `${hourPx}px`);
+        document.documentElement.style.setProperty('--m0-w', `${m0W}px`);
+
+        renderTimelineHead(m0W, hourPx, totalW);
+
+        const filtered = getFilteredIssues();
+        elVisibleCounter.textContent = `Mostrando ${filtered.length} de ${allIssues.length} issues`;
+        elLiveStatus.textContent = `${filtered.length} issues visibles en el diagrama de Gantt.`;
+
+        elRows.textContent = '';
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'Ninguna issue coincide con los filtros actuales. Usa "Restablecer" para ver las 69 tareas.';
+          elRows.appendChild(empty);
+          elArrows.textContent = '';
+          return;
+        }
+
+        const rowRects = new Map();
+        filtered.forEach((it, idx) => {
+          const row = document.createElement('div');
+          row.className = 'gantt-row';
+          row.dataset.id = it.id;
+
+          const left = document.createElement('div');
+          left.className = 'row-left';
+
+          const orderSpan = document.createElement('span');
+          orderSpan.className = 'cpm-order tabular';
+          orderSpan.textContent = `#${it.cpm_order}`;
+
+          const idCell = document.createElement('div');
+          idCell.className = 'id-cell tabular';
+
+          const idBtn = document.createElement('button');
+          idBtn.type = 'button';
+          idBtn.className = 'task-id-btn';
+          idBtn.textContent = it.id;
+          idBtn.addEventListener('click', () => openIssueDialog(it.id));
+
+          const idSub = document.createElement('span');
+          idSub.className = 'id-sub';
+          idSub.textContent = `${it.linear_id} · #${it.github_issue}`;
+
+          idCell.appendChild(idBtn);
+          idCell.appendChild(idSub);
+
+          const titleCell = document.createElement('div');
+          titleCell.className = 'title-cell';
+
+          const titleBtn = document.createElement('button');
+          titleBtn.type = 'button';
+          titleBtn.className = 'title-btn';
+          titleBtn.title = it.title;
+          titleBtn.textContent = it.short_title;
+          titleBtn.addEventListener('click', () => openIssueDialog(it.id));
+
+          const metaLine = document.createElement('span');
+          metaLine.className = 'meta-line tabular';
+          metaLine.textContent =
+            `${it.assignee} · ES ${it.es}h → EF ${it.ef}h · Holgura ${it.holgura_hours}h`;
+
+          titleCell.appendChild(titleBtn);
+          titleCell.appendChild(metaLine);
+
+          const st = statusBadgeInfo(it);
+          const badge = document.createElement('span');
+          badge.className = `status-badge status-col-hide ${st.cls}`;
+          badge.textContent = st.text;
+
+          left.appendChild(orderSpan);
+          left.appendChild(idCell);
+          left.appendChild(titleCell);
+          left.appendChild(badge);
+
+          const track = document.createElement('div');
+          track.className = 'row-track';
+          track.style.width = `${totalW}px`;
+
+          [0, 25, 43, 65, 94].forEach((gateH) => {
+            const g = document.createElement('div');
+            g.className = 'grid-guide gate';
+            g.style.left = `${m0W + gateH * hourPx}px`;
+            track.appendChild(g);
+          });
+
+          for (let h = 5; h < 94; h += 5) {
+            if (h === 25 || h === 43 || h === 65) continue;
+            const g = document.createElement('div');
+            g.className = 'grid-guide';
+            g.style.left = `${m0W + h * hourPx}px`;
+            track.appendChild(g);
+          }
+
+          const metrics = computeMetrics(it, m0W, hourPx);
+          rowRects.set(it.id, { idx, ...metrics });
+
+          if (metrics.slackWidth > 2) {
+            const slack = document.createElement('div');
+            slack.className = 'slack-bar';
+            slack.style.left = `${metrics.slackLeft}px`;
+            slack.style.width = `${metrics.slackWidth}px`;
+            slack.title = `Holgura permitida hasta LF=${it.lf}h (${it.holgura_hours}h)`;
+            track.appendChild(slack);
+          }
+
+          const bar = document.createElement('button');
+          bar.type = 'button';
+          let barCls = it.critical_path ? 'bar-crit' : 'bar-par';
+          if (it.status === 'Done') barCls = 'bar-done';
+          else if (it.status === 'In Progress') barCls = 'bar-progress';
+          bar.className = `task-bar ${barCls} tabular`;
+          bar.style.left = `${metrics.left}px`;
+          bar.style.width = `${metrics.width}px`;
+          bar.setAttribute(
+            'aria-label',
+            `${it.id} (${it.linear_id}): ${it.short_title}. Bloqueada por ${it.blocked_by_ids.length} tareas.`
+          );
+
+          const barLabel = document.createElement('span');
+          barLabel.textContent = metrics.width >= 68 ? `${it.id} (${it.estimate_hours}h)` : it.id;
+          bar.appendChild(barLabel);
+
+          bar.addEventListener('click', () => openIssueDialog(it.id));
+
+          row.addEventListener('mouseenter', () => {
+            state.hoveredId = it.id;
+            applyChainHighlight();
+          });
+          row.addEventListener('mouseleave', () => {
+            if (state.hoveredId === it.id) {
+              state.hoveredId = null;
+              applyChainHighlight();
+            }
+          });
+
+          track.appendChild(bar);
+          row.appendChild(left);
+          row.appendChild(track);
+          elRows.appendChild(row);
+        });
+
+        renderArrows(filtered, rowRects, totalW);
+        applyChainHighlight();
+      }
+
+      function renderArrows(filtered, rowRects, totalW) {
+        elArrows.textContent = '';
+        const rowHeight = 44;
+        const totalH = filtered.length * rowHeight;
+        elArrows.setAttribute('width', String(totalW));
+        elArrows.setAttribute('height', String(totalH));
+        elArrows.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+        elArrows.style.display = state.showArrows ? 'block' : 'none';
+        if (!state.showArrows) return;
+
+        const svgNs = 'http://www.w3.org/2000/svg';
+        const defs = document.createElementNS(svgNs, 'defs');
+
+        const makeMarker = (id, color) => {
+          const marker = document.createElementNS(svgNs, 'marker');
+          marker.setAttribute('id', id);
+          marker.setAttribute('viewBox', '0 0 10 10');
+          marker.setAttribute('refX', '8');
+          marker.setAttribute('refY', '5');
+          marker.setAttribute('markerWidth', '6');
+          marker.setAttribute('markerHeight', '6');
+          marker.setAttribute('orient', 'auto');
+          const poly = document.createElementNS(svgNs, 'polygon');
+          poly.setAttribute('points', '0 1, 9 5, 0 9');
+          poly.setAttribute('fill', color);
+          marker.appendChild(poly);
+          return marker;
+        };
+
+        defs.appendChild(makeMarker('arrow-default', '#94A3B8'));
+        defs.appendChild(makeMarker('arrow-blocker', '#BE123C'));
+        defs.appendChild(makeMarker('arrow-dependent', '#0F3D5E'));
+        elArrows.appendChild(defs);
+
+        for (const it of filtered) {
+          const dst = rowRects.get(it.id);
+          if (!dst) continue;
+          for (const depId of it.blocked_by_ids) {
+            const src = rowRects.get(depId);
+            if (!src) continue;
+            const x1 = src.left + src.width;
+            const y1 = src.idx * rowHeight + rowHeight / 2;
+            const x2 = dst.left - 2;
+            const y2 = dst.idx * rowHeight + rowHeight / 2;
+            const midX = x2 > x1 + 10 ? x1 + (x2 - x1) / 2 : x1 + 8;
+
+            const path = document.createElementNS(svgNs, 'path');
+            const d =
+              Math.abs(y1 - y2) < 2
+                ? `M ${x1} ${y1} L ${x2} ${y2}`
+                : `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+            path.setAttribute('d', d);
+            path.setAttribute('class', 'arrow-path');
+            path.setAttribute('marker-end', 'url(#arrow-default)');
+            path.dataset.src = depId;
+            path.dataset.dst = it.id;
+            elArrows.appendChild(path);
+          }
+        }
+      }
+
+      function applyChainHighlight() {
+        const focusId = state.hoveredId || state.selectedId;
+        const rows = elRows.querySelectorAll('.gantt-row');
+        const paths = elArrows.querySelectorAll('.arrow-path');
+
+        if (!focusId) {
+          rows.forEach((r) => r.classList.remove('is-dimmed', 'is-selected', 'is-blocker', 'is-dependent'));
+          paths.forEach((p) => {
+            p.classList.remove('is-dimmed', 'is-blocker', 'is-dependent');
+            p.setAttribute('marker-end', 'url(#arrow-default)');
+          });
+          return;
+        }
+
+        const blockers = collectAncestors(focusId);
+        const dependents = collectDescendants(focusId);
+
+        rows.forEach((r) => {
+          const id = r.dataset.id;
+          r.classList.remove('is-dimmed', 'is-selected', 'is-blocker', 'is-dependent');
+          if (id === focusId) r.classList.add('is-selected');
+          else if (blockers.has(id)) r.classList.add('is-blocker');
+          else if (dependents.has(id)) r.classList.add('is-dependent');
+          else r.classList.add('is-dimmed');
+        });
+
+        paths.forEach((p) => {
+          const src = p.dataset.src;
+          const dst = p.dataset.dst;
+          p.classList.remove('is-dimmed', 'is-blocker', 'is-dependent');
+          if (dst === focusId || (blockers.has(dst) && blockers.has(src))) {
+            p.classList.add('is-blocker');
+            p.setAttribute('marker-end', 'url(#arrow-blocker)');
+          } else if (src === focusId || (dependents.has(src) && dependents.has(dst))) {
+            p.classList.add('is-dependent');
+            p.setAttribute('marker-end', 'url(#arrow-dependent)');
+          } else {
+            p.classList.add('is-dimmed');
+            p.setAttribute('marker-end', 'url(#arrow-default)');
+          }
+        });
+      }
+
+      function appendDetailBox(parent, label, value) {
+        const box = document.createElement('div');
+        box.className = 'detail-box';
+        const lbl = document.createElement('div');
+        lbl.className = 'detail-box-label';
+        lbl.textContent = label;
+        const val = document.createElement('div');
+        val.className = 'detail-box-val tabular';
+        val.textContent = value;
+        box.appendChild(lbl);
+        box.appendChild(val);
+        parent.appendChild(box);
+      }
+
+      function appendDepSection(parent, heading, ids, emptyLabel) {
+        const wrap = document.createElement('div');
+        const h = document.createElement('div');
+        h.className = 'detail-box-label';
+        h.textContent = heading;
+        wrap.appendChild(h);
+
+        if (ids.length === 0) {
+          const empty = document.createElement('p');
+          empty.style.margin = '4px 0 0';
+          empty.style.color = 'var(--text-secondary)';
+          empty.textContent = emptyLabel;
+          wrap.appendChild(empty);
+          parent.appendChild(wrap);
+          return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'chip-list';
+        for (const depId of ids) {
+          const dep = issueById.get(depId);
+          if (!dep) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dep-chip tabular';
+          btn.textContent = `${dep.id} · ${dep.linear_id} (${dep.status})`;
+          btn.addEventListener('click', () => openIssueDialog(dep.id));
+          list.appendChild(btn);
+        }
+        wrap.appendChild(list);
+        parent.appendChild(wrap);
+      }
+
+      function openIssueDialog(issueId) {
+        const it = issueById.get(issueId);
+        if (!it) return;
+        state.selectedId = issueId;
+        applyChainHighlight();
+
+        const targetRow = elRows.querySelector(`[data-id="${CSS.escape(issueId)}"]`);
+        if (targetRow) targetRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+        document.getElementById('dialog-eyebrow').textContent =
+          `#${it.cpm_order} CPM · ${it.id} · ${it.linear_id} · GitHub #${it.github_issue} · ${it.milestone}`;
+        document.getElementById('dialog-title').textContent = it.short_title;
+
+        const body = document.getElementById('dialog-body');
+        body.textContent = '';
+
+        const grid = document.createElement('div');
+        grid.className = 'dialog-grid';
+        appendDetailBox(grid, 'Estado', it.blocked_now ? `Bloqueada (${it.status})` : it.status);
+        appendDetailBox(grid, 'Responsable', it.assignee);
+        appendDetailBox(grid, 'Estimación', `${it.estimate_hours} h (${it.priority})`);
+        appendDetailBox(grid, 'Ventana CPM', `ES=${it.es}h EF=${it.ef}h | LS=${it.ls}h LF=${it.lf}h`);
+        appendDetailBox(grid, 'Holgura / Crítica', `${it.holgura_hours} h · ${it.critical_path ? 'Ruta Crítica' : 'Paralela'}`);
+        body.appendChild(grid);
+
+        const dodBox = document.createElement('div');
+        dodBox.className = 'detail-box';
+        const dodLabel = document.createElement('div');
+        dodLabel.className = 'detail-box-label';
+        dodLabel.textContent = 'Definition of Done (DoD)';
+        const dodVal = document.createElement('div');
+        dodVal.style.marginTop = '4px';
+        dodVal.textContent = it.dod || 'Sin descripción DoD registrada.';
+        dodBox.appendChild(dodLabel);
+        dodBox.appendChild(dodVal);
+        body.appendChild(dodBox);
+
+        appendDepSection(
+          body,
+          `Bloqueada por (Predecesoras — ${it.blocked_by_ids.length})`,
+          it.blocked_by_ids,
+          'Sin predecesoras: puede iniciar inmediatamente.'
+        );
+        appendDepSection(
+          body,
+          `Desbloquea a (Sucesoras — ${it.blocks_ids.length})`,
+          it.blocks_ids,
+          'Issue terminal de cierre.'
+        );
+
+        const footer = document.getElementById('dialog-footer');
+        footer.textContent = '';
+
+        const linksWrap = document.createElement('div');
+        linksWrap.style.display = 'flex';
+        linksWrap.style.gap = '8px';
+        linksWrap.style.flexWrap = 'wrap';
+
+        const aLinear = document.createElement('a');
+        aLinear.className = 'btn-primary';
+        aLinear.href = it.linear_url;
+        aLinear.target = '_blank';
+        aLinear.rel = 'noopener noreferrer';
+        aLinear.textContent = `Abrir ${it.linear_id} en Linear`;
+
+        const aGh = document.createElement('a');
+        aGh.className = 'btn-link';
+        aGh.href = it.github_url;
+        aGh.target = '_blank';
+        aGh.rel = 'noopener noreferrer';
+        aGh.textContent = `Abrir #${it.github_issue} en GitHub`;
+
+        linksWrap.appendChild(aLinear);
+        linksWrap.appendChild(aGh);
+
+        const btnCloseFoot = document.createElement('button');
+        btnCloseFoot.type = 'button';
+        btnCloseFoot.className = 'btn-secondary';
+        btnCloseFoot.textContent = 'Cerrar';
+        btnCloseFoot.addEventListener('click', () => elDialog.close());
+
+        footer.appendChild(linksWrap);
+        footer.appendChild(btnCloseFoot);
+
+        if (!elDialog.open) elDialog.showModal();
+      }
+
+      document.getElementById('dialog-close-btn').addEventListener('click', () => elDialog.close());
+
+      elDialog.addEventListener('close', () => {
+        state.selectedId = null;
+        applyChainHighlight();
+      });
+
+      // Fallback obligatorio Modern Web Guidance para light-dismiss en navegadores sin closedBy
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        elDialog.addEventListener('click', (event) => {
+          if (event.target !== elDialog) return;
+          const rect = elDialog.getBoundingClientRect();
+          const inside =
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width;
+          if (!inside) elDialog.close();
+        });
+      }
+
+      document.getElementById('filter-milestone').addEventListener('change', (e) => {
+        state.milestone = e.target.value;
+        renderGantt();
+      });
+      document.getElementById('filter-cpm').addEventListener('change', (e) => {
+        state.cpm = e.target.value;
+        renderGantt();
+      });
+      document.getElementById('filter-status').addEventListener('change', (e) => {
+        state.status = e.target.value;
+        renderGantt();
+      });
+      document.getElementById('filter-assignee').addEventListener('change', (e) => {
+        state.assignee = e.target.value;
+        renderGantt();
+      });
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderGantt();
+      });
+      document.getElementById('filter-zoom').addEventListener('change', (e) => {
+        state.zoomPx = Number(e.target.value) || 13;
+        renderGantt();
+      });
+      document.getElementById('toggle-arrows').addEventListener('change', (e) => {
+        state.showArrows = e.target.checked;
+        elArrows.style.display = state.showArrows ? 'block' : 'none';
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.milestone = 'ALL';
+        state.cpm = 'ALL';
+        state.status = 'ALL';
+        state.assignee = 'ALL';
+        state.search = '';
+        state.zoomPx = 13;
+        state.showArrows = true;
+        state.selectedId = null;
+        document.getElementById('filter-milestone').value = 'ALL';
+        document.getElementById('filter-cpm').value = 'ALL';
+        document.getElementById('filter-status').value = 'ALL';
+        document.getElementById('filter-assignee').value = 'ALL';
+        document.getElementById('filter-search').value = '';
+        document.getElementById('filter-zoom').value = '13';
+        document.getElementById('toggle-arrows').checked = true;
+        renderGantt();
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          if (state.showArrows) renderGantt();
+        });
+        ro.observe(elScroll);
+      }
+
+      initKpis();
+      renderGantt();
+    })();
+  </script>
+</body>
+</html>
