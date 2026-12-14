@@ -51,7 +51,13 @@ final class JsonResponse
         return new self($statusCode, $payload, $headers);
     }
 
-    public static function health(int $statusCode, string $requestId, string $status, string $dbState): self
+    public static function health(
+        int $statusCode,
+        string $requestId,
+        string $status,
+        string $dbState,
+        string $runtimeState = 'ok'
+    ): self
     {
         return new self(
             $statusCode,
@@ -60,7 +66,7 @@ final class JsonResponse
                 'status' => $status,
                 'service' => 'sysell-api',
                 'checks' => [
-                    'runtime' => 'ok',
+                    'runtime' => $runtimeState,
                     'database' => $dbState,
                 ],
                 'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),

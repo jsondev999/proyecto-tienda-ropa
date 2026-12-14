@@ -25,6 +25,7 @@ use Sysell\Domain\Ventas\ItemVentaInput;
 use Sysell\Domain\Ventas\PagoDeclarativoInput;
 use Sysell\Domain\Ventas\PagoInconsistenteException;
 use Sysell\Domain\Ventas\StockInsuficienteException;
+use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
 
 final class Router
@@ -55,6 +56,14 @@ final class Router
         }
 
         if ($method === 'GET' && $path === '/api/v1/health/ready') {
+            if (SignalHandler::isShuttingDown()) {
+                $this->logger->log('ERROR', $rid, 'HTTP_HEALTH_READY', [
+                    'ready' => false,
+                    'shutting_down' => true,
+                ]);
+                return JsonResponse::health(503, $rid, 'degraded', 'skipped', 'shutting_down');
+            }
+
             $ready = ($this->readinessCheck)();
             $this->logger->log($ready ? 'INFO' : 'ERROR', $rid, 'HTTP_HEALTH_READY', ['ready' => $ready]);
             return JsonResponse::health($ready ? 200 : 503, $rid, $ready ? 'ok' : 'degraded', $ready ? 'ok' : 'error');

@@ -11,6 +11,7 @@ use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
+use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
 use Sysell\Infrastructure\Persistence\InMemory\InMemoryAuditoriaRepository;
 use Sysell\Infrastructure\Persistence\InMemory\InMemoryCatalogoPublicoRepository;
@@ -170,5 +171,27 @@ final class HttpRouterIntegrationTest extends TestCase
         $this->assertStringContainsString('[REDACTED]', $logs);
         $this->assertStringNotContainsString('Admin1234!', $logs);
         $this->assertStringNotContainsString('Vendedor1234!', $logs);
+    }
+
+    public function testHealthReadyRetorna503DegradedDuranteApagadoSigterm(): void
+    {
+        // Arrange
+        $logger = new StructuredJsonLogger($this->logFile);
+        SignalHandler::markShuttingDown($logger, 15);
+
+        try {
+            // Act
+            $res = $this->router->dispatch(new RequestContext('rid-sigterm', 'GET', '/api/v1/health/ready'));
+        } finally {
+            SignalHandler::reset();
+        }
+
+        // Assert
+        $this->assertSame(503, $res->statusCode);
+        $this->assertSame('degraded', $res->payload['status']);
+        $this->assertSame('shutting_down', $res->payload['checks']['runtime']);
+        $this->assertSame('rid-sigterm', $res->headers['X-Request-Id']);
+        $logs = (string) file_get_contents($this->logFile);
+        $this->assertStringContainsString('SIGNAL_RECEIVED_GRACEFUL_SHUTDOWN', $logs);
     }
 }
