@@ -148,8 +148,8 @@ jobs:
           test "$TABLE_COUNT" -eq 17
 
   # ─── Trabajo 6: Gate Bloqueante OpenAPI 3.1.0 con @redocly/cli lint ──────────
-  openapi-lint:
-    name: OpenAPI 3.1.0 Redocly Lint
+  openapi-syntax-check:
+    name: OpenAPI 3.1 Contract Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
