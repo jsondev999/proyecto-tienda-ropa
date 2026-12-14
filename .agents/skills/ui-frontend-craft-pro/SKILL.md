@@ -37,3 +37,26 @@ En toda la maquetación visual interactiva (`maquetacion/`):
 1. **Todo botón o enlace visible debe funcionar dentro de la propia página:** Prohibido incluir botones decorativos, enlaces `href="#"`, alertas del navegador (`alert()`, `confirm()`) o barras de simulación artificial.
 2. **Prohibidas las salidas externas en la maqueta:** No disparar `https://wa.me/...`, `mailto:`, `target="_blank"`, `window.open()`, `window.print()` ni descargas automáticas (`a.download`). Toda acción de revisión (p. ej., detalle de prenda por color HEX, ticket interno 80mm, vista previa de reporte ejecutivo o reseteo de clave) ocurre dentro de vistas o modales `<dialog>` fieles en la propia interfaz.
 3. **Respeto estricto al dominio sin fuga de datos:** La vitrina pública jamás muestra `precio_compra`, márgenes ni bitácoras internas, y el mostrador POS modela cobros declarativos internos sin pasarela bancaria online.
+
+## 3. Estándares de Design Engineering (`vercel/geist`, `vercel/components.build`, `shadcn/ui`, `radix-ui/primitives`, Emil Kowalski, Jakub Krehel y Refactoring UI)
+
+1. **Profundidad honesta (Bordes vs. Sombras):**
+   - Los bordes `1px` comunican estructura; las sombras multicapa sutiles comunican elevación. Prohibido bordes superiores gruesos (`border-top: 3px`) que se pellizcan en esquinas redondeadas o *ghost cards* con borde fuerte + sombra difusa exagerada.
+   - Mantener `border: 1px solid transparent` cuando se usen sombras sin borde visible para preservar legibilidad en modo High Contrast / *forced-colors*.
+2. **Radios concéntricos y alineación óptica:**
+   - Calcular radios anidados mediante `outerRadius = innerRadius + padding` (ej. tarjeta `14px` con imagen/bloque interno `8px`) para evitar esquinas pellizcadas.
+   - Alinear íconos SVG ópticamente respecto a etiquetas tipográficas (`16px`/`18px`, `stroke-width: 1.75–1.8`).
+3. **Listas divididas limpias (cero *card-in-card*):**
+   - Dentro de tarjetas de alertas, movimientos o presets, separar filas mediante `border-bottom: 1px solid var(--border-subtle)` y una grilla de 2 columnas (`minmax(0, 1fr) auto`) que colapse sin recortes en móvil, nunca cajas redondeadas anidadas dentro de otra tarjeta.
+4. **Gráficos de proporción fieles:**
+   - Las comparativas de dos partes (`Local 1 vs Local 2`) deben usar una barra apilada proporcional real (`100 %` = L1 + L2) en lugar de barras normalizadas contra el máximo que distorsionan porcentajes.
+5. **Estado en URL y apertura dual (`file://` + HTTP):**
+   - Sincronizar la ruta activa mediante `location.hash` (`#dashboard`, `#pos`, `#catalogo`, `#login`, etc.) con `hashchange` para soportar navegación Atrás/Adelante y recargas, respetando siempre guardias RBAC.
+   - Cargar el script principal con `<script defer src="app.js">` encapsulado en un IIFE (`'use strict'`) para que funcione sin errores CORS incluso al abrir `index.html` directamente por `file://`.
+
+## 4. Gate Obligatorio de Auditoría Visual y Funcional en Chrome Headless
+
+Toda mejora visual sobre `maquetacion/` debe certificarse en navegador real antes del commit final:
+1. Capturar y revisar visualmente escritorio (`1440×900`) y móvil (`390×844`) verificando que no haya botones móviles visibles en desktop (`.btn.menu-toggle` oculto en `>= 960px`), ni elementos cortados.
+2. Confirmar `document.documentElement.scrollWidth <= window.innerWidth` en **Dashboard, POS, Inventario, Reportes, Catálogo Público y Login** (`0` desbordamiento horizontal).
+3. Verificar `0` `console.error` / `pageerror` y probar flujos reales de punta a punta (filtros, cobro POS + ticket `RF-76`, presets y vista previa de reporte, reseteo de clave `RF-73`, swatches en vitrina pública sin `precio_compra`, bloqueo al 3.er fallo `RF-06`).
