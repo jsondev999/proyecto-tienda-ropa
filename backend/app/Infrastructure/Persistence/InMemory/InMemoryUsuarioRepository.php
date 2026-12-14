@@ -20,9 +20,59 @@ final class InMemoryUsuarioRepository implements UsuarioRepositoryInterface
         $this->usuarios = $usuarios ?? InMemorySeedData::usuarios();
     }
 
+    public function buscarPorId(int $id): ?Usuario
+    {
+        foreach ($this->usuarios as $usuario) {
+            if ($usuario->id() === $id) {
+                return $usuario;
+            }
+        }
+        return null;
+    }
+
     public function buscarPorUsername(string $username): ?Usuario
     {
         return $this->usuarios[$username] ?? null;
+    }
+
+    public function buscarPorDocumento(string $documentoIdentidad): ?Usuario
+    {
+        foreach ($this->usuarios as $usuario) {
+            if ($usuario->documentoIdentidad() === $documentoIdentidad) {
+                return $usuario;
+            }
+        }
+        return null;
+    }
+
+    public function listar(?string $rol = null, ?bool $activo = null, ?int $localId = null): array
+    {
+        return array_values(array_filter(
+            $this->usuarios,
+            static function (Usuario $u) use ($rol, $activo, $localId): bool {
+                if ($rol !== null && $u->rol() !== $rol) {
+                    return false;
+                }
+                if ($activo !== null && $u->estaActivo() !== $activo) {
+                    return false;
+                }
+                if ($localId !== null && $u->localId() !== $localId) {
+                    return false;
+                }
+                return true;
+            }
+        ));
+    }
+
+    public function crear(Usuario $usuario): Usuario
+    {
+        $this->usuarios[$usuario->username()] = $usuario;
+        return $usuario;
+    }
+
+    public function actualizar(Usuario $usuario): void
+    {
+        $this->usuarios[$usuario->username()] = $usuario;
     }
 
     public function guardarEstadoAutenticacion(Usuario $usuario): void
