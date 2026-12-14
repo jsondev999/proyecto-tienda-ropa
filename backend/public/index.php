@@ -9,6 +9,7 @@ use Sysell\Application\Auth\LogoutCommandHandler;
 use Sysell\Application\Catalogo\BuscarCatalogoPredictivoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
+use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Infrastructure\Observability\SignalHandler;
 use Sysell\Infrastructure\Observability\StructuredJsonLogger;
@@ -55,7 +56,8 @@ $router = new Router(
     new RegistrarVentaHandler($ventas, $ventas, $auditoria),
     $tokens,
     static fn (): bool => $healthChecker->check(),
-    $logger
+    $logger,
+    new GestionUsuariosHandler($usuarios, $hasher, $tokens, $auditoria)
 );
 
 $response = $router->dispatch(RequestContext::fromGlobals());

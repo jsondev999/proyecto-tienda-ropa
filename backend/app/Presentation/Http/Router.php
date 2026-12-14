@@ -16,12 +16,15 @@ use Sysell\Application\Catalogo\ListarCatalogoPublicoHandler;
 use Sysell\Application\Catalogo\ListarCatalogoPublicoQuery;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaHandler;
 use Sysell\Application\Catalogo\ObtenerFichaPrendaPublicaQuery;
+use Sysell\Application\Usuarios\GestionUsuariosHandler;
 use Sysell\Application\Ventas\RegistrarVentaCommand;
 use Sysell\Application\Ventas\RegistrarVentaHandler;
 use Sysell\Domain\Auth\CredencialesInvalidasException;
 use Sysell\Domain\Auth\CuentaBloqueadaException;
 use Sysell\Domain\Auth\TokenIssuerInterface;
 use Sysell\Domain\Auth\Usuario;
+use Sysell\Domain\Auth\UsuarioDuplicadoException;
+use Sysell\Domain\Auth\UsuarioNoEncontradoException;
 use Sysell\Domain\Ventas\ItemVentaInput;
 use Sysell\Domain\Ventas\PagoDeclarativoInput;
 use Sysell\Domain\Ventas\PagoInconsistenteException;
@@ -58,7 +61,8 @@ final class Router
         private readonly RegistrarVentaHandler $registrarVentaHandler,
         private readonly TokenIssuerInterface $tokenIssuer,
         private readonly Closure $readinessCheck,
-        private readonly StructuredJsonLogger $logger
+        private readonly StructuredJsonLogger $logger,
+        private readonly ?GestionUsuariosHandler $usuariosHandler = null
     ) {
         $this->authMiddleware = new AuthTokenMiddleware($this->tokenIssuer);
         $this->checkRole = new CheckRoleMiddleware($this->logger);
@@ -141,6 +145,10 @@ final class Router
                 return JsonResponse::standard(401, $rid, null, $e->getMessage());
             } catch (ForbiddenException $e) {
                 return JsonResponse::standard(403, $rid, null, $e->getMessage());
+            }
+
+            if ($this->usuariosHandler !== null && ($path === '/api/v1/usuarios' || str_starts_with($path, '/api/v1/usuarios/'))) {
+                return $this->handleUsuarios($req, $actor->usuarioId, $method, $path);
             }
         }
 
@@ -265,6 +273,84 @@ final class Router
         } catch (PagoInconsistenteException | InvalidArgumentException $e) {
             return JsonResponse::standard(422, $rid, null, $e->getMessage());
         }
+    }
+
+    private function handleUsuarios(RequestContext $req, int $actorId, string $method, string $path): JsonResponse
+    {
+        $rid = $req->requestId;
+        if ($this->usuariosHandler === null) {
+            return JsonResponse::standard(404, $rid, null, 'Módulo de usuarios no habilitado.');
+        }
+
+        try {
+            if ($method === 'GET' && $path === '/api/v1/usuarios') {
+                $page = isset($req->query['page']) ? (int) $req->query['page'] : 1;
+                $pageSize = isset($req->query['pageSize']) ? (int) $req->query['pageSize'] : 20;
+                $rol = isset($req->query['rol']) && $req->query['rol'] !== '' ? (string) $req->query['rol'] : null;
+                $activo = isset($req->query['activo']) && $req->query['activo'] !== ''
+                    ? filter_var($req->query['activo'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                    : null;
+                $localId = isset($req->query['local_id']) && $req->query['local_id'] !== ''
+                    ? (int) $req->query['local_id']
+                    : null;
+                $res = $this->usuariosHandler->listar($page, $pageSize, $rol, $activo, $localId);
+                return JsonResponse::standard(200, $rid, $res['items'], 'Usuarios listados.', null, $res['meta']);
+            }
+
+            if ($method === 'POST' && $path === '/api/v1/usuarios') {
+                $creado = $this->usuariosHandler->crear(
+                    (string) ($req->body['nombre_completo'] ?? ''),
+                    (string) ($req->body['documento_identidad'] ?? ''),
+                    (string) ($req->body['username'] ?? ''),
+                    (string) ($req->body['password'] ?? ''),
+                    (string) ($req->body['rol'] ?? ''),
+                    isset($req->body['local_id']) && $req->body['local_id'] !== null ? (int) $req->body['local_id'] : null,
+                    $actorId,
+                    $req->ipOrigen
+                );
+                return JsonResponse::standard(201, $rid, $creado, 'Usuario creado correctamente.');
+            }
+
+            if ($method === 'PUT' && preg_match('#^/api/v1/usuarios/(\d+)$#', $path, $m) === 1) {
+                $actualizado = $this->usuariosHandler->actualizar(
+                    (int) $m[1],
+                    (string) ($req->body['nombre_completo'] ?? ''),
+                    isset($req->body['local_id']) && $req->body['local_id'] !== null ? (int) $req->body['local_id'] : null,
+                    (string) ($req->body['rol'] ?? ''),
+                    $actorId,
+                    $req->ipOrigen
+                );
+                return JsonResponse::standard(200, $rid, $actualizado, 'Usuario actualizado correctamente.');
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/v1/usuarios/(\d+)/desactivar$#', $path, $m) === 1) {
+                $motivo = isset($req->body['motivo']) ? (string) $req->body['motivo'] : null;
+                $res = $this->usuariosHandler->desactivar((int) $m[1], $motivo, $actorId, $req->ipOrigen);
+                return JsonResponse::standard(200, $rid, $res, 'Usuario desactivado y tokens revocados.');
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/v1/usuarios/(\d+)/desbloquear$#', $path, $m) === 1) {
+                $motivo = isset($req->body['motivo']) ? (string) $req->body['motivo'] : null;
+                $res = $this->usuariosHandler->desbloquear((int) $m[1], $motivo, $actorId, $req->ipOrigen);
+                return JsonResponse::standard(200, $rid, $res, 'Cuenta desbloqueada.');
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/v1/usuarios/(\d+)/reset-password$#', $path, $m) === 1) {
+                $res = $this->usuariosHandler->resetearPassword(
+                    (int) $m[1],
+                    (string) ($req->body['new_password'] ?? ''),
+                    $actorId,
+                    $req->ipOrigen
+                );
+                return JsonResponse::standard(200, $rid, $res, 'Contraseña actualizada y tokens revocados.');
+            }
+        } catch (UsuarioNoEncontradoException $e) {
+            return JsonResponse::standard(404, $rid, null, $e->getMessage());
+        } catch (UsuarioDuplicadoException | InvalidArgumentException $e) {
+            return JsonResponse::standard(422, $rid, null, $e->getMessage());
+        }
+
+        return JsonResponse::standard(404, $rid, null, 'Recurso no encontrado.');
     }
 
     private function isAdminProtectedPath(string $path): bool

@@ -15,6 +15,9 @@ final class SanctumStyleTokenIssuer implements TokenIssuerInterface
     /** @var array<string, true> */
     private array $revokedSignatures = [];
 
+    /** @var array<int, string[]> */
+    private array $signaturesByUser = [];
+
     public function __construct(
         private readonly string $secret
     ) {
@@ -34,6 +37,7 @@ final class SanctumStyleTokenIssuer implements TokenIssuerInterface
         ];
         $encoded = $this->base64UrlEncode((string) json_encode($payload));
         $sig = $this->base64UrlEncode(hash_hmac('sha256', $encoded, $this->secret, true));
+        $this->signaturesByUser[$usuario->id()][] = $sig;
         return $encoded . '.' . $sig;
     }
 
@@ -64,6 +68,14 @@ final class SanctumStyleTokenIssuer implements TokenIssuerInterface
         if (count($parts) === 2) {
             $this->revokedSignatures[$parts[1]] = true;
         }
+    }
+
+    public function revocarPorUsuario(int $usuarioId): void
+    {
+        foreach ($this->signaturesByUser[$usuarioId] ?? [] as $sig) {
+            $this->revokedSignatures[$sig] = true;
+        }
+        unset($this->signaturesByUser[$usuarioId]);
     }
 
     private function base64UrlEncode(string $raw): string
