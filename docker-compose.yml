@@ -55,6 +55,27 @@ services:
     networks:
       - sysell_network
 
+  # Cliente SPA + PWA Web (React 18 + Nginx no-root)
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: sysell_web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - sysell_network
+
   # Administrador Web de Base de Datos (Tag fijado, sin :latest)
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.2.2
